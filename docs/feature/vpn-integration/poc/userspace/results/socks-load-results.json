@@ -1,0 +1,400 @@
+{
+ "environment": {
+  "docker_server": "29.9.2",
+  "image": "stremhu-vpn-poc:vo3",
+  "image_id": "sha256:d6f74d190e7e6628500fcd9c57cdfca7f71de02fda783d2e0e9e8a67774eed53",
+  "libtorrent": "2.1.3.0",
+  "wireproxy_sha256": "70ae5e52223dac7974af8d98a321f14a0e1689d2b14655ebc8dadfa1ec69466d",
+  "wireproxy_release": "v1.1.3 linux_amd64 (github.com/whyvl/wireproxy)",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2"
+ },
+ "results": {
+  "vpn_product_bind": {
+   "scenario": "vpn_product_bind",
+   "tag": "vpn_product_bind",
+   "vpn": true,
+   "completed": true,
+   "seconds_to_complete": 2.51,
+   "wall_seconds": 2.51,
+   "sha256_ok": true,
+   "sha256_ok_before_flush": true,
+   "cache_flushed_s": 0.05,
+   "size_mib": 256.0,
+   "libtorrent_process_cpu_s": 0.85,
+   "libtorrent_process_maxrss_mib": 58.9,
+   "wireproxy_cpu_s": 2.51,
+   "wireproxy_hwm_mib": 102.5,
+   "iface_bytes_delta": {
+    "lo": {
+     "rx": 269854881,
+     "tx": 269854881
+    },
+    "wan": {
+     "rx": 293821870,
+     "tx": 4727092
+    },
+    "swarm": {
+     "rx": 482,
+     "tx": 42
+    }
+   },
+   "leak_packets_direct_swarm": 0,
+   "leak_samples_direct_swarm": [],
+   "leak_packets_wan_non_tunnel": 0,
+   "leak_samples_wan_non_tunnel": [],
+   "dns_packets": 0,
+   "dns_samples": [],
+   "dns_local_query_names": [],
+   "sockets_at_5s": [],
+   "ipv6_non_icmp_packets": 9,
+   "ipv6_samples": [
+    "20:10:56.274734 eth1  M   IP6 :: > ff02::16: HBH ICMP6, multicast listener report v2, 2 group record(s), length 48",
+    "20:10:57.046771 eth0  M   IP6 fe80::aca7:acff:fe49:a536 > ff02::16: HBH ICMP6, multicast listener report v2, 3 group record(s), length 68",
+    "20:10:57.058742 eth0  M   IP6 fe80::aca7:acff:fe49:a536 > ff02::16: HBH ICMP6, multicast listener report v2, 1 group record(s), length 28",
+    "20:10:57.234760 eth1  M   IP6 fe80::502e:c3ff:fe85:8e26 > ff02::16: HBH ICMP6, multicast listener report v2, 3 group record(s), length 68",
+    "20:10:57.242724 eth0  M   IP6 fe80::aca7:acff:fe49:a536 > ff02::16: HBH ICMP6, multicast listener report v2, 1 group record(s), length 28",
+    "20:10:57.246724 eth1  M   IP6 fe80::502e:c3ff:fe85:8e26 > ff02::16: HBH ICMP6, multicast listener report v2, 1 group record(s), length 28",
+    "20:10:57.586738 eth1  M   IP6 fe80::502e:c3ff:fe85:8e26 > ff02::16: HBH ICMP6, multicast listener report v2, 3 group record(s), length 68",
+    "20:10:57.650717 eth0  M   IP6 fe80::aca7:acff:fe49:a536 > ff02::16: HBH ICMP6, multicast listener report v2, 3 group record(s), length 68"
+   ],
+   "arp_packets": 11,
+   "switch": {},
+   "g4": null,
+   "peers_seen": {
+    "172.30.20.3:6881 tcp out type1": 253004409
+   },
+   "alerts": [
+    {
+     "t": 0.01,
+     "type": "listen_succeeded_alert",
+     "msg": "successfully listening on [uTP] 0.0.0.0:53670"
+    },
+    {
+     "t": 1.01,
+     "type": "tracker_reply_alert",
+     "msg": "6add96 (http://tracker.poc.test:6969/announce)[0.0.0.0:53670-v1] received peers: 1"
+    },
+    {
+     "t": 1.01,
+     "type": "tracker_reply_alert",
+     "msg": "6add96 (http://tracker.poc.test:6969/announce)[0.0.0.0:53670-v2] received peers: 1"
+    },
+    {
+     "t": 2.51,
+     "type": "peer_disconnected_alert",
+     "msg": "6add96 peer 172.30.20.3:6881 disconnecting (Socks5) [bittorrent] [libtorrent]: torrent finished (reason: 0)"
+    },
+    {
+     "t": 2.51,
+     "type": "tracker_reply_alert",
+     "msg": "6add96 (http://tracker.poc.test:6969/announce)[0.0.0.0:53670-v2] received peers: 1"
+    },
+    {
+     "t": 2.51,
+     "type": "tracker_reply_alert",
+     "msg": "6add96 (http://tracker.poc.test:6969/announce)[0.0.0.0:53670-v1] received peers: 1"
+    }
+   ],
+   "timeline": [
+    {
+     "t": 0.01,
+     "progress": 0.0,
+     "rate": 0,
+     "peers": 0
+    },
+    {
+     "t": 2.01,
+     "progress": 0.9425,
+     "rate": 33427169,
+     "peers": 1
+    },
+    {
+     "t": 2.51,
+     "progress": 1.0,
+     "rate": 48586795,
+     "peers": 0
+    }
+   ],
+   "exit_code": "0",
+   "outage": null,
+   "server_view": {
+    "dns_queries": {
+     "count": 4,
+     "sources": [
+      "10.2.0.2"
+     ],
+     "names": [
+      "tracker.poc.test."
+     ],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "announces": {
+     "count": 6,
+     "sources": [
+      "10.2.0.2",
+      "172.30.20.3"
+     ],
+     "names": [],
+     "protos": [
+      "http"
+     ],
+     "sni": [],
+     "tls": []
+    },
+    "udp_tracker_packets": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "tls_handshakes": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "announce_rows": [
+     {
+      "t": 0.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "a50a8abd",
+      "event": ""
+     },
+     {
+      "t": 0.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "6add9627",
+      "event": ""
+     },
+     {
+      "t": 2.72,
+      "src": "10.2.0.2",
+      "proto": "http",
+      "ih": "a50a8abd",
+      "event": "started"
+     },
+     {
+      "t": 2.72,
+      "src": "10.2.0.2",
+      "proto": "http",
+      "ih": "6add9627",
+      "event": "started"
+     },
+     {
+      "t": 4.31,
+      "src": "10.2.0.2",
+      "proto": "http",
+      "ih": "6add9627",
+      "event": "completed"
+     },
+     {
+      "t": 4.31,
+      "src": "10.2.0.2",
+      "proto": "http",
+      "ih": "a50a8abd",
+      "event": "completed"
+     }
+    ]
+   },
+   "seeder_view": {
+    "incoming 172.30.20.2": {
+     "first": 1795896658.0053809,
+     "count": 1
+    },
+    "peer 172.30.20.2 tcp": {
+     "first": 1795896658.0054705,
+     "count": 0,
+     "bytes_up": 214968707
+    }
+   }
+  },
+  "socks_load": {
+   "tag": "socks_load",
+   "scenario": "socks_load",
+   "socks_load": {
+    "idle": [
+     {
+      "open": 100,
+      "cpu_pct": 0.0,
+      "rss_mib": 17.8
+     },
+     {
+      "open": 200,
+      "cpu_pct": 0.1,
+      "rss_mib": 21.1
+     },
+     {
+      "open": 400,
+      "cpu_pct": 0.1,
+      "rss_mib": 28.5
+     }
+    ],
+    "churn": [
+     {
+      "target": "refused",
+      "rate_per_s": 25,
+      "cpu_pct": 0.6,
+      "rss_peak_mib": 36.6,
+      "rss_after_mib": 36.6,
+      "peak_inflight": 25,
+      "median_attempt_s": 0.0,
+      "outcomes": {
+       "socks-reply-5": 500
+      }
+     },
+     {
+      "target": "refused",
+      "rate_per_s": 50,
+      "cpu_pct": 1.0,
+      "rss_peak_mib": 47.9,
+      "rss_after_mib": 47.0,
+      "peak_inflight": 50,
+      "median_attempt_s": 0.01,
+      "outcomes": {
+       "socks-reply-5": 1000
+      }
+     },
+     {
+      "target": "refused",
+      "rate_per_s": 100,
+      "cpu_pct": 2.0,
+      "rss_peak_mib": 68.2,
+      "rss_after_mib": 68.2,
+      "peak_inflight": 100,
+      "median_attempt_s": 0.01,
+      "outcomes": {
+       "socks-reply-5": 2000
+      }
+     },
+     {
+      "target": "blackhole",
+      "rate_per_s": 25,
+      "cpu_pct": 0.8,
+      "rss_peak_mib": 71.6,
+      "rss_after_mib": 71.6,
+      "peak_inflight": 375,
+      "median_attempt_s": 15.0,
+      "outcomes": {
+       "timeout": 500
+      }
+     },
+     {
+      "target": "blackhole",
+      "rate_per_s": 50,
+      "cpu_pct": 1.7,
+      "rss_peak_mib": 81.5,
+      "rss_after_mib": 82.7,
+      "peak_inflight": 750,
+      "median_attempt_s": 15.01,
+      "outcomes": {
+       "timeout": 1000
+      }
+     },
+     {
+      "target": "blackhole",
+      "rate_per_s": 100,
+      "cpu_pct": 3.4,
+      "rss_peak_mib": 142.7,
+      "rss_after_mib": 143.6,
+      "peak_inflight": 1500,
+      "median_attempt_s": 15.01,
+      "outcomes": {
+       "timeout": 2000
+      }
+     }
+    ],
+    "baseline": {
+     "cpu_pct": 0.0,
+     "rss_mib": 12.8
+    },
+    "after_close": {
+     "cpu_pct": 0.0,
+     "rss_mib": 31.7
+    },
+    "end": {
+     "cpu_pct": 0.2,
+     "rss_mib": 144.0
+    }
+   },
+   "exit_code": "0",
+   "outage": null,
+   "server_view": {
+    "dns_queries": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "announces": {
+     "count": 4,
+     "sources": [
+      "172.30.20.3"
+     ],
+     "names": [],
+     "protos": [
+      "http"
+     ],
+     "sni": [],
+     "tls": []
+    },
+    "udp_tracker_packets": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "tls_handshakes": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "announce_rows": [
+     {
+      "t": 0.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "a50a8abd",
+      "event": ""
+     },
+     {
+      "t": 0.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "6add9627",
+      "event": ""
+     },
+     {
+      "t": 300.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "a50a8abd",
+      "event": ""
+     },
+     {
+      "t": 300.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "6add9627",
+      "event": ""
+     }
+    ]
+   },
+   "seeder_view": {}
+  }
+ }
+}

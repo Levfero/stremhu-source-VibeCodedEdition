@@ -27,7 +27,11 @@ from app.modules.settings.schemas.internal import (
     VpnStoredConfig,
 )
 from app.modules.vpn import state as vpn_state
-from app.modules.vpn.proxy_supervisor import ProxyStartError, reserve_loopback_port
+from app.modules.vpn.proxy_supervisor import (
+    ProxyStartError,
+    loopback_port_is_free,
+    reserve_loopback_port,
+)
 from app.modules.vpn.secret_store import SecretStore, SecretStoreError
 from app.modules.vpn.wireguard_config import (
     WireGuardConfig,
@@ -36,6 +40,10 @@ from app.modules.vpn.wireguard_config import (
     parse_wireguard_config,
     render_wireproxy_config,
 )
+
+
+class _SocksPortTaken(Exception):
+    """A wireproxy nem indult, és a SOCKS-portját közben más folyamat foglalja."""
 
 
 class VpnState(str, Enum):
@@ -249,6 +257,16 @@ class VpnManager:
         except Exception as error:
             logger.warning("operation=vpn-failover-save kind=%s", type(error).__name__)
 
+    def _move_proxy_port(self, policy: VpnProxyPolicy) -> VpnProxyPolicy:
+        """Új SOCKS-port, ugyanazzal a hitelesítéssel. A relay előbb az új (proxy)szabályt
+        kapja, mint ahogy a wireproxy azon elindulna: közben a torrentforgalom áll, de
+        közvetlen kapcsolatra nem vált (fail-closed)."""
+        moved = replace(policy, port=reserve_loopback_port())
+        logger.warning("operation=vpn-proxy-port reason=port-taken")
+        self._relay.apply_network_policy(moved)
+        self._policy = moved
+        return moved
+
     def _backoff(self, attempt: int) -> float:
         return min(self._backoff_max, self._backoff_base * 2 ** max(0, attempt - 1))
 
@@ -260,6 +278,7 @@ class VpnManager:
 
         unusable: set[str] = set()
         fresh = True
+        port_moves = 0
         while not self._closing:
             try:
                 runtime_config = await self._render(stored, policy)
@@ -278,7 +297,16 @@ class VpnManager:
                 self._set(VpnState.ERROR, "invalid-check-alive", stored=stored)
                 return
 
-            switch = await self._serve(stored, runtime_config, policy, fresh=fresh)
+            try:
+                switch = await self._serve(stored, runtime_config, policy, fresh=fresh)
+            except _SocksPortTaken:
+                port_moves += 1
+                # Ismételt ütközésnél is a szokásos, növekvő várakozás: nincs szoros ciklus.
+                if port_moves > 1:
+                    await asyncio.sleep(self._backoff(port_moves - 1))
+                policy = self._move_proxy_port(policy)
+                fresh = False
+                continue
             if switch is None:
                 return
             following, reason = switch
@@ -297,6 +325,10 @@ class VpnManager:
             except ProxyStartError as error:
                 attempt += 1
                 logger.warning("operation=vpn-proxy-start reason=%s attempt=%s", error.code, attempt)
+                # A foglalás és a wireproxy indulása között (vagy egy újraindítás előtt) más
+                # folyamat elvihette a portot: ugyanazzal a porttal hiába próbálkozna tovább.
+                if not await owned_to_thread(loopback_port_is_free, policy.port):
+                    raise _SocksPortTaken from None
                 if attempt >= self._fast_retries:
                     following = await self._next_config(stored.id)
                     if following is not None:

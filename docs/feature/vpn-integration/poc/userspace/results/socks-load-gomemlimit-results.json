@@ -1,0 +1,193 @@
+{
+ "environment": {
+  "docker_server": "29.9.2",
+  "image": "stremhu-vpn-poc:vo3",
+  "image_id": "sha256:d6f74d190e7e6628500fcd9c57cdfca7f71de02fda783d2e0e9e8a67774eed53",
+  "libtorrent": "2.1.3.0",
+  "wireproxy_sha256": "70ae5e52223dac7974af8d98a321f14a0e1689d2b14655ebc8dadfa1ec69466d",
+  "wireproxy_release": "v1.1.3 linux_amd64 (github.com/whyvl/wireproxy)",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2"
+ },
+ "results": {
+  "socks_load": {
+   "tag": "socks_load",
+   "scenario": "socks_load",
+   "socks_load": {
+    "idle": [
+     {
+      "open": 100,
+      "cpu_pct": 0.1,
+      "rss_mib": 17.9
+     },
+     {
+      "open": 200,
+      "cpu_pct": 0.1,
+      "rss_mib": 20.6
+     },
+     {
+      "open": 400,
+      "cpu_pct": 0.2,
+      "rss_mib": 26.0
+     }
+    ],
+    "churn": [
+     {
+      "target": "refused",
+      "rate_per_s": 25,
+      "cpu_pct": 1.1,
+      "rss_peak_mib": 25.2,
+      "rss_after_mib": 25.0,
+      "peak_inflight": 25,
+      "median_attempt_s": 0.0,
+      "outcomes": {
+       "socks-reply-5": 500
+      }
+     },
+     {
+      "target": "refused",
+      "rate_per_s": 50,
+      "cpu_pct": 1.9,
+      "rss_peak_mib": 25.9,
+      "rss_after_mib": 25.6,
+      "peak_inflight": 50,
+      "median_attempt_s": 0.01,
+      "outcomes": {
+       "socks-reply-5": 1000
+      }
+     },
+     {
+      "target": "refused",
+      "rate_per_s": 100,
+      "cpu_pct": 3.9,
+      "rss_peak_mib": 27.1,
+      "rss_after_mib": 25.6,
+      "peak_inflight": 100,
+      "median_attempt_s": 0.02,
+      "outcomes": {
+       "socks-reply-5": 2000
+      }
+     },
+     {
+      "target": "blackhole",
+      "rate_per_s": 25,
+      "cpu_pct": 2.0,
+      "rss_peak_mib": 33.6,
+      "rss_after_mib": 33.5,
+      "peak_inflight": 375,
+      "median_attempt_s": 15.0,
+      "outcomes": {
+       "timeout": 500
+      }
+     },
+     {
+      "target": "blackhole",
+      "rate_per_s": 50,
+      "cpu_pct": 4.6,
+      "rss_peak_mib": 52.4,
+      "rss_after_mib": 52.7,
+      "peak_inflight": 750,
+      "median_attempt_s": 15.01,
+      "outcomes": {
+       "timeout": 1000
+      }
+     },
+     {
+      "target": "blackhole",
+      "rate_per_s": 100,
+      "cpu_pct": 9.8,
+      "rss_peak_mib": 84.2,
+      "rss_after_mib": 81.3,
+      "peak_inflight": 1500,
+      "median_attempt_s": 15.01,
+      "outcomes": {
+       "timeout": 2000
+      }
+     }
+    ],
+    "baseline": {
+     "cpu_pct": 0.0,
+     "rss_mib": 12.9
+    },
+    "after_close": {
+     "cpu_pct": 0.0,
+     "rss_mib": 24.5
+    },
+    "end": {
+     "cpu_pct": 1.4,
+     "rss_mib": 81.4
+    }
+   },
+   "exit_code": "0",
+   "outage": null,
+   "server_view": {
+    "dns_queries": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "announces": {
+     "count": 4,
+     "sources": [
+      "172.30.20.3"
+     ],
+     "names": [],
+     "protos": [
+      "http"
+     ],
+     "sni": [],
+     "tls": []
+    },
+    "udp_tracker_packets": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "tls_handshakes": {
+     "count": 0,
+     "sources": [],
+     "names": [],
+     "protos": [],
+     "sni": [],
+     "tls": []
+    },
+    "announce_rows": [
+     {
+      "t": 0.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "a50a8abd",
+      "event": ""
+     },
+     {
+      "t": 0.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "6add9627",
+      "event": ""
+     },
+     {
+      "t": 300.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "a50a8abd",
+      "event": ""
+     },
+     {
+      "t": 300.0,
+      "src": "172.30.20.3",
+      "proto": "http",
+      "ih": "6add9627",
+      "event": ""
+     }
+    ]
+   },
+   "seeder_view": {}
+  }
+ }
+}

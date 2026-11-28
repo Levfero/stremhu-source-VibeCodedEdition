@@ -173,7 +173,7 @@ A #17 PR-ellenőrzése (szerver és kliens) sikeres volt.
 
 - **Alkalmazásszintű védelem:** a maradék kockázat egy olyan libtorrent-kódút, amely nem tartja be a proxyt. libtorrent-frissítéskor a PoC szivárgási tesztkészletét újra kell futtatni (a 2.1.3-ra frissítéskor megtörtént, 2026-11-28).
 - **A libtorrent SOCKS5-UDP socketje** `0.0.0.0`-ra köt (elfogadott kockázat; a mérésekben nem ment rajta ki semmi).
-- **A wireproxy memóriája a kapcsolatok számával nő:** kb. 60 kapcsolatnál kb. 114 MiB, 100–360 kapcsolatnál kb. 450 MiB (élőben, 4K lejátszás közben). Kis memóriájú NAS-on ez számíthat.
+- **A wireproxy memóriája a terhelési csúcsokat követi:** a Go a csúcs után nem adja vissza. Élőben kb. 114–450 MiB; a PoC-ban egy tétlen kapcsolat kb. 40 KiB, de 1500 egyszerre függő kapcsolódási kísérlet után 144 MiB maradt. Kis memóriájú gépen a `GOMEMLIMIT` lefogja, több CPU-ért ([audit, VO3](vpn-integration/audit-2026-11-28.md#doc-megfigyelesek)).
 - **VPN módban:** nincs bejövő kapcsolat és porttovábbítás, a DHT és az uTP ki van kapcsolva.
 - **Átállás:** a trackerek új IP-címet látnak. A Proton-konfigurációk kb. egy évig érvényesek, az együtt generáltak együtt járnak le.
 - **Nem mért:**

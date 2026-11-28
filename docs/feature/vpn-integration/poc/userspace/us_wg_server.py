@@ -30,6 +30,9 @@ from pathlib import Path
 SHARE = Path("/share")
 # F5: egy második teszt-kilépőhöz (átállási próba) a swarm-cím felülírható.
 SWARM_IP = os.environ.get("POC_SWARM_IP", "172.30.20.2")
+# socks_load (VPN-audit VO3): tartó szerver és nem válaszoló cím a wireproxy terheléséhez.
+HOLD_PORT = 7001
+BLACKHOLE_IP = "172.30.20.250"
 SEEDER_IP = "172.30.20.3"
 DNS_RECORDS = {"tracker.poc.test.": SWARM_IP, "dht.poc.test.": SWARM_IP, "seed.poc.test.": SEEDER_IP}
 LOCK = threading.Lock()
@@ -57,6 +60,8 @@ def setup() -> None:
         "peer", client_pub, "allowed-ips", "10.2.0.2/32")
     run("ip", "addr", "add", "10.2.0.1/24", "dev", "wg0")
     run("ip", "link", "set", "wg0", "up")
+    # A blackhole lánc a socks_load nem válaszoló „peerje”: válasz és ICMP nélkül eldobja a csomagot.
+    # (Az nft-szövegbe nem kerülhet ékezetes megjegyzés.)
     rules = f"""
 table ip vpnpoc {{
   chain pre {{
@@ -67,9 +72,25 @@ table ip vpnpoc {{
     type nat hook postrouting priority 100; policy accept;
     oifname "{swarm_if}" ip saddr 10.2.0.0/24 masquerade
   }}
+  chain blackhole {{
+    type filter hook forward priority 0; policy accept;
+    ip daddr {BLACKHOLE_IP} drop
+  }}
 }}
 """
     subprocess.run(["nft", "-f", "-"], input=rules, text=True, check=True)
+
+
+def serve_hold() -> None:
+    """socks_load: elfogadja és nyitva tartja a kapcsolatokat (tétlen peerek a wireproxy mögött)."""
+    held = []
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(("0.0.0.0", HOLD_PORT))
+        server.listen(1024)
+        while True:
+            conn, _ = server.accept()
+            held.append(conn)
 
 
 def qname(packet: bytes) -> str:
@@ -241,7 +262,7 @@ def dump_events() -> None:
 
 def main() -> None:
     setup()
-    for target in (serve_dns, serve_udp_tracker_logger, serve_https_tracker, dump_events):
+    for target in (serve_dns, serve_udp_tracker_logger, serve_https_tracker, dump_events, serve_hold):
         threading.Thread(target=target, daemon=True).start()
     (SHARE / "server_ready").write_text("ok")
     ThreadingHTTPServer(("0.0.0.0", 6969), Tracker).serve_forever()

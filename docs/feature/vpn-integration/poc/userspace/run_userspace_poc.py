@@ -52,6 +52,8 @@ SCENARIOS = [  # direct last: its tracker entry would otherwise be dialled back 
     ("vpn_https_untrusted", "vpn_https_untrusted", None),
     ("direct", "direct", None),
 ]
+# Csak név szerint kérve fut (hosszú terhelésmérés, nem szivárgásteszt): VPN-audit VO3.
+EXTRA_SCENARIOS = [("socks_load", "socks_load", None)]
 
 
 def docker(*args: str, check: bool = True, capture: bool = True) -> str:
@@ -146,6 +148,8 @@ def run_scenario(tag: str, scenario: str, breaker: str | None, seq: list[int]) -
     docker("create", "--name", name, "--network", "vpnpoc-wan", "--ip", "172.30.10.10", *hosts, *tls,
            "--cpus", "2", "--memory", "1g",
            "-e", f"POC_SCENARIO={scenario}", "-e", f"POC_TAG={tag}",
+           # VO3: opcionális Go-memóriakorlát a wireproxynak (a kliens környezetéből örökli).
+           *(["-e", f"GOMEMLIMIT={os.environ['POC_WIREPROXY_GOMEMLIMIT']}"] if os.environ.get("POC_WIREPROXY_GOMEMLIMIT") else []),
            "-e", f"POC_TIMEOUT={60 if short else 300}",
            "-v", f"{VOL}:/share", "-v", f"{HERE}:/poc:ro", "-v", f"{WP_DIR}:/opt/wireproxy:ro",
            "--entrypoint", "python3", IMG, "/poc/us_client.py")
@@ -248,7 +252,7 @@ def main() -> int:
         wait_seeder_announced(60)
         results, seq = {}, [0]
         only = set(sys.argv[1:])
-        for tag, scenario, breaker in SCENARIOS:
+        for tag, scenario, breaker in SCENARIOS + [extra for extra in EXTRA_SCENARIOS if extra[0] in only]:
             if only and tag not in only:
                 continue
             print(f"== {tag}", flush=True)

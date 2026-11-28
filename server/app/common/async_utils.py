@@ -1,6 +1,7 @@
 import asyncio
 import contextvars
 import logging
+import time
 from collections.abc import Callable, Coroutine
 from typing import Any, ParamSpec, TypeVar
 
@@ -8,6 +9,44 @@ _background_tasks: set[asyncio.Task[Any]] = set()
 P = ParamSpec("P")
 T = TypeVar("T")
 logger = logging.getLogger(__name__)
+
+# Ennyi egybefüggő CPU-munka után ad vissza vezérlést egy kooperatív ciklus.
+COOPERATIVE_SLICE_SECONDS = 0.005
+
+
+def _resolve_unless_done(future: asyncio.Future[None]) -> None:
+    if not future.done():
+        future.set_result(None)
+
+
+class CooperativeSlice:
+    """Időkeret egy event loopon futó CPU-igényes ciklushoz.
+
+    A ciklus minden elem után meghívja a ``checkpoint``-ot; ha az aktuális szelet elérte
+    a keretet, átadja a loopot, így közben a többi kérés és a futó streamek is
+    kiszolgálásra kerülnek. Szál nem kell hozzá, így GIL-váltás és Session-megosztás
+    sincs; gyorsabb gépen ritkábban, lassabbon gyakrabban enged.
+
+    Az átadás 0 s-os időzítőn át megy, nem ``sleep(0)``-lal: a ``sleep(0)`` a folytatást
+    rögtön sorba állítja, ezért a közben kész I/O vagy időzítő által felébresztett taskok
+    (pl. egy streamküldő) csak a következő szelet után futnának. Így előbb ők futnak.
+    """
+
+    def __init__(self, budget_seconds: float = COOPERATIVE_SLICE_SECONDS) -> None:
+        self._budget = budget_seconds
+        self._started = time.perf_counter()
+
+    async def checkpoint(self) -> None:
+        if time.perf_counter() - self._started < self._budget:
+            return
+        loop = asyncio.get_running_loop()
+        resumed: asyncio.Future[None] = loop.create_future()
+        handle = loop.call_later(0, _resolve_unless_done, resumed)
+        try:
+            await resumed
+        finally:
+            handle.cancel()
+        self._started = time.perf_counter()
 
 
 async def await_owned_task(task: asyncio.Future[T]) -> T:

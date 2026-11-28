@@ -1,6 +1,14 @@
 import re
+from functools import cached_property, lru_cache
 
 from app.modules.media_attributes.parser import clean_torrent_name
+
+# A parse() eredménye csak a nyers névtől és a két paramétertől függ. A drága rész a név
+# tisztítása (kb. 50 attribútumminta egymás után), ezért az eredményt korlátos LRU tárolja.
+# Egy 100×100 fájlos animepakk-lista is belefér, így a következő epizód kérése nem
+# tisztít újra minden fájlnevet. Mérve bejegyzésenként kb. 0,3–0,5 KiB a névvel együtt,
+# teljes kapacitáson legfeljebb kb. 8 MiB.
+PARSE_CACHE_MAX_ENTRIES = 16384
 
 
 class SeriesParser:
@@ -79,7 +87,11 @@ class SeriesParser:
 
     def __init__(self, name: str):
         self.raw_name = name
-        self.name_lower = clean_torrent_name(name).lower()
+
+    @cached_property
+    def name_lower(self) -> str:
+        # Lusta: gyorsítótár-találatnál a tisztítás el sem indul.
+        return clean_torrent_name(self.raw_name).lower()
 
     @staticmethod
     def _expand_range(start: str, end: str | None) -> list[int]:
@@ -127,6 +139,19 @@ class SeriesParser:
         Univerzális parser mappákhoz és fájlokhoz.
         Megpróbálja feloldani az évadokat és az epizódokat.
         """
+        seasons, episodes = _parse_cached(
+            self.raw_name,
+            tuple(context_seasons) if context_seasons is not None else None,
+            allow_standalone_episode,
+        )
+        # Friss listák: a hívó módosíthatja őket a közös gyorsítótár-bejegyzés sérülése nélkül.
+        return list(seasons), list(episodes)
+
+    def _parse_uncached(
+        self,
+        context_seasons: list[int] | None,
+        allow_standalone_episode: bool,
+    ) -> tuple[list[int], list[int]]:
         # 1. Exact matches (S01E01)
         s, e = self._match_exact_sxx_exx()
         if s and e:
@@ -285,3 +310,16 @@ class SeriesParser:
                             episodes.append(e_guess)
 
         return seasons, episodes
+
+
+@lru_cache(maxsize=PARSE_CACHE_MAX_ENTRIES)
+def _parse_cached(
+    name: str,
+    context_seasons: tuple[int, ...] | None,
+    allow_standalone_episode: bool,
+) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    seasons, episodes = SeriesParser(name)._parse_uncached(
+        list(context_seasons) if context_seasons is not None else None,
+        allow_standalone_episode,
+    )
+    return tuple(seasons), tuple(episodes)

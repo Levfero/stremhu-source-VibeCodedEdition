@@ -2,7 +2,7 @@ import asyncio
 import re
 from urllib.parse import unquote
 
-from app.common.async_utils import owned_to_thread
+from app.common.async_utils import CooperativeSlice, owned_to_thread
 from app.common.log_safety import network_error_fields
 from app.common.logger import logger
 from app.common.schemas.internal import SeriesInfo
@@ -436,14 +436,19 @@ class StremioService:
                 await asyncio.gather(prefetch_task, return_exceptions=True)
 
         show_downloaded_marker = bool(getattr(user, "enable_downloaded_marker", True))
-        stremio_streams = [
-            StremioStream.from_imdb_torrent_stream(
-                torrent_stream=torrent_stream,
-                is_series=series_info is not None,
-                show_downloaded_marker=show_downloaded_marker,
+        # A formázás (névtisztítás, címkék) streamenként CPU-munka: időszeletenként
+        # átadja a loopot, hogy hosszú listánál se álljanak meg a futó streamek.
+        cooperative = CooperativeSlice()
+        stremio_streams: list[StremioStream] = []
+        for torrent_stream in torrent_streams:
+            stremio_streams.append(
+                StremioStream.from_imdb_torrent_stream(
+                    torrent_stream=torrent_stream,
+                    is_series=series_info is not None,
+                    show_downloaded_marker=show_downloaded_marker,
+                )
             )
-            for torrent_stream in torrent_streams
-        ]
+            await cooperative.checkpoint()
 
         # Ha be van kapcsolva a felirat kölcsönzése más találatból, és az adott forrásnál
         # nincs beállítva a teljes torrent letöltése, tartalékként használjuk a többi stream feliratát

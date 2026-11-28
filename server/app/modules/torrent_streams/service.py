@@ -8,7 +8,7 @@ from typing import Any
 import humanize
 from sqlalchemy.orm import Session
 
-from app.common.async_utils import owned_to_thread
+from app.common.async_utils import CooperativeSlice, owned_to_thread
 from app.common.log_safety import network_error_fields
 from app.common.logger import logger
 from app.common.schemas.internal import SeriesInfo
@@ -167,8 +167,12 @@ class TorrentStreamsService:
 
         app_url = await owned_to_thread(self._settings_service.get_app_url)
         search_start_time = time.monotonic()
+        # A feloldás és az utófeldolgozás forrásonként/szakaszonként CPU-munka (névtisztítás,
+        # fájlfa, tokenaláírás, szűrés): egyetlen közös időszelet adja át a loopot, hogy a
+        # futó streamek ne akadjanak meg. Közös, hogy a szakaszhatárokon se adódjon össze.
+        cooperative = CooperativeSlice()
 
-        def resolve_streams(sources: list[Any]) -> list[TorrentStream]:
+        async def resolve_streams(sources: list[Any]) -> list[TorrentStream]:
             resolved: list[TorrentStream] = []
             for torrent_source in sources:
                 torrent_stream = TorrentStream.from_imdb_id(
@@ -181,9 +185,10 @@ class TorrentStreamsService:
 
                 if torrent_stream:
                     resolved.append(torrent_stream)
+                await cooperative.checkpoint()
             return resolved
 
-        torrent_streams = resolve_streams(torrent_sources)
+        torrent_streams = await resolve_streams(torrent_sources)
 
         # SP07 (új epizód védelme): ha a régi (puhán lejárt) trackerlista a kért epizódra vagy
         # filmre nem ad lejátszható streamet, a név szerinti tartalék előtt szinkron, kényszerített
@@ -201,7 +206,7 @@ class TorrentStreamsService:
                 # Túlterhelésnél a régi lista marad; a tartalékkeresés a megszokott úton jön.
                 logger.debug("operation=stream-stale-refresh %s", network_error_fields(e))
             else:
-                torrent_streams = resolve_streams(torrent_sources)
+                torrent_streams = await resolve_streams(torrent_sources)
 
         # Ha nem sikerült lejátszható streamet találni az adott epizódhoz/filmhez,
         # másodlagos név szerinti keresést hajtunk végre
@@ -271,6 +276,7 @@ class TorrentStreamsService:
                     if fallback_sources:
                         resolved_streams: list[TorrentStream] = []
                         for s in fallback_sources:
+                            await cooperative.checkpoint()
                             # 1. Ha a torrent rendelkezik IMDb azonosítóval, és ismert a cél IMDb ID (vagy alternatívák),
                             # de ez a torrent másik műhöz tartozik, elvetjük.
                             torrent_imdb = s.indexer_torrent.imdb_id
@@ -322,10 +328,15 @@ class TorrentStreamsService:
             torrent_streams
         )
 
+        # A szűrés és a rendezés a felhasználó kapcsolatait is betölti (N+1 lekérdezés):
+        # a szakaszok között is átadjuk a loopot, ha az időkeret letelt.
+        await cooperative.checkpoint()
         filtered_torrent_streams = self._filter_torrent_streams(torrent_streams, user)
+        await cooperative.checkpoint()
         sorted_torrent_streams = self._sort_torrent_streams(
             filtered_torrent_streams, user
         )
+        await cooperative.checkpoint()
         if getattr(user, "enable_stream_deduplication", True):
             deduplicated_torrent_streams = self._deduplicate_torrent_streams(
                 sorted_torrent_streams
@@ -826,7 +837,12 @@ class TorrentStreamsService:
 
         for stream in torrent_streams:
             stream_hash = stream.info_hash.strip().lower() if stream.info_hash else ""
-            clean_name = clean_torrent_name(stream.file_name).lower() if stream.file_name else ""
+            # A tisztított név (kb. 50 regex) csak hash nélkül kulcs: csak akkor számoljuk.
+            clean_name = (
+                clean_torrent_name(stream.file_name).lower()
+                if not stream_hash and stream.file_name
+                else ""
+            )
 
             # Kulcsképzés
             if stream_hash:

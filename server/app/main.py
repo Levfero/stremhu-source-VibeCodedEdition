@@ -22,6 +22,7 @@ from app.common.logger import logger
 from app.common.sensitive_responses import SensitiveResponsePolicy
 from app.common.session_origin import clear_origin_cache
 from app.common.spa_static_files import SPAStaticFiles
+from app.common.tls_shutdown import install_tls_shutdown_timeout
 from app.config import NodeEnv, config
 from app.exceptions import setup_exception_handlers
 from app.modules.auth.bootstrap import initialize_bootstrap_state
@@ -62,6 +63,8 @@ from app.scheduler import setup_scheduler
 from app.sync import sync_database_and_settings
 
 setproctitle("stremhu-source")
+# A Hypercorn munkafolyamata az alkalmazás importja után indítja a szervert: itt még időben van.
+install_tls_shutdown_timeout(config.tls_shutdown_timeout_seconds)
 
 
 async def _cancel_producers(tasks: list[asyncio.Task[Any]]) -> bool:

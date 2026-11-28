@@ -143,6 +143,9 @@ class Config(BaseSettings):
     tmdb_api_key: str | None = None
 
     port: int = 7070
+    # HTTPS-kapcsolat lezárásakor ennyit vár a kliens TLS-válaszára (asyncio alapból 30 s).
+    # Ennél hosszabb értéknél egy tétlen kliens a konténer leállítását a Docker időkorlátjáig húzza.
+    tls_shutdown_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
     relay_piece_timeout_seconds: float = Field(default=120.0, gt=0)
     relay_read_timeout_seconds: float = Field(default=15.0, gt=0)
     # Streamgyorsítás (SP02): a gsp02-v4 kapu PASS:C2 (2026-11-10) óta az alapérték az upstream-szerű

@@ -191,6 +191,7 @@ flowchart TD
 - **`shared_read_session()` (CR17/d, 22b):** egyhelyes olvasási kapu, a QueuePool nem telik meg párhuzamos keresésektől.
 - **Torrentlista (CR14):** explicit oszlopprojekció; a lista se BLOB-ot, se kérésenkénti lazy SQL-t nem tölt.
 - **Rendezett lifespan (CR17/a)** és **korlátos `ResumeWriter` (CR13/b):** a resume-adatok mentése bájt- és hash-korlátos, a függő és a folyamatban lévő írásokat együtt számolja, és leálláskor kiüríti.
+- **Leállítás HTTPS-forgalom után:** a Hypercorn TLS-kapcsolatai lezáráskor legfeljebb 2 s-ig várnak a kliens TLS-válaszára (`TLS_SHUTDOWN_TIMEOUT_SECONDS`, az asyncio alapértéke 30 s). Korábban egy tétlen kliens, vagy a Docker porttovábbítóján átment bármely HTTPS-kapcsolat a konténer leállítását a Docker időkorlátjáig húzta: SIGKILL jött, és a fenti lifespan nem futott le. Az ok: a Hypercorn 0.18 ezt a paramétert nem adja át, és Python 3.12 óta a leállás minden kapcsolat lezárását megvárja.
 
 ### Keresési és hálózati védelem (CR11, CR13/a, CR15)
 - **Singleflight (CR11):** a várakozó megszakítása nem szakítja meg a közös munkát; az adapter relogin megosztott taskban fut.

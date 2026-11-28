@@ -6,7 +6,7 @@ from http.cookiejar import Cookie
 
 import httpx
 import pydash
-import pyotp
+from pyotp.totp import TOTP
 
 from app.common.async_utils import owned_to_thread
 from app.common.log_safety import network_error_fields, safe_endpoint_label
@@ -33,6 +33,16 @@ from app.modules.indexer_definitions.schemas.internal import (
 )
 
 _TORRENTS_LIMIT = 300
+
+
+class _TrackerTOTP(TOTP):
+    """A tracker 2FA-titkából számolt kód. A titkot a tracker adja (gyakran 16 base32
+    karakter, 80 bit), mi csak kódot generálunk belőle: a pyotp 2.12+ 112 bites minimuma
+    itt nem véd semmit, viszont elrontaná a belépést. A korábbi viselkedés: bármilyen hossz."""
+
+    min_secret_length_bits = 0
+
+
 _DEFAULT_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -399,7 +409,7 @@ class BaseIndexerDefinition(ABC):
         totp_code: str | None = None
         if credential.totp_secret:
             try:
-                totp_code = pyotp.TOTP(credential.totp_secret).now()
+                totp_code = _TrackerTOTP(credential.totp_secret).now()
             except Exception:
                 raise AuthenticationException(
                     "Érvénytelen 2FA titkos kulcs (TOTP) formátum."

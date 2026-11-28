@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
-import type { VpnUpdateRequest } from '../lib/source/source-client'
+import type { VpnState, VpnUpdateRequest } from '../lib/source/source-client'
 import {
   vpnDeleteVpnConfig,
   vpnGetVpn,
@@ -14,14 +14,20 @@ import {
 } from '../lib/source/source-client'
 import { getRelaySettings } from './relay'
 
+export function vpnRefetchInterval(
+  state: VpnState | undefined,
+): number | false {
+  if (state === 'disabled') return false
+  return state === 'starting' || state === 'reconnecting' ? 2000 : 10000
+}
+
 export const getVpn = queryOptions({
   queryKey: ['vpn'],
   refetchIntervalInBackground: false,
   // Átmeneti állapotban gyakrabban frissül, hogy a felület kövesse a kapcsolódást.
-  refetchInterval: (query) => {
-    const state = query.state.data?.state
-    return state === 'starting' || state === 'reconnecting' ? 2000 : 10000
-  },
+  // Kikapcsolt VPN-nél nincs periodikus lekérdezés: az állapot csak felhasználói
+  // műveletre változik, és a módosítás válasza frissíti a gyorsítótárat.
+  refetchInterval: (query) => vpnRefetchInterval(query.state.data?.state),
   queryFn: async () => {
     const response = await vpnGetVpn()
     return response

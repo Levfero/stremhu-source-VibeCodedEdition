@@ -1,4 +1,5 @@
 import asyncio
+import threading
 from functools import lru_cache
 
 from app.common.database import db_session
@@ -19,8 +20,13 @@ def _load_vpn_settings() -> VpnSettings:
         return create_settings_service(db).get_vpn()
 
 
+# A VPN-sor mentése olvas, összefésül és ír; a SQLite az olvasást nem zárolja, ezért a
+# kezelő (átállás, kulcsrotáció) és az admin-kérések mentései itt sorba állnak.
+_vpn_settings_write_lock = threading.Lock()
+
+
 def _save_vpn_settings(update: VpnSettingsUpdate) -> VpnSettings:
-    with db_session() as db:
+    with _vpn_settings_write_lock, db_session() as db:
         return create_settings_service(db).save_vpn(update)
 
 
@@ -56,6 +62,13 @@ def get_speed_test_lock() -> asyncio.Lock:
     return asyncio.Lock()
 
 
+@lru_cache(maxsize=1)
+def get_admin_lock() -> asyncio.Lock:
+    """A módosító admin-műveletek sorban futnak: a mentés és a kezelőben alkalmazás
+    sorrendje így nem cserélődhet fel két párhuzamos kérés között."""
+    return asyncio.Lock()
+
+
 def get_vpn_service() -> VpnService:
     relay = get_relay_service()
     return VpnService(
@@ -66,4 +79,5 @@ def get_vpn_service() -> VpnService:
         network_settings=relay.network_settings,
         speed_test_factory=create_speed_test,
         speed_test_lock=get_speed_test_lock(),
+        admin_lock=get_admin_lock(),
     )

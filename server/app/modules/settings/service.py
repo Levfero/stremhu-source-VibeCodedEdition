@@ -82,9 +82,14 @@ class SettingsService:
         vpn_settings = self.find_vpn() or VpnSettings()
 
         data = payload.model_dump(exclude_unset=True)
-        updated = VpnSettings.model_validate(
-            {**vpn_settings.model_dump(), **data}
-        )
+        envelopes = data.pop("reencrypted", None) or {}
+        merged = {**vpn_settings.model_dump(), **data}
+        if envelopes:
+            merged["configs"] = [
+                {**stored, "encrypted_config": envelopes.get(stored["id"], stored["encrypted_config"])}
+                for stored in merged["configs"]
+            ]
+        updated = VpnSettings.model_validate(merged)
         self._settings_repository.save(SettingsKeyEnum.VPN, updated.storage_dump())
 
         return updated

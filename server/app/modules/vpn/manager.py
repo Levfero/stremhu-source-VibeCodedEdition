@@ -202,12 +202,9 @@ class VpnManager:
         return config
 
     def _reencrypt(self, config_id: str, envelope: str) -> None:
-        current = self._load_settings()
-        configs = [
-            stored.model_copy(update={"encrypted_config": envelope}) if stored.id == config_id else stored
-            for stored in current.configs
-        ]
-        self._save_settings(VpnSettingsUpdate(configs=configs))
+        # Csak az adott konfiguráció borítékát cseréli, a mentés pillanatnyi listáján:
+        # egy közben feltöltött vagy törölt konfiguráció nem vész el.
+        self._save_settings(VpnSettingsUpdate(reencrypted={config_id: envelope}))
 
     async def _render(self, stored: VpnStoredConfig, policy: VpnProxyPolicy) -> str:
         """A wireproxy futási konfigurációja; hibás kulcsnál vagy konfignál kivételt dob."""
@@ -310,8 +307,9 @@ class VpnManager:
 
             fresh = False
             attempt = 0
+            last_reply: float | None = None
             while True:
-                exit_code = await self._watch()
+                exit_code, last_reply = await self._watch(last_reply)
                 if self._closing:
                     return None
                 if exit_code is not None:
@@ -328,33 +326,41 @@ class VpnManager:
             await asyncio.sleep(self._backoff(attempt))
         return None
 
-    async def _watch(self) -> int | None:
+    async def _watch(self, last_reply: float | None = None) -> tuple[int | None, float]:
         """Az állapotot a wireproxy `/readyz` válasza adja (G6): CONNECTED csak akkor,
-        ha a CheckAlive-címek a tunnelen át válaszolnak. A folyamat kilépésekor a
-        kilépési kóddal tér vissza; ha `failover_after` ideig nincs válasz, None-nal
-        (a hívó dönti el, van-e hova váltani)."""
+        ha a CheckAlive-címek a tunnelen át válaszolnak.
+
+        A folyamat kilépésekor a kilépési kóddal tér vissza; ha `failover_after` ideig
+        nincs válasz, None-nal (a hívó dönti el, van-e hova váltani). A második elem az
+        utolsó válasz ideje: a hívó visszaadja a következő hívásnak, így a csend a
+        hívások között is számít, és a `no-handshake` akkor is beáll, ha nincs hova
+        váltani, vagy az átállási idő rövidebb a kézfogási időkorlátnál."""
         loop = asyncio.get_running_loop()
         exit_task = asyncio.ensure_future(self._supervisor.wait())
-        last_ok = loop.time()
+        window_start = loop.time()
+        last_ok = window_start if last_reply is None else last_reply
         try:
             while True:
                 ready = await self._supervisor.readiness()
-                silent_for = loop.time() - last_ok
+                now = loop.time()
                 if ready:
-                    last_ok = loop.time()
+                    last_ok = now
                     if self._status.state != VpnState.CONNECTED:
                         self._set(VpnState.CONNECTED)
-                elif silent_for > self._failover_after:
-                    return None
-                elif silent_for > self._handshake_timeout:
-                    if self._status.state != VpnState.ERROR:
-                        logger.warning("operation=vpn-health reason=no-handshake")
-                        self._set(VpnState.ERROR, "no-handshake")
-                elif self._status.state == VpnState.CONNECTED:
-                    self._set(VpnState.RECONNECTING)
+                else:
+                    silent_for = now - last_ok
+                    if silent_for > self._handshake_timeout:
+                        if self._status.state != VpnState.ERROR:
+                            logger.warning("operation=vpn-health reason=no-handshake")
+                            self._set(VpnState.ERROR, "no-handshake")
+                    elif self._status.state == VpnState.CONNECTED:
+                        self._set(VpnState.RECONNECTING)
+                    # Átállási döntés `failover_after`-enként legfeljebb egyszer.
+                    if silent_for > self._failover_after and now - window_start > self._failover_after:
+                        return None, last_ok
                 done, _ = await asyncio.wait({exit_task}, timeout=self._health_interval)
                 if done:
-                    return exit_task.result()
+                    return exit_task.result(), last_ok
         finally:
             if not exit_task.done():
                 exit_task.cancel()

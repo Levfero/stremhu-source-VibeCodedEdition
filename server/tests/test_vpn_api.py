@@ -1,5 +1,7 @@
+import asyncio
 import base64
 import secrets
+import threading
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import Mock
@@ -97,6 +99,49 @@ async def test_import_stores_only_ciphertext_and_responses_never_echo_the_key(se
     assert response.metadata is not None and response.metadata.endpoint == "192.0.2.10:51820"
     # Kikapcsolt VPN mellett a feltöltés nem indítja el a tunnelt.
     assert service.manager.applied == []
+
+
+async def test_concurrent_admin_changes_reach_the_manager_in_save_order(service):
+    # Az első kérés (bekapcsolás) a mentés után lassan jut el a kezelőig; közben egy
+    # második kérés kikapcsol. A kezelőben a végső állapotnak a mentettel kell egyeznie.
+    text, _ = _config()
+    await service.service.update(VpnUpdateRequest(config=text))
+    release = asyncio.Event()
+    entered = asyncio.Event()
+    applied: list[bool] = []
+
+    async def slow_apply(settings: VpnSettings) -> None:
+        if settings.vpn_enabled and not release.is_set():
+            entered.set()
+            await release.wait()
+        applied.append(settings.vpn_enabled)
+
+    service.manager.apply_settings = slow_apply
+    enable = asyncio.create_task(service.service.update(VpnUpdateRequest(enabled=True)))
+    await entered.wait()
+    disable = asyncio.create_task(
+        service.service.update(VpnUpdateRequest(enabled=False, confirm_unprotected=True))
+    )
+    await asyncio.sleep(0.05)
+    release.set()
+    await asyncio.gather(enable, disable)
+    assert applied == [True, False]
+    assert service.store["vpn"].vpn_enabled is applied[-1]
+
+
+async def test_config_upload_is_encrypted_off_the_event_loop(service):
+    loop_thread = threading.get_ident()
+    used_threads: list[int] = []
+    key = secrets.token_bytes(32)
+
+    def store_factory() -> SecretStore:
+        used_threads.append(threading.get_ident())
+        return SecretStore([key])
+
+    service.service._secret_store_factory = store_factory
+    text, _ = _config()
+    await service.service.update(VpnUpdateRequest(config=text))
+    assert used_threads and loop_thread not in used_threads
 
 
 async def test_invalid_config_is_rejected_without_echoing_it(service):

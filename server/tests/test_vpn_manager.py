@@ -209,8 +209,10 @@ async def test_config_under_previous_key_is_reencrypted_with_current_key():
     manager, relay = _manager(settings, supervisor, SecretStore([new, old]), saved=saved)
     await manager.start()
     await _until(lambda: manager.status.state == VpnState.CONNECTED)
-    assert len(saved) == 1 and saved[0].configs is not None
-    assert SecretStore([new]).decrypt(saved[0].configs[0].encrypted_config) == (text, False)
+    # Csak az adott konfiguráció borítékát küldi, nem a teljes (esetleg régebbi) listát.
+    assert len(saved) == 1 and saved[0].configs is None and saved[0].reencrypted is not None
+    assert list(saved[0].reencrypted) == ["a"]
+    assert SecretStore([new]).decrypt(saved[0].reencrypted["a"]) == (text, False)
     await manager.aclose()
 
 
@@ -292,6 +294,18 @@ async def test_without_failover_the_manager_stays_on_the_silent_config(store):
     assert len(supervisor.configs) == 1
     assert manager.status.active_config_id == "a"
     assert manager.status.error_code == "no-handshake"
+    await manager.aclose()
+
+
+async def test_no_handshake_is_reported_when_failover_is_quicker_than_the_handshake_timeout(store):
+    # VPN_FAILOVER_AFTER 20 s is megengedett, a kézfogási időkorlát 30 s; egyetlen
+    # konfigurációnál nincs hova váltani, a csendnek akkor is hibába kell futnia.
+    supervisor = Supervisor(ready=False)
+    manager, _ = _manager(_enabled(_stored(store, "a")), supervisor, store, handshake_timeout=0.2, failover_after=0.1)
+    await manager.start()
+    await _until(lambda: manager.status.state == VpnState.ERROR, timeout=2.0)
+    assert manager.status.error_code == "no-handshake"
+    assert len(supervisor.configs) == 1
     await manager.aclose()
 
 

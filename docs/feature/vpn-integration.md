@@ -132,7 +132,7 @@ stateDiagram-v2
 | `Dockerfile`, `docker/fetch_wireproxy.py` | Rögzített hash-ű wireproxy-bináris (amd64, arm64). |
 | `client/src/routes/_protected/dashboard/system/vpn/`, `-features/vpn-info.tsx` | VPN-oldal és állapotkártya. |
 | `client/src/routes/_protected/relay/settings/-features/` | Zárolt port-, UPnP- és uTP-mezők. |
-| `client/src/shared/lib/source/vpn-client.ts`, `shared/queries/vpn.ts` | Kézzel írt API-kliens, amíg a generált kliens el van csúszva. |
+| `client/src/shared/queries/vpn.ts`, `shared/queries/relay.ts` | Lekérdezések a generált API-kliensen (`source-client.ts`) át; a kézzel írt `vpn-client.ts` 2026-11-28 óta nincs. |
 
 <!-- doc-anchor:doc-kritikus-invariansok -->
 <a id="doc-kritikus-invariansok"></a>
@@ -175,11 +175,11 @@ A #17 PR-ellenőrzése (szerver és kliens) sikeres volt.
 - **VPN módban:** nincs bejövő kapcsolat és porttovábbítás, a DHT és az uTP ki van kapcsolva.
 - **Átállás:** a trackerek új IP-címet látnak. A Proton-konfigurációk kb. egy évig érvényesek, az együtt generáltak együtt járnak le.
 - **Nem mért:**
-  - átállás és sebességteszt valódi Proton-szerverekkel, illetve a valódi Cloudflare-célponttal;
+  - átállás valódi Proton-szerverekkel (a sebességteszt élőben lefutott, 2026-11-28);
   - normál (nem P2P) Proton-szerver;
   - ARM-gép;
   - hosszú távú stabilitás.
-- **Generált kliens:** a kézzel írt `vpn-client.ts` a generált API-kliensre cserélendő, miután a fork PR #16 (a kliens újragenerálása) is beolvadt.
+- **Sebességteszt-összevetés:** a saját címet a kilépővel azonos IP-verzión kérdezi le. Ha a gépnek azon a verzión nincs közvetlen útvonala, „eltér”; más hibánál vagy 5 s után „nem összevethető”.
 
 <!-- doc-anchor:doc-visszaallas -->
 <a id="doc-visszaallas"></a>

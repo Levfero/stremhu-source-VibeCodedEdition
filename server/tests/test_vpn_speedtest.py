@@ -1,4 +1,6 @@
 import asyncio
+import errno
+import socket
 from types import SimpleNamespace
 from typing import cast
 
@@ -7,6 +9,7 @@ from fastapi import HTTPException
 
 from app.modules.relay.network_policy import VpnProxyPolicy
 from app.modules.settings.schemas.internal import VpnSettings
+from app.modules.vpn import speedtest
 from app.modules.vpn.manager import VpnManager, VpnState, VpnStatus
 from app.modules.vpn.secret_store import SecretStore
 from app.modules.vpn.service import VpnService
@@ -95,17 +98,20 @@ class FakeTunnel:
             writer.close()
 
 
-async def _direct_trace_server(ip: str):
+async def _direct_trace_server(ip: str, host: str = "127.0.0.1", stall: asyncio.Event | None = None):
     async def handle(reader, writer):
         try:
             await _read_request(reader)
+            if stall is not None:
+                await stall.wait()
+                return
             body = f"ip={ip}\nloc=HU\n".encode()
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s" % (len(body), body))
             await writer.drain()
         finally:
             writer.close()
 
-    return await asyncio.start_server(handle, "127.0.0.1", 0)
+    return await asyncio.start_server(handle, host, 0)
 
 
 def _speed_test(direct_port: int, **kwargs) -> VpnSpeedTest:
@@ -147,6 +153,77 @@ async def test_same_exit_and_direct_address_is_reported_and_missing_direct_is_un
     async with FakeTunnel() as tunnel:
         unknown = await _speed_test(direct_port).run(SocksAuth(tunnel.port, USER, PASSWORD))
     assert unknown.exit_differs_from_direct is None
+
+
+def _ipv6_loopback_available() -> bool:
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+            probe.bind(("::1", 0))
+        return True
+    except OSError:
+        return False
+
+
+@pytest.mark.skipif(not _ipv6_loopback_available(), reason="no IPv6 loopback")
+async def test_ipv6_exit_is_compared_with_the_own_ipv6_address():
+    results = {}
+    for direct_ip in ("2001:db8::9", "2001:db8::7"):
+        direct = await _direct_trace_server(direct_ip, host="::1")
+        direct_port = direct.sockets[0].getsockname()[1]
+        test = VpnSpeedTest(
+            download_url=f"http://[::1]:{direct_port}/__down",
+            trace_url=f"http://[::1]:{direct_port}/cdn-cgi/trace",
+        )
+        try:
+            async with FakeTunnel(exit_ip="2001:db8::7") as tunnel:
+                results[direct_ip] = await test.run(SocksAuth(tunnel.port, USER, PASSWORD))
+        finally:
+            direct.close()
+            await direct.wait_closed()
+    assert results["2001:db8::9"].exit_ip == "2001:db8::7"
+    assert results["2001:db8::9"].exit_differs_from_direct is True
+    assert results["2001:db8::7"].exit_differs_from_direct is False
+
+
+async def test_without_a_direct_route_for_the_exit_family_the_exit_differs(monkeypatch):
+    families = []
+
+    async def no_route(host, port, family):
+        families.append(family)
+        raise speedtest._NoDirectRoute()
+
+    monkeypatch.setattr(speedtest, "_open_direct", no_route)
+    async with FakeTunnel(exit_ip="2001:db8::7") as tunnel:
+        result = await _speed_test(9).run(SocksAuth(tunnel.port, USER, PASSWORD))
+    assert families == [socket.AF_INET6]
+    assert result.exit_differs_from_direct is True
+
+
+@pytest.mark.parametrize(("code", "expected"), [(errno.ENETUNREACH, True), (errno.ECONNREFUSED, None)])
+async def test_only_a_missing_route_counts_as_a_different_exit(monkeypatch, code, expected):
+    async def fail(address, port):
+        raise OSError(code, "direct connection failed")
+
+    monkeypatch.setattr(speedtest, "_connect_direct", fail)
+    async with FakeTunnel() as tunnel:
+        result = await _speed_test(9).run(SocksAuth(tunnel.port, USER, PASSWORD))
+    assert result.downloaded_bytes > 0
+    assert result.exit_differs_from_direct is expected
+
+
+async def test_a_slow_direct_lookup_leaves_the_comparison_open_without_failing_the_test():
+    stall = asyncio.Event()
+    direct = await _direct_trace_server("198.51.100.9", stall=stall)
+    direct_port = direct.sockets[0].getsockname()[1]
+    try:
+        async with FakeTunnel() as tunnel:
+            result = await _speed_test(direct_port, direct_timeout=0.3).run(SocksAuth(tunnel.port, USER, PASSWORD))
+    finally:
+        stall.set()
+        direct.close()
+        await direct.wait_closed()
+    assert result.downloaded_bytes == 2_000_000
+    assert result.exit_differs_from_direct is None
 
 
 async def test_download_stops_at_the_byte_limit():

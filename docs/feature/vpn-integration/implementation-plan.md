@@ -300,7 +300,7 @@ stateDiagram-v2
 | Felület | `client/src/routes/_protected/dashboard/system/vpn/`, `-features/vpn-info.tsx`, `relay/settings/-features/port.tsx`, `peer-protocol.tsx` | Kész: „VPN & Adatvédelem” oldal (beillesztés/feltöltés, kapcsoló megerősítéssel, állapot, teszt), kártya a Rendszer oldalon, zárolt port-, UPnP- és uTP-mező. |
 
 **Eltérések (F2):**
-- A kliens VPN-hívásai kézzel írtak (`client/src/shared/lib/source/vpn-client.ts`), mert a generált `source-client.ts` már a VPN előtt el volt csúszva a szerverhez képest (feliratvégpontok, opcionális mezők). Az újragenerálás külön feladat.
+- A kliens VPN-hívásai kézzel írtak voltak (`client/src/shared/lib/source/vpn-client.ts`), mert a generált `source-client.ts` már a VPN előtt el volt csúszva a szerverhez képest (feliratvégpontok, opcionális mezők). Az újragenerálás (#16) után a felület a generált klienst használja, a kézi fájl megszűnt (2026-11-28).
 - A `POST /api/vpn/test` és a `GET /api/vpn/status` még nem ad handshake-, DNS- és forgalmi adatot; ezek a wireproxy `/readyz` és `/metrics` végpontjára épülnek (G6).
 
 **Ellenőrzés (2026-11-27):**
@@ -509,7 +509,7 @@ stateDiagram-v2
   - Az útmutató ennek nyomán pontosabb lett: a navigáció (a felhasználónév menüje) és a Rendszer-kártya állapotszövegei. A beépített böngésző a helyi hálózati címen futó oldal fájljait letiltotta, ezért készült a bejárás a Chrome-ban.
 - **Nyitott:**
   - a G1 maradéka: normál (nem P2P) szerver, csomagrögzítéses szivárgásmérés élesben (az élő swarm a G5-ben működött);
-  - a kézzel írt `vpn-client.ts` cseréje a generált kliensre (a [PR #16](https://github.com/Levfero/stremhu-source-VibeCodedEdition/pull/16) után). A VPN-ág beolvasztva a `main`-be (#17, 2026-11-28).
+  - ~~a kézzel írt `vpn-client.ts` cseréje a generált kliensre~~: kész (2026-11-28), a [PR #16](https://github.com/Levfero/stremhu-source-VibeCodedEdition/pull/16) után. A VPN-ág beolvasztva a `main`-be (#17, 2026-11-28).
 
 ### F5 — Több konfiguráció és automatikus átállás
 
@@ -567,7 +567,8 @@ stateDiagram-v2
   - Minimális SOCKS5-kliens (RFC 1928/1929, felhasználónév és jelszó) a kezelő aktuális proxyszabályával. A hostnevet tartománynévként adja át, így a tunnel DNS-e oldja fel.
   - A TLS a proxykapcsolaton belül épül fel (`StreamWriter.start_tls`), új függőség nincs.
   - Egy `trace` kérés adja a kilépő IP-t, az országkódot és a késleltetést (az első válaszbájtig). Utána egy letöltés fut (`__down`), legfeljebb 25 MB-ig és 15 s-ig; a teljes időkorlát 30 s.
-  - A saját IP-cím csak az összehasonlításhoz kell: IPv4-en, a normál hálózaton kérdezi le, és nem adja vissza és nem naplózza. Eltérő IP-verziónál az eredmény „nem összevethető”.
+  - A saját IP-cím csak az összehasonlításhoz kell: a normál hálózaton, a kilépővel azonos IP-verzión (IPv4 vagy IPv6) kérdezi le, 5 s-os saját időkorláttal; nem adja vissza és nem naplózza.
+  - Ha a gépnek azon az IP-verzión nincs közvetlen útvonala (`ENETUNREACH`, `EHOSTUNREACH`, `EADDRNOTAVAIL`, `EAFNOSUPPORT` minden címre), a kilépő cím nem lehet a sajátja, az eredmény „eltér”. Más hibánál vagy időtúllépésnél „nem összevethető”, és a mérés ettől nem bukik el. (2026-11-28 előtt: csak IPv4, eltérő IP-verziónál „nem összevethető”.)
   - Célpont: alapból `speed.cloudflare.com`, `VPN_SPEEDTEST_DOWNLOAD_URL` és `VPN_SPEEDTEST_TRACE_URL` változóval felülírható (csak http(s); a konfiguráció ellenőrzi). Az URL API-n át nem állítható.
 - **API:** `POST /api/vpn/speedtest` (admin).
   - Csak kapcsolódott VPN mellett fut, egyszerre egy (409).
@@ -588,8 +589,25 @@ stateDiagram-v2
   - Kikapcsolt VPN mellett és a `wg0` leállítása után 409.
   - A kulcs nem szerepelt a naplóban; a felület az eredményt a Chrome-ban helyesen mutatta.
 - **Élőben (2026-11-28, a felhasználó szerverén, a `main` `88a9e9d5`-tel):** a valódi Cloudflare-célponttal, Proton-kapcsolaton át 71 Mbit/s (25 MB, 2,8 s), késleltetés 93,8 ms, magyar kilépő cím.
-  - A Proton IPv6-on lépett ki, ezért az összevetés „nem összevethető”: a saját címet a teszt csak IPv4-en kérdezi le.
+  - A Proton IPv6-on lépett ki, ezért az összevetés „nem összevethető”: a saját címet a teszt akkor csak IPv4-en kérdezte le. Ezt az [F6 kiegészítése](#f6-kiegészítés-összevetés-a-kilépő-ip-verzióján) javítja.
   - Részletek: [libtorrent 2.1.3 végrehajtási állapota](#libtorrent-213-végrehajtási-állapota).
+
+#### F6 kiegészítés: összevetés a kilépő IP-verzióján
+
+- **Ok (2026-11-28):** az élő mérésben a Proton IPv6-on lépett ki, a saját címet a teszt csak IPv4-en kérdezte le, így az összevetés mindig „nem összevethető” volt.
+- **Változás (`vpn/speedtest.py`):**
+  - a saját cím lekérdezése a kilépővel azonos IP-verzión, címenkénti kapcsolódással;
+  - ha a gépnek azon a verzión nincs közvetlen útvonala, az eredmény „eltér”;
+  - 5 s-os saját időkorlát: egy félig működő IPv6 nem buktatja el a mérést, csak az összevetés marad nyitva.
+  - Az API-séma nem változott.
+- **Felület:** a VPN-oldal a generált API-klienst használja (`vpnGetVpn`, `vpnUpdateVpn`, `vpnDeleteVpnConfig`, `vpnTestVpn`, `vpnSpeedTestVpn`).
+  - A generált típusban az alapértékkel rendelkező mezők opcionálisak, a felület ezeket hiányukban is kezeli.
+  - A relay-beállítások `vpnManaged` mezője is a generált típusból jön.
+- **Ellenőrzés (2026-11-28):**
+  - Backend: Ruff hibátlan, basedpyright 0 hiba, teljes `pytest tests` 917 passed / 64 snapshot. Új esetek: IPv6-os kilépő összevetése valódi `::1` szerverrel (eltér és egyezik); útvonal nélkül „eltér” (IPv6 családdal); csak a hiányzó útvonal számít eltérésnek (`ECONNREFUSED`: nyitott); lassú saját-cím-lekérdezésnél a mérés sikeres, az összevetés nyitott.
+  - Kliens: vitest 4 fájl / 20 teszt (új: hiányzó opcionális mezők), lint, format, build sikeres; a generált kliens újragenerálva változatlan.
+  - Helyi Docker (`docker build --pull`, eldobható kötet): füstteszt 14/14 PASS.
+- **Nem futott:** böngészős bejárás. A helyi konténer `*.local-ip.medicmobile.org` címén a bejelentkezéshez jelszót kellett volna beírni, ezt a vitest és az API-füstteszt helyettesíti. Az IPv6-os összevetés élesben a következő telepítés után ellenőrizhető.
 
 ### Libtorrent 2.1.3 — a szivárgási tesztsor újrafuttatása
 

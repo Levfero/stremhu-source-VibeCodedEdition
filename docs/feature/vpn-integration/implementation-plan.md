@@ -587,7 +587,9 @@ stateDiagram-v2
   - 3 × 25 MB, kb. 1,1 Gbit/s (helyi tunnel); a kilépő a tunnelcímet (`10.2.0.2`) látta; az összevetés „nem összevethető”, mert a célpont közvetlenül nem érhető el.
   - Kikapcsolt VPN mellett és a `wg0` leállítása után 409.
   - A kulcs nem szerepelt a naplóban; a felület az eredményt a Chrome-ban helyesen mutatta.
-- **Nem futott:** mérés a valódi Cloudflare-célponttal és valódi Proton-szerverrel. Ezt a felhasználó a saját szerverén a gombbal tudja elvégezni.
+- **Élőben (2026-11-28, a felhasználó szerverén, a `main` `88a9e9d5`-tel):** a valódi Cloudflare-célponttal, Proton-kapcsolaton át 71 Mbit/s (25 MB, 2,8 s), késleltetés 93,8 ms, magyar kilépő cím.
+  - A Proton IPv6-on lépett ki, ezért az összevetés „nem összevethető”: a saját címet a teszt csak IPv4-en kérdezi le.
+  - Részletek: [libtorrent 2.1.3 végrehajtási állapota](#libtorrent-213-végrehajtási-állapota).
 
 ### Libtorrent 2.1.3 — a szivárgási tesztsor újrafuttatása
 
@@ -638,7 +640,35 @@ A VPN-t közvetlenül érinti a `proxy_hostnames` javítása (#8782). `proxy_hos
   - VPN-állapot és -sebességteszt (kikapcsolva 409);
   - relay-beállítások, indexerlista, felület.
 - **Értékelés:** a 2.1.3 a G2, a G3 és a G4 feltételét ugyanúgy teljesíti, mint a 2.1.1. A SOCKS5-UDP socket továbbra is `0.0.0.0`-ra köt, és rajta most sem ment ki semmi.
-- **Nem futott:** élő Proton- és élő swarm-teszt a 2.1.3-mal; ezt a felhasználó a saját szerverén a frissített image-dzsel ellenőrizheti.
+- **Élő ellenőrzés (2026-11-28, a felhasználó szerverén, csak olvasó hozzáféréssel):**
+  - Célgép: ugyanaz, mint a G5-ben, `network_mode: host`, valódi Proton-kapcsolat.
+  - Image: a `main` `88a9e9d5`. Igazolja a konténerben a libtorrent 2.1.3, valamint a `network_policy.py`, a `speedtest.py` és a `requirements.txt` hash-e.
+  - Terhelés: a felhasználó egy 4K lejátszást indított.
+  - Mintavétel: a konténer `/proc` adatai (socketek folyamatonként, CPU, RSS, hálózati bájtszámlálók) 10 s-onként, két körben, kb. 5 perc különbséggel.
+
+| Mit | Érték (libtorrent 2.1.3) | G5 (2.1.1) |
+|---|---|---|
+| Napló | az indulás óta csak az indulási üzenet, 0 hiba és figyelmeztetés | hiba nélkül |
+| VPN-állapot | `/readyz` 200; a Teszt mind az öt sora 🟢 | `/readyz` 200 |
+| Torrentkapcsolatok | 104–363, mind a helyi SOCKS-proxyn át; közvetlen peerkapcsolat 0; figyelő csak a webes 7070-es porton | kb. 61 a proxyn át |
+| A libtorrent UDP-socketje | egy, `0.0.0.0`-ra kötve (ismert, elfogadott) | ugyanaz |
+| Letöltés (a hálózati kártya bejövő forgalma) | 75–95 Mbit/s | 73–80 Mbit/s |
+| wireproxy CPU | 95–112% (kb. 1 mag) letöltés közben; indulás óta átlag kb. 0,7 mag | 88–96% |
+| wireproxy memória (RSS) | **438–458 MiB**, kb. 5 percen át stabil (a lejátszás elején 354 MiB) | kb. 114 MiB |
+| A StremHU-folyamat memóriája | 404–418 MiB | — |
+| A gép terhelése | load 0,9–1,7 (8 szálon) | 1,6 |
+
+- **Értékelés:**
+  - A libtorrent 2.1.3 élesben is a VPN-en át tölt.
+  - A torrentforgalom kizárólag a proxyn megy, a torrentporton nincs figyelő.
+  - A sávszélesség és a CPU-igény a G5 szintjén van.
+- **Eltérés:** a wireproxy memóriája kb. négyszerese a G5-ben mértnek, és túllépi az F4-keret 150 MiB-os referenciáját.
+  - Valószínű ok a kapcsolatok száma: ennek a torrentnek sok peere van, 3–6-szor annyi kapcsolat megy a proxyn át, és ezek sűrűn cserélődnek. A wireproxy userspace TCP-vereme kapcsolatonként tart puffert.
+  - A libtorrent 2.1.3-nak nem tulajdonítható, mert a két mérés más torrenttel készült.
+  - A memória nem nőtt; a 15 GiB-os gépen nem gond, kis memóriájú NAS-on viszont számíthat (az útmutató kimondja).
+- **Sebességteszt élőben (F6):** 71 Mbit/s (25 MB, 2,8 s), késleltetés 93,8 ms.
+  - A kilépő cím magyar Proton-cím, IPv6-os. Az összevetés „nem összevethető”, mert a saját címet a teszt csak IPv4-en kérdezi le.
+- **Nem futott:** csomagrögzítéses szivárgásmérés élesben; hosszabb távú memóriatrend.
 
 ## 10. Viszony a beolvasztott munkákhoz
 
@@ -658,7 +688,7 @@ A VPN-t közvetlenül érinti a `proxy_hostnames` javítása (#8782). `proxy_hos
 | A privát tracker figyeli, hogy az oldal- és announce-IP eltér, vagy tiltja a VPN-címeket | Figyelmeztetés vagy tiltás a trackeren | Dokumentálva; a tracker szabályzatát a felhasználónak kell ellenőriznie. Opció lehet az indexerforgalom VPN-en át (külön döntés). |
 | Kliens-fehérlista a trackeren | Elutasított announce | `anonymous_mode=False` (6.3). |
 | A titkosítókulcs elvész (új kötet) | A VPN-konfiguráció nem fejthető vissza | `ERROR` állapot, újraimportálás; nincs közvetlen visszaesés. |
-| NAS-erőforrás (wireproxy 80–90 MiB terhelés alatt a PoC-ban) | Memórianyomás és CPU-igény kis NAS-on | G5: a célgépen 4K-nál kb. 1 mag és kb. 114 MiB; gyenge NAS-on szűk lehet (az útmutató kimondja). `GOMEMLIMIT` csak kevés RAM-nál. |
+| NAS-erőforrás (wireproxy 80–90 MiB terhelés alatt a PoC-ban) | Memórianyomás és CPU-igény kis NAS-on | G5: a célgépen 4K-nál kb. 1 mag és kb. 114 MiB; egy sok peeres torrentnél (100–360 kapcsolat) kb. 450 MiB (2026-11-28). Gyenge NAS-on szűk lehet (az útmutató kimondja). `GOMEMLIMIT` csak kevés RAM-nál. |
 | A futó konfigurációban a nyílt kulcs | Kulcsszivárgás | tmpfs, `0600`, törlés indulás után, redakció. |
 
 ## 12. Visszaállítás és kompatibilitás

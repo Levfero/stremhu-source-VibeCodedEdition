@@ -23,12 +23,15 @@ UDP to the endpoint, and records per-interface byte counters, so any bypass show
 Results: /share/<scenario>_result.json, timeline: /share/<scenario>_progress.json.
 """
 
+import asyncio
+import collections
 import hashlib
 import json
 import os
 import resource
 import signal
 import socket
+import statistics
 import subprocess
 import time
 import urllib.parse
@@ -57,6 +60,11 @@ SWITCH_GRACE_S = 2.0  # a pause által bontott régi kapcsolatok FIN/RST-csomagj
 # G4 (terv Rev. 5): a termékcsomaggal a magnet-metaadat (ut_metadata), a web seed és a
 # HTTPS-tracker (SNI-vel, tanúsítvány-ellenőrzéssel) útja.
 G4 = SCENARIO in ("vpn_magnet", "vpn_webseed", "vpn_https_tracker", "vpn_https_untrusted")
+# VPN-audit VO3: a wireproxy memória- és CPU-költsége kapcsolatonként és kapcsolódási kísérletenként.
+LOAD = SCENARIO == "socks_load"
+HOLD_TARGET = ("172.30.20.2", 7001)  # tartó szerver a teszt-kilépőn (us_wg_server.serve_hold)
+REFUSED_TARGET = ("172.30.20.2", 9)  # zárt port: azonnali RST
+BLACKHOLE_TARGET = ("172.30.20.250", 6881)  # a kilépő eldobja: nem válaszoló peer
 MAGNET_TRACKER = "http://tracker.poc.test:6969/announce"
 WEBSEED_URL = "http://seed.poc.test:8080/poc-video.mkv"
 HTTPS_TRACKER = "https://tracker.poc.test:6970/announce"
@@ -125,7 +133,7 @@ class Proxy:
             "[Socks5]\n"
             f"BindAddress = 127.0.0.1:{SOCKS_PORT}\n"
         )
-        if PRODUCT or SWITCH or G4:
+        if PRODUCT or SWITCH or G4 or LOAD:
             conf += f"Username = {SOCKS_USER}\nPassword = {SOCKS_PASS}\n"
         if SCENARIO == "inbound":
             conf += "\n[TCPServerTunnel]\nListenPort = 6881\nTarget = 127.0.0.1:6881\n"
@@ -396,5 +404,131 @@ def main() -> None:
     (SHARE / f"{TAG}_result.json").write_text(json.dumps(result, indent=1))
 
 
+def wp_rss_mib(pid: int) -> float:
+    for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+        if line.startswith("VmRSS:"):
+            return round(int(line.split()[1]) / 1024, 1)
+    return 0.0
+
+
+async def socks_open(target: tuple[str, int], timeout: float):
+    """Hitelesített SOCKS5 CONNECT IPv4-célra; (writer, 0) siker esetén, (None, kód) elutasításnál."""
+    reader, writer = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", SOCKS_PORT), timeout)
+    try:
+        writer.write(b"\x05\x01\x02")
+        await writer.drain()
+        if await asyncio.wait_for(reader.readexactly(2), timeout) != b"\x05\x02":
+            raise ConnectionError("socks-method")
+        user, password = SOCKS_USER.encode(), SOCKS_PASS.encode()
+        writer.write(b"\x01" + bytes([len(user)]) + user + bytes([len(password)]) + password)
+        await writer.drain()
+        if (await asyncio.wait_for(reader.readexactly(2), timeout))[1] != 0:
+            raise ConnectionError("socks-auth")
+        writer.write(b"\x05\x01\x00\x01" + socket.inet_aton(target[0]) + target[1].to_bytes(2, "big"))
+        await writer.drain()
+        head = await asyncio.wait_for(reader.readexactly(4), timeout)
+        if head[1] != 0:
+            writer.close()
+            return None, head[1]
+        await asyncio.wait_for(reader.readexactly(6), timeout)
+        return writer, 0
+    except BaseException:
+        writer.close()
+        raise
+
+
+async def window(pid: int, seconds: float) -> dict:
+    cpu0, _ = proc_cpu(pid)
+    t0 = time.monotonic()
+    await asyncio.sleep(seconds)
+    cpu1, _ = proc_cpu(pid)
+    return {"cpu_pct": round(100 * (cpu1 - cpu0) / (time.monotonic() - t0), 1), "rss_mib": wp_rss_mib(pid)}
+
+
+async def churn(pid: int, target: tuple[str, int], rate: int, seconds: int, wait: float) -> dict:
+    outcomes: collections.Counter = collections.Counter()
+    latencies: list[float] = []
+    inflight = peak = 0
+
+    async def attempt() -> None:
+        nonlocal inflight, peak
+        inflight += 1
+        peak = max(peak, inflight)
+        started = time.monotonic()
+        try:
+            writer, code = await socks_open(target, wait)
+            outcomes["connected" if writer else f"socks-reply-{code}"] += 1
+            if writer:
+                writer.close()
+        except (asyncio.TimeoutError, TimeoutError):
+            outcomes["timeout"] += 1
+        except Exception as error:  # noqa: BLE001
+            outcomes[type(error).__name__] += 1
+        finally:
+            inflight -= 1
+            latencies.append(time.monotonic() - started)
+
+    cpu0, _ = proc_cpu(pid)
+    t0 = time.monotonic()
+    tasks, rss_peak = [], 0.0
+    for _ in range(seconds):
+        tasks += [asyncio.create_task(attempt()) for _ in range(rate)]
+        await asyncio.sleep(1)
+        rss_peak = max(rss_peak, wp_rss_mib(pid))
+    cpu1, _ = proc_cpu(pid)
+    elapsed = time.monotonic() - t0
+    await asyncio.gather(*tasks, return_exceptions=True)
+    return {
+        "cpu_pct": round(100 * (cpu1 - cpu0) / elapsed, 1),
+        "rss_peak_mib": rss_peak,
+        "rss_after_mib": wp_rss_mib(pid),
+        "peak_inflight": peak,
+        "median_attempt_s": round(statistics.median(latencies), 2) if latencies else None,
+        "outcomes": dict(outcomes),
+    }
+
+
+async def socks_load_phases(pid: int) -> dict:
+    result: dict = {"idle": [], "churn": []}
+    await asyncio.sleep(3)
+    result["baseline"] = await window(pid, 10)
+    held = []
+    for level in (100, 200, 400):
+        while len(held) < level:
+            batch = [socks_open(HOLD_TARGET, 10) for _ in range(min(50, level - len(held)))]
+            for item in await asyncio.gather(*batch, return_exceptions=True):
+                if isinstance(item, tuple) and item[0] is not None:
+                    held.append(item[0])
+            if not batch:
+                break
+        await asyncio.sleep(5)
+        result["idle"].append({"open": len(held), **await window(pid, 10)})
+    for writer in held:
+        writer.close()
+    held.clear()
+    await asyncio.sleep(10)
+    result["after_close"] = await window(pid, 5)
+    for name, target, wait, settle in (("refused", REFUSED_TARGET, 5, 10), ("blackhole", BLACKHOLE_TARGET, 15, 25)):
+        for rate in (25, 50, 100):
+            stats = await churn(pid, target, rate, 20, wait)
+            result["churn"].append({"target": name, "rate_per_s": rate, **stats})
+            await asyncio.sleep(settle)
+    result["end"] = await window(pid, 5)
+    return result
+
+
+def socks_load() -> None:
+    """A wireproxy terhelése a tunnelen át: tétlen kapcsolatok, majd kapcsolódási kísérletek."""
+    proxy = Proxy()
+    proxy.write_config()
+    proxy.start()
+    try:
+        phases = asyncio.run(socks_load_phases(proxy.proc.pid))
+    finally:
+        proxy.kill()
+    result = {"tag": TAG, "scenario": SCENARIO, "socks_load": phases}
+    (SHARE / f"{TAG}_result.json").write_text(json.dumps(result, indent=1))
+
+
 if __name__ == "__main__":
-    main()
+    socks_load() if LOAD else main()

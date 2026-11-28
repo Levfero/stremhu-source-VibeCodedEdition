@@ -14,6 +14,8 @@ A [`../../userspace-poc-report.md`](../../userspace-poc-report.md) mérési szkr
 | `results/g4-magnet-webseed-https-results.json` | G4: magnet-metaadat, web seed, HTTPS-tracker és negatív tanúsítvány-kontroll (2026-11-27). |
 | `results/lt213-leak-suite-run1-results.json` | Mind a 16 forgatókönyv libtorrent 2.1.3-mal, a 2.1.3-as termékimage-re épített PoC-image-en, az addigi, azonnali hash-sel (2026-11-28, 1. futás). |
 | `results/lt213-leak-suite-results.json` | Ugyanez a fájl-hash-t `flush_cache` után számolva (2026-11-28, 2. futás). |
+| `results/socks-load-results.json` | `socks_load`: a wireproxy memóriája és CPU-ja tétlen kapcsolatoknál és kapcsolódási kísérleteknél, valamint a `vpn_product_bind` kontroll (2026-11-28). |
+| `results/socks-load-gomemlimit-results.json` | Ugyanez `GOMEMLIMIT=64MiB`-bel (`POC_WIREPROXY_GOMEMLIMIT`, 2026-11-28). |
 | `results/lt213-g2-g3-isolated-results.json` | A G2 és a G3 négy forgatókönyve külön futtatva, mint eredetileg (2026-11-28). |
 
 **Előfeltételek:**
@@ -44,3 +46,15 @@ docker build -f docs/feature/vpn-integration/poc/Dockerfile.poc `
 A wireproxy bináris ugyanebből az image-ből másolható ki (`/usr/local/bin/wireproxy`); a SHA-256-ja a `Dockerfile` `WIREPROXY_BINARY_SHA256_AMD64` értéke.
 
 **Fájl-hash (2026-11-28 óta):** a `us_client.py` a letöltött fájlt az `is_seeding` után kétszer hash-eli: azonnal (`sha256_ok_before_flush`, csak tájékoztató), majd `flush_cache` és a `cache_flushed_alert` után (`sha256_ok`, mérvadó). A libtorrent 2.1.3 pread lemez-I/O-ja a seedelés kezdetén még tarthat ki nem írt blokkot; a termék ezt nem érinti, mert a streamelt adatot a `read_piece`-szel, a libtorrent lemezrétegén át olvassa.
+
+**Terhelésmérés (`socks_load`, csak név szerint kérve fut):**
+- a wireproxyt a tunnelen át terheli, libtorrent nélkül;
+- tétlen kapcsolatok: 100, 200 és 400 nyitott kapcsolat a teszt-kilépő tartó szerverére (7001);
+- kapcsolódási kísérletek másodpercenként 25, 50 és 100, egy zárt portra (azonnali RST) és egy, a kilépő által csendben eldobott címre (`172.30.20.250`, 15 s-os várakozással);
+- mérve: a wireproxy RSS-e és CPU-ja.
+
+```powershell
+python run_userspace_poc.py socks_load
+$env:POC_WIREPROXY_GOMEMLIMIT = "64MiB"   # opcionális: a wireproxy Go-memóriakorlátja
+```
+

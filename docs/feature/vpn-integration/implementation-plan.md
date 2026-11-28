@@ -706,7 +706,7 @@ A VPN-t közvetlenül érinti a `proxy_hostnames` javítása (#8782). `proxy_hos
 | A privát tracker figyeli, hogy az oldal- és announce-IP eltér, vagy tiltja a VPN-címeket | Figyelmeztetés vagy tiltás a trackeren | Dokumentálva; a tracker szabályzatát a felhasználónak kell ellenőriznie. Opció lehet az indexerforgalom VPN-en át (külön döntés). |
 | Kliens-fehérlista a trackeren | Elutasított announce | `anonymous_mode=False` (6.3). |
 | A titkosítókulcs elvész (új kötet) | A VPN-konfiguráció nem fejthető vissza | `ERROR` állapot, újraimportálás; nincs közvetlen visszaesés. |
-| NAS-erőforrás (wireproxy 80–90 MiB terhelés alatt a PoC-ban) | Memórianyomás és CPU-igény kis NAS-on | G5: a célgépen 4K-nál kb. 1 mag és kb. 114 MiB; egy sok peeres torrentnél (100–360 kapcsolat) kb. 450 MiB (2026-11-28). Gyenge NAS-on szűk lehet (az útmutató kimondja). `GOMEMLIMIT` csak kevés RAM-nál. |
+| NAS-erőforrás (wireproxy 80–90 MiB terhelés alatt a PoC-ban) | Memórianyomás és CPU-igény kis NAS-on | G5: a célgépen 4K-nál kb. 1 mag és kb. 114 MiB; egy sok peeres torrentnél (100–360 kapcsolat) kb. 450 MiB (2026-11-28). Gyenge NAS-on szűk lehet (az útmutató kimondja). `GOMEMLIMIT` csak kevés RAM-nál. A 2026-11-28-i PoC-mérés szerint a memória a terhelési csúcsokat követi, nem a kapcsolatszámot (kapcsolatonként kb. 40 KiB); `GOMEMLIMIT` kis memóriájú gépre ([audit, VO3](audit-2026-11-28.md#doc-megfigyelesek)). |
 | A futó konfigurációban a nyílt kulcs | Kulcsszivárgás | tmpfs, `0600`, törlés indulás után, redakció. |
 
 ## 12. Visszaállítás és kompatibilitás

@@ -35,10 +35,22 @@ class ProxyStartError(Exception):
 
 def reserve_loopback_port() -> int:
     """Szabad loopback-port. A foglalás és a használat között rövid versenyablak van;
-    ütközéskor a wireproxy nem indul, és a felügyelő újrapróbál."""
+    ütközéskor a wireproxy nem indul, és a kezelő új portot foglal (`loopback_port_is_free`)."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
         return int(probe.getsockname()[1])
+
+
+def loopback_port_is_free(port: int) -> bool:
+    """Köthet-e most egy figyelő a portra. `SO_REUSEADDR`-rel próbál, mint a wireproxy (Go),
+    így egy TIME_WAIT állapotú régi kapcsolat nem számít foglaltnak."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+        return True
 
 
 def redact_output(line: str) -> str:

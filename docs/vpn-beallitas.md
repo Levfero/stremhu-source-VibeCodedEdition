@@ -222,6 +222,7 @@ Normál használathoz egyiket sem kell megadni.
 | `VPN_CHECK_ALIVE` | A kapcsolatellenőrzés ezeket a címeket pingeli a tunnelen át. Alapból a konfiguráció IPv4-es DNS-címei (Protonnál `10.2.0.1`). | JSON-lista, pl. `["10.2.0.1"]` |
 | `VPN_CHECK_ALIVE_INTERVAL` | Az ellenőrzés gyakorisága másodpercben. | 1–300, alapból 5 |
 | `VPN_FAILOVER_AFTER` | Ennyi másodperc válasz nélkül vált a StremHU a következő mentett konfigurációra. | 20–3600, alapból 60 |
+| `GOMEMLIMIT` | A VPN-folyamat (wireproxy) memóriakorlátja. Csak kevés memóriájú gépen (pl. 1–2 GB-os NAS) érdemes, mert több CPU-t kér; a sebességet gyenge gépen csökkentheti. | Go-formátum, pl. `256MiB` |
 | `VPN_SPEEDTEST_DOWNLOAD_URL` | A sebességteszt letöltési célpontja (pl. saját mérőszerver). | `http(s)://…`, alapból `https://speed.cloudflare.com/__down?bytes=25000000` |
 | `VPN_SPEEDTEST_TRACE_URL` | A kilépő IP lekérdezése; `ip=` és `loc=` sorokat váró válasz. | `http(s)://…`, alapból `https://speed.cloudflare.com/cdn-cgi/trace` |
 
@@ -288,7 +289,7 @@ services:
 ## Korlátok
 
 - **Mért:** élő Proton P2P szerver (handshake, DNS a tunnelen, kb. 66 Mbit/s), szivárgásmentesség a torrentforgalomban (letöltés, HTTP-, HTTPS- és UDP-tracker, magnet, web seed), a kill switch és a futás közbeni be- és kikapcsolás. A részletek a [VPN-terv 9. fejezetében](feature/vpn-integration/implementation-plan.md#9-fázisok-kapuk-és-elfogadási-feltételek) vannak.
-- **Erőforrásigény (egy éles szerveren mérve):** Intel i7-4720HQ (4 mag / 8 szál) Ubuntu-szerveren, 4K lejátszás közben kb. 75–80 Mbit/s ment a VPN-en. A VPN-folyamat kb. egy CPU-magot és kb. 115 MiB memóriát használt, a gép a 8 szálból kb. egyet. Egy sok peeres torrentnél, több száz kapcsolattal a memória kb. 450 MiB is lehet. Gyengébb, 2–4 magos ARM NAS-on ez szűk lehet, ott a VPN-sebesség alacsonyabb lehet.
+- **Erőforrásigény (egy éles szerveren mérve):** Intel i7-4720HQ (4 mag / 8 szál) Ubuntu-szerveren, 4K lejátszás közben kb. 75–80 Mbit/s ment a VPN-en. A VPN-folyamat kb. egy CPU-magot és kb. 115 MiB memóriát használt, a gép a 8 szálból kb. egyet. Terhelési csúcsok után a memória kb. 450 MiB-ig is nőhet, mert a VPN-folyamat (Go) nem adja vissza azonnal; kis memóriájú gépen a `GOMEMLIMIT` ezt lefogja (lásd [Haladó beállítások](#haladó-beállítások)). Gyengébb, 2–4 magos ARM NAS-on ez szűk lehet, ott a VPN-sebesség alacsonyabb lehet.
 - **Hálózati mód:** bridge és host (`network_mode: host`) módban is kipróbálva.
 - **Nem mért:** normál (nem P2P) Proton-szerver, ARM-gép, hosszú távú stabilitás.
 - **IPv6:** a Proton-konfiguráció IPv6-címet is tartalmaz. A kapcsolatellenőrzés mégis csak IPv4-címet pingel, mert a Proton IPv6-os DNS-címe a mérésben nem válaszolt pingre.

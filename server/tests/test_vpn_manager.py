@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import secrets
+import socket
 from collections.abc import Callable
 
 import pytest
@@ -18,6 +19,7 @@ from app.modules.settings.schemas.internal import (
     VpnSettingsUpdate,
     VpnStoredConfig,
 )
+from app.modules.vpn import manager as manager_module
 from app.modules.vpn.manager import VpnManager, VpnState
 from app.modules.vpn.proxy_supervisor import ProxyStartError
 from app.modules.vpn.secret_store import SecretStore
@@ -197,7 +199,36 @@ async def test_repeated_start_failures_end_in_error_but_never_direct(store):
     await _until(lambda: manager.status.state == VpnState.ERROR)
     assert manager.status.error_code == "exited"
     assert all(isinstance(policy, VpnProxyPolicy) for policy in relay.policies)
+    # A port szabad volt: a hiba nem a portütközésé, nincs felesleges portváltás.
+    assert len(relay.policies) == 1
     await manager.aclose()
+
+
+async def test_a_taken_socks_port_moves_the_proxy_without_going_direct(store, monkeypatch):
+    # Egy másik folyamat már figyel a kezelőnek kiosztott porton: a wireproxy ott nem indulhat.
+    squatter = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    squatter.bind(("127.0.0.1", 0))
+    squatter.listen()
+    taken = squatter.getsockname()[1]
+    real_reserve = manager_module.reserve_loopback_port
+    ports = iter([taken])
+    monkeypatch.setattr(manager_module, "reserve_loopback_port", lambda: next(ports, None) or real_reserve())
+    supervisor = Supervisor(fail_when=lambda text: f"127.0.0.1:{taken}\n" in text)
+    try:
+        manager, relay = _manager(_enabled(_stored(store, "a")), supervisor, store)
+        await manager.start()
+        await _until(lambda: manager.status.state == VpnState.CONNECTED)
+        first, second = relay.policies
+        assert first.port == taken and second.port != taken
+        # Ugyanaz a hitelesítés, csak a port új; a relay mindvégig proxymódban.
+        assert (first.username, first.password) == (second.username, second.password)
+        assert all(isinstance(policy, VpnProxyPolicy) for policy in relay.policies)
+        assert manager.policy == second
+        config_text, port = supervisor.configs[-1]
+        assert port == second.port and f"BindAddress = 127.0.0.1:{second.port}" in config_text
+        await manager.aclose()
+    finally:
+        squatter.close()
 
 
 async def test_config_under_previous_key_is_reencrypted_with_current_key():

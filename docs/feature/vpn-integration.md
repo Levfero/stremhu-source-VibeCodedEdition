@@ -59,6 +59,7 @@ source_paths: ["server/app/modules/vpn/", "server/app/modules/relay/network_poli
 | Hogyan állítom be, mit jelent egy hibakód? | [Felhasználói útmutató](../vpn-beallitas.md) |
 | Mi a terv, melyik kapu milyen bizonyítékkal zárult? | [Implementációs terv, Rev. 5](vpn-integration/implementation-plan.md) (9. fejezet: F1–F6, G1–G6) |
 | Milyen dokumentumok vannak, mi történeti? | [Dokumentumtérkép](vpn-integration/README.md) |
+| Rontja-e a kikapcsolt VPN a teljesítményt? Milyen hibák voltak a kódban? | [Audit és regressziómérés (2026-11-28)](vpn-integration/audit-2026-11-28.md) |
 | Miért userspace és nem netns + kernel-WireGuard? | [A Rev. 3 felülvizsgálata](vpn-integration/review-rev3-findings.md), [PoC-jelentés](vpn-integration/userspace-poc-report.md) |
 
 <!-- doc-anchor:doc-diffmatrix -->
@@ -161,6 +162,7 @@ stateDiagram-v2
 | Felület (F4) | Az útmutató lépései Chrome-ban végigkattintva | [Terv: F4](vpn-integration/implementation-plan.md#f4-végrehajtási-állapot) |
 | Átállás (F5) | Migráció, átállás 34 s alatt (30 s-os küszöbbel), nincs visszaugrás, újraindítás, kézi váltás, visszalépés a korábbi buildre | [Terv: F5](vpn-integration/implementation-plan.md#f5-végrehajtási-állapot) |
 | Sebességteszt (F6) | 3 × 25 MB egy teszt-tunnelen át, helyes kilépőcím; nem kapcsolódott VPN mellett 409; élőben Protonnal 71 Mbit/s (2026-11-28) | [Terv: F6](vpn-integration/implementation-plan.md#f6-végrehajtási-állapot) |
+| Audit, kikapcsolt VPN (2026-11-28) | A VPN előtti `main`-hez képest indulás, üresjárat, HTTP-késleltetés és leállás a zajon belül, azonos figyelő portok; a stream-kérésenkénti ellenőrzés kb. 55 ns. VA01–VA05 javítva | [Audit](vpn-integration/audit-2026-11-28.md) |
 | libtorrent 2.1.3 (2026-11-28) | A G2–G4 újrafuttatva: a termékcsomaggal 0 közvetlen csomag, 0 helyi DNS; VPN-re váltás után 2 s-on belül 0. Élőben, 4K lejátszás alatt: 104–363 kapcsolat mind a proxyn át, 0 közvetlen, 75–95 Mbit/s; a wireproxy kb. 1 mag és kb. 450 MiB | [Terv: libtorrent 2.1.3](vpn-integration/implementation-plan.md#libtorrent-213-végrehajtási-állapota) |
 
 A #17 PR-ellenőrzése (szerver és kliens) sikeres volt.

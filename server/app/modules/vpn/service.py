@@ -61,6 +61,7 @@ class VpnService:
         network_settings: Callable[[], dict[str, object]],
         speed_test_factory: Callable[[], VpnSpeedTest] | None = None,
         speed_test_lock: asyncio.Lock | None = None,
+        admin_lock: asyncio.Lock | None = None,
     ):
         self._manager = manager
         self._load = load_settings
@@ -69,6 +70,7 @@ class VpnService:
         self._network_settings = network_settings
         self._speed_test_factory = speed_test_factory
         self._speed_test_lock = speed_test_lock or asyncio.Lock()
+        self._admin_lock = admin_lock or asyncio.Lock()
 
     def _status(self) -> VpnStatusResponse:
         status = self._manager.status
@@ -148,6 +150,10 @@ class VpnService:
         return stored
 
     async def update(self, payload: VpnUpdateRequest) -> VpnResponse:
+        async with self._admin_lock:
+            return await self._update(payload)
+
+    async def _update(self, payload: VpnUpdateRequest) -> VpnResponse:
         current = await owned_to_thread(self._load)
         configs = list(current.configs)
         saved_active = current.active_config()
@@ -156,7 +162,8 @@ class VpnService:
         restart = False
 
         if payload.config is not None:
-            added = self._add_config(configs, payload.config, payload.name)
+            # Feldolgozás, kulcsfájl és titkosítás: nem az event loopon.
+            added = await owned_to_thread(self._add_config, configs, payload.config, payload.name)
             update.configs = configs
             # Első konfiguráció, vagy hibaállapotból (pl. elveszett kulcs, elérhetetlen
             # szerver) az új azonnal aktív lesz; működő kapcsolatot nem szakít meg.
@@ -197,6 +204,10 @@ class VpnService:
         return self._response(saved)
 
     async def delete_config(self, config_id: str) -> VpnResponse:
+        async with self._admin_lock:
+            return await self._delete_config(config_id)
+
+    async def _delete_config(self, config_id: str) -> VpnResponse:
         current = await owned_to_thread(self._load)
         if config_id not in {stored.id for stored in current.configs}:
             raise HTTPException(404, "Nincs ilyen VPN-konfiguráció.")

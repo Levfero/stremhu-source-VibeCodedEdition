@@ -162,3 +162,6 @@ class VpnSettingsUpdate(BaseModel):
     configs: list[VpnStoredConfig] | None = None
     active_config_id: str | None = None
     auto_failover: bool | None = None
+    # Kulcsrotáció: konfigurációazonosító → új boríték. Mentéskor a tárolt listán
+    # cserélődik, így nem ír vissza egy régebbi pillanatképet a teljes listából.
+    reencrypted: dict[str, str] | None = Field(default=None, repr=False)

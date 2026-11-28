@@ -2014,6 +2014,80 @@
       ]
     },
     {
+      "path": "docs/feature/vpn-integration/audit-2026-11-28.md",
+      "doc_id": "vpn-integration-audit-2026-11-28",
+      "title": "VPN-integráció — kódaudit és kikapcsolt VPN-es regressziómérés",
+      "kind": "audit",
+      "status": "audit-with-fixes",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "vpn",
+        "audit",
+        "regression",
+        "performance",
+        "stability",
+        "concurrency"
+      ],
+      "source_commit": "2e7960d2",
+      "baseline": "main@7bf93aa1 (fork main before the VPN) for the measurement; the audited code is 7bf93aa1..2e7960d2",
+      "verification": "static review of every VPN-era change (server, client, Docker); fixes with regression tests that fail on the pre-fix code; local Docker benchmark A/B/C/D, 5 cold + 5 warm runs each, rotated order, 2 CPU / 2 GiB; in-image microbenchmark of the stream-path check; 2026-11-28",
+      "structure_reviewed": "2026-11-28",
+      "related_docs": [
+        "docs/feature/vpn-integration.md",
+        "docs/feature/vpn-integration/implementation-plan.md",
+        "docs/vpn-beallitas.md"
+      ],
+      "source_paths": [
+        "server/app/modules/vpn/",
+        "server/app/modules/relay/service.py",
+        "server/app/modules/relay/network_policy.py",
+        "server/app/modules/stream/service.py",
+        "server/app/modules/settings/",
+        "server/app/main.py",
+        "client/src/shared/queries/vpn.ts"
+      ],
+      "sections": [
+        {
+          "title": "Összefoglaló",
+          "anchor": "doc-osszefoglalo",
+          "level": 2
+        },
+        {
+          "title": "Hatókör és módszer",
+          "anchor": "doc-hatokor",
+          "level": 2
+        },
+        {
+          "title": "Mi fut kikapcsolt VPN mellett",
+          "anchor": "doc-kikapcsolt",
+          "level": 2
+        },
+        {
+          "title": "Mérés: kikapcsolt VPN a VPN előtti állapothoz képest",
+          "anchor": "doc-meres",
+          "level": 2
+        },
+        {
+          "title": "Megállapítások és javítások",
+          "anchor": "doc-megallapitasok",
+          "level": 2
+        },
+        {
+          "title": "Javítás nélkül maradt megfigyelések",
+          "anchor": "doc-megfigyelesek",
+          "level": 2
+        },
+        {
+          "title": "Nem futott",
+          "anchor": "doc-nem-futott",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/vpn-integration/userspace-poc-report.md",
       "doc_id": "vpn-integration-userspace-poc",
       "title": "Userspace VPN PoC — mérési jelentés",
@@ -3209,6 +3283,41 @@
       "plan": "docs/feature/stability-and-optimization/implementation-plan.md#cr19",
       "title": "Auth-válasz és felirat HTTP-cache policy",
       "primary_source_path": "server/app/modules/stream/router.py"
+    },
+    {
+      "id": "VA01",
+      "audit": "docs/feature/vpn-integration/audit-2026-11-28.md#va01",
+      "plan": "docs/feature/vpn-integration/audit-2026-11-28.md#va01",
+      "title": "A „no-handshake” hiba rövid átállási időnél nem állt be",
+      "primary_source_path": "server/app/modules/vpn/manager.py"
+    },
+    {
+      "id": "VA02",
+      "audit": "docs/feature/vpn-integration/audit-2026-11-28.md#va02",
+      "plan": "docs/feature/vpn-integration/audit-2026-11-28.md#va02",
+      "title": "A kulcsrotáció egy régebbi listát írhatott vissza",
+      "primary_source_path": "server/app/modules/vpn/manager.py"
+    },
+    {
+      "id": "VA03",
+      "audit": "docs/feature/vpn-integration/audit-2026-11-28.md#va03",
+      "plan": "docs/feature/vpn-integration/audit-2026-11-28.md#va03",
+      "title": "A VPN-sor mentése nem volt atomikus",
+      "primary_source_path": "server/app/modules/vpn/dependencies.py"
+    },
+    {
+      "id": "VA04",
+      "audit": "docs/feature/vpn-integration/audit-2026-11-28.md#va04",
+      "plan": "docs/feature/vpn-integration/audit-2026-11-28.md#va04",
+      "title": "Párhuzamos admin-műveletek sorrendje",
+      "primary_source_path": "server/app/modules/vpn/service.py"
+    },
+    {
+      "id": "VA05",
+      "audit": "docs/feature/vpn-integration/audit-2026-11-28.md#va05",
+      "plan": "docs/feature/vpn-integration/audit-2026-11-28.md#va05",
+      "title": "Blokkoló hívás és felesleges lekérdezés",
+      "primary_source_path": "server/app/modules/vpn/service.py"
     }
   ]
 }

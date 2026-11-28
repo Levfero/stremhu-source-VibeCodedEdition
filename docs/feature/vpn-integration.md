@@ -7,7 +7,7 @@ audience: ["developer", "ai-agent", "operator"]
 tags: ["vpn", "proton", "wireguard", "wireproxy", "socks5", "kill-switch", "failover", "speed-test", "relay"]
 source_commit: "17bd23e1"
 baseline: "s4pp1/stremhu-source@8c99c7d (feature origin); main@7bf93aa (PR)"
-verification: "source at source_commit; backend Ruff, basedpyright and full pytest (910 passed), client vitest (19), lint, format and build on 2026-11-28; gates G1 (live Proton P2P), G2-G4 and G6 (local air-gapped Docker PoC), G5 (user's server, read-only), F5 and F6 (local Docker with PoC test exits, API and Chrome); G2-G4 rerun on libtorrent 2.1.3 (2026-11-28, local air-gapped Docker PoC); details in the implementation plan, chapter 9"
+verification: "source at source_commit; backend Ruff, basedpyright and full pytest (910 passed), client vitest (19), lint, format and build on 2026-11-28; gates G1 (live Proton P2P), G2-G4 and G6 (local air-gapped Docker PoC), G5 (user's server, read-only), F5 and F6 (local Docker with PoC test exits, API and Chrome); G2-G4 rerun on libtorrent 2.1.3 (2026-11-28, local air-gapped Docker PoC); live read-only check of main 88a9e9d5 (libtorrent 2.1.3) on the user's server during a 4K playback and a live speed test (2026-11-28); details in the implementation plan, chapter 9"
 structure_reviewed: "2026-11-28"
 related_docs: ["docs/feature/vpn-integration/README.md", "docs/feature/vpn-integration/implementation-plan.md", "docs/vpn-beallitas.md", "docs/AI-INDEX.md"]
 source_paths: ["server/app/modules/vpn/", "server/app/modules/relay/network_policy.py", "server/app/modules/relay/service.py", "server/app/modules/relay_settings/service.py", "server/app/modules/stream/service.py", "server/app/main.py", "server/app/config.py", "Dockerfile", "docker/fetch_wireproxy.py", "client/src/routes/_protected/dashboard/system/vpn/"]
@@ -160,8 +160,8 @@ stateDiagram-v2
 | Célgép (G5) | Ubuntu, i7-4720HQ, host hálózati mód; 4K lejátszás alatt 73–80 Mbit/s a tunnelen, a wireproxy kb. 1 CPU-mag és kb. 114 MiB | [Terv: G5](vpn-integration/implementation-plan.md#g5-végrehajtási-állapot) |
 | Felület (F4) | Az útmutató lépései Chrome-ban végigkattintva | [Terv: F4](vpn-integration/implementation-plan.md#f4-végrehajtási-állapot) |
 | Átállás (F5) | Migráció, átállás 34 s alatt (30 s-os küszöbbel), nincs visszaugrás, újraindítás, kézi váltás, visszalépés a korábbi buildre | [Terv: F5](vpn-integration/implementation-plan.md#f5-végrehajtási-állapot) |
-| Sebességteszt (F6) | 3 × 25 MB egy teszt-tunnelen át, helyes kilépőcím; nem kapcsolódott VPN mellett 409 | [Terv: F6](vpn-integration/implementation-plan.md#f6-végrehajtási-állapot) |
-| libtorrent 2.1.3 (2026-11-28) | A G2–G4 újrafuttatva: a termékcsomaggal 0 közvetlen csomag, 0 helyi DNS; VPN-re váltás után 2 s-on belül 0 | [Terv: libtorrent 2.1.3](vpn-integration/implementation-plan.md#libtorrent-213-végrehajtási-állapota) |
+| Sebességteszt (F6) | 3 × 25 MB egy teszt-tunnelen át, helyes kilépőcím; nem kapcsolódott VPN mellett 409; élőben Protonnal 71 Mbit/s (2026-11-28) | [Terv: F6](vpn-integration/implementation-plan.md#f6-végrehajtási-állapot) |
+| libtorrent 2.1.3 (2026-11-28) | A G2–G4 újrafuttatva: a termékcsomaggal 0 közvetlen csomag, 0 helyi DNS; VPN-re váltás után 2 s-on belül 0. Élőben, 4K lejátszás alatt: 104–363 kapcsolat mind a proxyn át, 0 közvetlen, 75–95 Mbit/s; a wireproxy kb. 1 mag és kb. 450 MiB | [Terv: libtorrent 2.1.3](vpn-integration/implementation-plan.md#libtorrent-213-végrehajtási-állapota) |
 
 A #17 PR-ellenőrzése (szerver és kliens) sikeres volt.
 
@@ -171,6 +171,7 @@ A #17 PR-ellenőrzése (szerver és kliens) sikeres volt.
 
 - **Alkalmazásszintű védelem:** a maradék kockázat egy olyan libtorrent-kódút, amely nem tartja be a proxyt. libtorrent-frissítéskor a PoC szivárgási tesztkészletét újra kell futtatni (a 2.1.3-ra frissítéskor megtörtént, 2026-11-28).
 - **A libtorrent SOCKS5-UDP socketje** `0.0.0.0`-ra köt (elfogadott kockázat; a mérésekben nem ment rajta ki semmi).
+- **A wireproxy memóriája a kapcsolatok számával nő:** kb. 60 kapcsolatnál kb. 114 MiB, 100–360 kapcsolatnál kb. 450 MiB (élőben, 4K lejátszás közben). Kis memóriájú NAS-on ez számíthat.
 - **VPN módban:** nincs bejövő kapcsolat és porttovábbítás, a DHT és az uTP ki van kapcsolva.
 - **Átállás:** a trackerek új IP-címet látnak. A Proton-konfigurációk kb. egy évig érvényesek, az együtt generáltak együtt járnak le.
 - **Nem mért:**

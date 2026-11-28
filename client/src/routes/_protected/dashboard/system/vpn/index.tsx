@@ -33,11 +33,11 @@ import { Separator } from '@/shared/components/ui/separator'
 import { Switch } from '@/shared/components/ui/switch'
 import { Textarea } from '@/shared/components/ui/textarea'
 import type {
-  VpnConfigEntry,
+  VpnConfigResponse,
   VpnSpeedTestResponse,
   VpnState,
   VpnTestResponse,
-} from '@/shared/lib/source/vpn-client'
+} from '@/shared/lib/source/source-client'
 import { formatDateTime, parseApiError } from '@/shared/lib/utils'
 import {
   getVpn,
@@ -96,8 +96,10 @@ export function VpnRoute() {
     null,
   )
 
+  // A generált típusban az alapértékkel rendelkező mezők opcionálisak; a szerver mindig küldi őket.
+  const configs = vpn.configs ?? []
   const active =
-    vpn.configs.find((config) => config.id === vpn.activeConfigId) ?? null
+    configs.find((config) => config.id === vpn.activeConfigId) ?? null
 
   const run = async (action: () => Promise<unknown>) => {
     try {
@@ -147,17 +149,17 @@ export function VpnRoute() {
   }
 
   const handleMove = async (index: number, delta: number) => {
-    const order = vpn.configs.map((config) => config.id)
+    const order = configs.map((config) => config.id)
     const [moved] = order.splice(index, 1)
     order.splice(index + delta, 0, moved)
     await run(() => updateVpn({ order }))
   }
 
-  const handleActivate = async (config: VpnConfigEntry) => {
+  const handleActivate = async (config: VpnConfigResponse) => {
     await run(() => updateVpn({ activeConfigId: config.id }))
   }
 
-  const handleDelete = async (config: VpnConfigEntry) => {
+  const handleDelete = async (config: VpnConfigResponse) => {
     const switches = vpn.enabled && config.id === vpn.activeConfigId
     await confirmDialog.confirm({
       title: `Törlöd a(z) „${config.name}” konfigurációt?`,
@@ -179,8 +181,9 @@ export function VpnRoute() {
   }
 
   const speedConfig = speedResult
-    ? vpn.configs.find((config) => config.id === speedResult.configId)
+    ? configs.find((config) => config.id === speedResult.configId)
     : undefined
+  const exitDiffers = speedResult?.exitDiffersFromDirect ?? null
 
   const handleTest = async () => {
     await run(async () => {
@@ -255,8 +258,8 @@ export function VpnRoute() {
           <div className="flex items-center space-x-2">
             <Switch
               id="vpn-failover"
-              checked={vpn.autoFailover}
-              disabled={isUpdating || vpn.configs.length < 2}
+              checked={vpn.autoFailover === true}
+              disabled={isUpdating || configs.length < 2}
               onCheckedChange={(checked) =>
                 void run(() => updateVpn({ autoFailover: checked }))
               }
@@ -277,13 +280,13 @@ export function VpnRoute() {
 
         <div className="grid gap-2">
           <p className="font-medium">Mentett konfigurációk</p>
-          {vpn.configs.length === 0 ? (
+          {configs.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Még nincs mentett konfiguráció.
             </p>
           ) : (
             <div className="grid gap-2">
-              {vpn.configs.map((config, index) => (
+              {configs.map((config, index) => (
                 <Item key={config.id} variant="outline" size="sm">
                   <ItemContent>
                     <ItemTitle>
@@ -310,7 +313,7 @@ export function VpnRoute() {
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`${config.name} lejjebb`}
-                      disabled={isUpdating || index === vpn.configs.length - 1}
+                      disabled={isUpdating || index === configs.length - 1}
                       onClick={() => void handleMove(index, 1)}
                     >
                       <ArrowDownIcon />
@@ -329,7 +332,7 @@ export function VpnRoute() {
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`${config.name} törlése`}
-                      disabled={vpn.enabled && vpn.configs.length === 1}
+                      disabled={vpn.enabled && configs.length === 1}
                       onClick={() => void handleDelete(config)}
                     >
                       <Trash2Icon />
@@ -423,7 +426,7 @@ export function VpnRoute() {
                 {speedConfig && <> · {speedConfig.name}</>}
               </li>
               <li>{speedHint(speedResult.downloadMbps)}</li>
-              {speedResult.latencyMs !== null && (
+              {typeof speedResult.latencyMs === 'number' && (
                 <li>
                   Késleltetés: {numberFormat.format(speedResult.latencyMs)} ms
                 </li>
@@ -436,11 +439,11 @@ export function VpnRoute() {
                 </li>
               )}
               <li>
-                {speedResult.exitDiffersFromDirect === true &&
+                {exitDiffers === true &&
                   '🟢 A kilépő IP eltér a saját IP-címedtől.'}
-                {speedResult.exitDiffersFromDirect === false &&
+                {exitDiffers === false &&
                   '🔴 A kilépő IP megegyezik a saját IP-címeddel!'}
-                {speedResult.exitDiffersFromDirect === null &&
+                {exitDiffers === null &&
                   '⚪ A saját IP-címeddel nem volt összevethető.'}
               </li>
             </ul>

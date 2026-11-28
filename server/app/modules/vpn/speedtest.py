@@ -2,11 +2,13 @@
 
 A hostnevet a proxy (a tunnel DNS-e) oldja fel, a TLS a proxykapcsolaton belül épül fel.
 A mérés felhasználói kérésre fut, méret- és időkorláttal. A kilépő IP-t egy `trace`
-végpont adja; a saját (közvetlen) IP-címet csak összehasonlításra kérdezzük le, soha
-nem adjuk vissza és nem naplózzuk.
+végpont adja; a saját (közvetlen) IP-címet csak összehasonlításra kérdezzük le, a
+kilépővel azonos IP-verzión (IPv4 vagy IPv6), saját rövid időkorláttal. Soha nem
+adjuk vissza és nem naplózzuk.
 """
 
 import asyncio
+import errno
 import ipaddress
 import socket
 import ssl
@@ -17,6 +19,12 @@ from urllib.parse import urlsplit
 USER_AGENT = "StremHU-VPN-speedtest"
 MAX_HEADER_BYTES = 16 * 1024
 MAX_TRACE_BYTES = 4 * 1024
+# Ezek a hibák azt jelentik, hogy az adott IP-verzión a gépnek nincs közvetlen útvonala.
+NO_ROUTE_ERRNOS = frozenset(
+    code
+    for code in (getattr(errno, name, None) for name in ("ENETUNREACH", "EHOSTUNREACH", "EADDRNOTAVAIL", "EAFNOSUPPORT"))
+    if code is not None
+)
 
 
 class SpeedTestError(Exception):
@@ -25,6 +33,10 @@ class SpeedTestError(Exception):
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
+
+
+class _NoDirectRoute(Exception):
+    """A közvetlen úton nincs útvonal a kért IP-verzióhoz."""
 
 
 @dataclass(frozen=True)
@@ -101,12 +113,31 @@ async def _socks_connect(auth: SocksAuth, host: str, port: int):
     return reader, writer
 
 
-async def _open(target: _Target, socks: SocksAuth | None, ssl_context: ssl.SSLContext):
+async def _connect_direct(address: str, port: int):
+    return await asyncio.open_connection(address, port)
+
+
+async def _open_direct(host: str, port: int, family: int):
+    """Közvetlen kapcsolat a megadott IP-verzión; ha azon nincs útvonal, `_NoDirectRoute`."""
+    loop = asyncio.get_running_loop()
+    infos = await loop.getaddrinfo(host, port, family=family, type=socket.SOCK_STREAM)
+    errors: list[OSError] = []
+    for info in infos:
+        try:
+            return await _connect_direct(str(info[4][0]), port)
+        except OSError as error:
+            errors.append(error)
+    if errors and all(error.errno in NO_ROUTE_ERRNOS for error in errors):
+        raise _NoDirectRoute()
+    raise errors[0] if errors else OSError(f"no address for {host}")
+
+
+async def _open(target: _Target, socks: SocksAuth | None, ssl_context: ssl.SSLContext, family: int = socket.AF_INET):
     if socks is not None:
         reader, writer = await _socks_connect(socks, target.host, target.port)
     else:
-        # Közvetlen összehasonlító kérés: IPv4, hogy a két cím összevethető legyen.
-        reader, writer = await asyncio.open_connection(target.host, target.port, family=socket.AF_INET)
+        # Közvetlen összehasonlító kérés a kilépő címével azonos IP-verzión.
+        reader, writer = await _open_direct(target.host, target.port, family)
     if target.tls:
         try:
             await writer.start_tls(ssl_context, server_hostname=target.host)
@@ -141,8 +172,10 @@ async def _request(reader, writer, target: _Target) -> tuple[float, bytes]:
     return first_byte, rest
 
 
-async def _trace(target: _Target, socks: SocksAuth | None, ssl_context) -> tuple[float, dict[str, str]]:
-    reader, writer = await _open(target, socks, ssl_context)
+async def _trace(
+    target: _Target, socks: SocksAuth | None, ssl_context, family: int = socket.AF_INET
+) -> tuple[float, dict[str, str]]:
+    reader, writer = await _open(target, socks, ssl_context, family)
     try:
         first_byte, body = await _request(reader, writer, target)
         while len(body) < MAX_TRACE_BYTES:
@@ -176,6 +209,7 @@ class VpnSpeedTest:
         max_bytes: int = 25_000_000,
         max_seconds: float = 15.0,
         timeout: float = 30.0,
+        direct_timeout: float = 5.0,
         ssl_context: ssl.SSLContext | None = None,
     ):
         self._download = _target(download_url)
@@ -183,6 +217,7 @@ class VpnSpeedTest:
         self._max_bytes = max_bytes
         self._max_seconds = max_seconds
         self._timeout = timeout
+        self._direct_timeout = direct_timeout
         self._ssl_context = ssl_context or ssl.create_default_context()
 
     async def run(self, socks: SocksAuth) -> SpeedTestResult:
@@ -198,10 +233,7 @@ class VpnSpeedTest:
         latency, fields = await _trace(self._trace, socks, self._ssl_context)
         exit_ip = _ip(fields.get("ip"))
         downloaded, duration = await self._measure(socks)
-        direct_ip = await self._direct_ip()
-        differs = None
-        if exit_ip is not None and direct_ip is not None and exit_ip.version == direct_ip.version:
-            differs = exit_ip != direct_ip
+        differs = await self._exit_differs(exit_ip)
         return SpeedTestResult(
             download_mbps=round(downloaded * 8 / duration / 1_000_000, 1) if duration > 0 else 0.0,
             downloaded_bytes=downloaded,
@@ -230,10 +262,23 @@ class VpnSpeedTest:
             raise SpeedTestError("http-error")
         return min(downloaded, self._max_bytes), duration
 
-    async def _direct_ip(self):
-        """A saját IP a normál hálózaton, csak az összehasonlításhoz; hibánál None."""
-        try:
-            _, fields = await _trace(self._trace, None, self._ssl_context)
-        except (SpeedTestError, ConnectionError, OSError, asyncio.IncompleteReadError):
+    async def _exit_differs(self, exit_ip: ipaddress.IPv4Address | ipaddress.IPv6Address | None) -> bool | None:
+        """Eltér-e a kilépő IP a saját (közvetlen) címtől, a kilépővel azonos IP-verzión.
+
+        None, ha nem dönthető el (nincs kilépő IP, a lekérdezés hibás vagy lassú). Ha a
+        gépnek ezen az IP-verzión nincs közvetlen útvonala, a kilépő cím nem lehet a sajátja.
+        """
+        if exit_ip is None:
             return None
-        return _ip(fields.get("ip"))
+        family = socket.AF_INET6 if exit_ip.version == 6 else socket.AF_INET
+        try:
+            async with asyncio.timeout(self._direct_timeout):
+                _, fields = await _trace(self._trace, None, self._ssl_context, family)
+        except _NoDirectRoute:
+            return True
+        except (TimeoutError, SpeedTestError, ConnectionError, OSError, asyncio.IncompleteReadError):
+            return None
+        direct_ip = _ip(fields.get("ip"))
+        if direct_ip is None or direct_ip.version != exit_ip.version:
+            return None
+        return exit_ip != direct_ip

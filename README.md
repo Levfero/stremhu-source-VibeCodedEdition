@@ -266,7 +266,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-11-28, a függőségfrissítés és a libtorrent 2.1.3 után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **912 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-11-28, a sebességteszt IPv6-os összevetése után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **917 passed / 64 snapshot**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -277,7 +277,7 @@ npm run format
 npm run build
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-11-28): vitest 4 tesztfájl / 19 teszt, lint, format és build sikeres.
+`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-11-28): vitest 4 tesztfájl / 20 teszt, lint, format és build sikeres.
 
 **Dokumentáció**
 - Belépési pont: [docs/README.md](./docs/README.md)

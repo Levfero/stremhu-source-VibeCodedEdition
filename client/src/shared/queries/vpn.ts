@@ -4,14 +4,14 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
-import type { VpnUpdateRequest } from '../lib/source/vpn-client'
+import type { VpnUpdateRequest } from '../lib/source/source-client'
 import {
-  vpnDeleteConfig,
-  vpnGet,
-  vpnSpeedTest,
-  vpnTest,
-  vpnUpdate,
-} from '../lib/source/vpn-client'
+  vpnDeleteVpnConfig,
+  vpnGetVpn,
+  vpnSpeedTestVpn,
+  vpnTestVpn,
+  vpnUpdateVpn,
+} from '../lib/source/source-client'
 import { getRelaySettings } from './relay'
 
 export const getVpn = queryOptions({
@@ -23,7 +23,7 @@ export const getVpn = queryOptions({
     return state === 'starting' || state === 'reconnecting' ? 2000 : 10000
   },
   queryFn: async () => {
-    const response = await vpnGet()
+    const response = await vpnGetVpn()
     return response
   },
 })
@@ -32,7 +32,7 @@ export function useUpdateVpn() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (payload: VpnUpdateRequest) => {
-      const response = await vpnUpdate(payload)
+      const response = await vpnUpdateVpn(payload)
       return response
     },
     onSuccess: async (response) => {
@@ -49,7 +49,7 @@ export function useDeleteVpnConfig() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (configId: string) => {
-      const response = await vpnDeleteConfig(configId)
+      const response = await vpnDeleteVpnConfig(configId)
       return response
     },
     onSuccess: async (response) => {
@@ -64,7 +64,7 @@ export function useDeleteVpnConfig() {
 export function useSpeedTestVpn() {
   return useMutation({
     mutationFn: async () => {
-      const response = await vpnSpeedTest()
+      const response = await vpnSpeedTestVpn()
       return response
     },
   })
@@ -73,7 +73,7 @@ export function useSpeedTestVpn() {
 export function useTestVpn() {
   return useMutation({
     mutationFn: async () => {
-      const response = await vpnTest()
+      const response = await vpnTestVpn()
       return response
     },
   })

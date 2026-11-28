@@ -3,10 +3,11 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useDialogsStore } from '@/routes/-features/dialogs/dialogs-store'
+import type * as SourceClient from '@/shared/lib/source/source-client'
 import type {
-  VpnConfigEntry,
+  VpnConfigResponse,
   VpnResponse,
-} from '@/shared/lib/source/vpn-client'
+} from '@/shared/lib/source/source-client'
 import { getVpn } from '@/shared/queries/vpn'
 
 import { VpnRoute } from './index'
@@ -17,15 +18,16 @@ const { vpnUpdate, vpnDeleteConfig, vpnSpeedTest } = vi.hoisted(() => ({
   vpnSpeedTest: vi.fn(),
 }))
 
-vi.mock('@/shared/lib/source/vpn-client', () => ({
-  vpnGet: vi.fn(),
-  vpnUpdate,
-  vpnDeleteConfig,
-  vpnTest: vi.fn(),
-  vpnSpeedTest,
+vi.mock('@/shared/lib/source/source-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof SourceClient>()),
+  vpnGetVpn: vi.fn(),
+  vpnUpdateVpn: vpnUpdate,
+  vpnDeleteVpnConfig: vpnDeleteConfig,
+  vpnTestVpn: vi.fn(),
+  vpnSpeedTestVpn: vpnSpeedTest,
 }))
 
-function entry(id: string, name: string): VpnConfigEntry {
+function entry(id: string, name: string): VpnConfigResponse {
   return {
     id,
     name,
@@ -198,6 +200,34 @@ describe('VPN page', () => {
     expect(screen.getByText('203.0.113.7')).toBeTruthy()
     expect(
       screen.getByText('🟢 A kilépő IP eltér a saját IP-címedtől.'),
+    ).toBeTruthy()
+  })
+
+  it('tolerates the optional fields of the generated types', async () => {
+    vpnSpeedTest.mockResolvedValue({
+      downloadMbps: 71,
+      downloadedBytes: 25_000_000,
+      durationSeconds: 2.8,
+      exitIp: '2001:db8::21',
+    })
+    renderPage({ state: 'connected', enabled: true, hasConfig: true })
+    expect(screen.getByText('Még nincs mentett konfiguráció.')).toBeTruthy()
+    expect(
+      screen
+        .getByRole('switch', {
+          name: 'Automatikus átállás a következő konfigurációra',
+        })
+        .getAttribute('aria-checked'),
+    ).toBe('false')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sebességteszt' }))
+      await Promise.resolve()
+    })
+    expect(await screen.findByText(/71 Mbit\/s/)).toBeTruthy()
+    expect(screen.queryByText(/Késleltetés/)).toBeNull()
+    expect(
+      screen.getByText('⚪ A saját IP-címeddel nem volt összevethető.'),
     ).toBeTruthy()
   })
 })

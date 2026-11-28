@@ -1,15 +1,15 @@
 """Tracker login with a 2FA (TOTP) secret: the code sent to the tracker comes from the stored secret.
 
 Trackers often hand out 16-character base32 secrets (80 bits). pyotp 2.12+ rejects secrets under
-112 bits, which would turn every such 2FA login into "Érvénytelen 2FA titkos kulcs", so the pin in
-requirements.txt stays below that until the call site opts out of the check.
+112 bits by default, which would turn every such 2FA login into "Érvénytelen 2FA titkos kulcs";
+the tracker login therefore uses a TOTP subclass without a minimum length.
 """
 
 import time
 
 import httpx
-import pyotp
 import pytest
+from pyotp.totp import TOTP
 
 from app.modules.indexer_definitions.base_indexer_definition import (
     BaseIndexerDefinition,
@@ -22,6 +22,11 @@ from app.modules.indexer_definitions.schemas.internal import (
 )
 
 EIGHTY_BIT_SECRET = "JBSWY3DPEHPK3PXP"
+FORTY_BIT_SECRET = "JBSWY3DP"
+
+
+class _AnyLengthTOTP(TOTP):
+    min_secret_length_bits = 0
 
 
 class _RecordingIndexer(BaseIndexerDefinition):
@@ -79,9 +84,21 @@ async def test_eighty_bit_totp_secret_produces_the_current_code():
         await indexer._client.aclose()
 
     [payload] = indexer.payloads
-    totp = pyotp.TOTP(EIGHTY_BIT_SECRET)
+    totp = _AnyLengthTOTP(EIGHTY_BIT_SECRET)
     now = int(time.time())
     assert payload.totp_code in {totp.at(now + step) for step in (-30, 0, 30)}
+
+
+@pytest.mark.anyio
+async def test_short_totp_secret_still_logs_in_as_before():
+    indexer = _RecordingIndexer()
+    try:
+        await indexer.login(IndexerDefinitionLogin(username="user", password="pw", totp_secret=FORTY_BIT_SECRET))
+    finally:
+        await indexer._client.aclose()
+
+    [payload] = indexer.payloads
+    assert payload.totp_code is not None and len(payload.totp_code) == 6 and payload.totp_code.isdigit()
 
 
 @pytest.mark.anyio

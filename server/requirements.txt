@@ -16,8 +16,7 @@ SQLAlchemy==2.1.9
 alembic==1.20.1
 itsdangerous==2.2.0
 argon2-cffi==25.1.0
-# pyotp 2.12+ rejects TOTP secrets under 112 bits; tracker 2FA secrets are often 80 bits (tests/test_indexer_totp_login.py).
-pyotp==2.10.0
+pyotp==2.12.2
 apscheduler==3.11.3
 openapi-python-client==0.30.0
 humanize==4.17.0
@@ -31,4 +30,4 @@ email-validator==2.4.0
 ruff==0.17.6
 basedpyright==1.40.2
 pytest==9.2.0
-syrupy==6.1.1
+syrupy==7.0.3

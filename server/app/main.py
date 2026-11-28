@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.api import api_router
 from app.common.logger import logger
 from app.common.spa_static_files import SPAStaticFiles
+from app.common.tls_shutdown import install_tls_shutdown_timeout
 from app.config import NodeEnv, config
 from app.exceptions import setup_exception_handlers
 from app.modules.indexer_definitions.dependencies import get_indexer_definitions_service
@@ -26,6 +27,8 @@ from app.scheduler import setup_scheduler
 from app.sync import sync_database_and_settings
 
 setproctitle("stremhu-source")
+# A Hypercorn munkafolyamata az alkalmazás importja után indítja a szervert: itt még időben van.
+install_tls_shutdown_timeout(config.tls_shutdown_timeout_seconds)
 
 
 @asynccontextmanager

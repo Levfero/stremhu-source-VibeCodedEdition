@@ -36,6 +36,9 @@ class Config(BaseSettings):
     reverse_proxy_domain: str | None = None
 
     port: int = 7070
+    # HTTPS-kapcsolat lezárásakor ennyit vár a kliens TLS-válaszára (asyncio alapból 30 s).
+    # Ennél hosszabb értéknél egy tétlen kliens a konténer leállítását a Docker időkorlátjáig húzza.
+    tls_shutdown_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
 
     @property
     def libtorrent_port(self) -> int:

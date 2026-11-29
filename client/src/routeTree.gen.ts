@@ -31,6 +31,7 @@ import { Route as ProtectedSettingsPreferencesRouteRouteImport } from './routes/
 import { Route as SetupUserIndexRouteImport } from './routes/setup/user/index'
 import { Route as ProtectedDashboardPlaybacksIndexRouteImport } from './routes/_protected/dashboard/playbacks/index'
 import { Route as ProtectedDashboardSystemIndexRouteImport } from './routes/_protected/dashboard/system/index'
+import { Route as ProtectedDashboardSystemLogsRouteRouteImport } from './routes/_protected/dashboard/system/logs/route'
 import { Route as ProtectedDashboardSystemNetworkRouteRouteImport } from './routes/_protected/dashboard/system/network/route'
 import { Route as ProtectedDashboardSystemVpnRouteRouteImport } from './routes/_protected/dashboard/system/vpn/route'
 import { Route as ProtectedDashboardUsersIndexRouteImport } from './routes/_protected/dashboard/users/index'
@@ -42,6 +43,7 @@ import { Route as ProtectedSettingsPreferencesIndexRouteImport } from './routes/
 import { Route as ProtectedSettingsPreferencesPreferenceIdRouteRouteImport } from './routes/_protected/settings/preferences/$preferenceId/route'
 import { Route as ProtectedSettingsPreferencesAttributesRouteRouteImport } from './routes/_protected/settings/preferences/attributes/route'
 import { Route as ProtectedSettingsPreferencesCreateRouteRouteImport } from './routes/_protected/settings/preferences/create/route'
+import { Route as ProtectedDashboardSystemLogsIndexRouteImport } from './routes/_protected/dashboard/system/logs/index'
 import { Route as ProtectedDashboardSystemNetworkIndexRouteImport } from './routes/_protected/dashboard/system/network/index'
 import { Route as ProtectedDashboardSystemVpnIndexRouteImport } from './routes/_protected/dashboard/system/vpn/index'
 import { Route as ProtectedDashboardUsersUserIdIndexRouteImport } from './routes/_protected/dashboard/users/$userId/index'
@@ -174,6 +176,12 @@ const ProtectedDashboardSystemIndexRoute =
     path: '/',
     getParentRoute: () => ProtectedDashboardSystemRouteRoute,
   } as any)
+const ProtectedDashboardSystemLogsRouteRoute =
+  ProtectedDashboardSystemLogsRouteRouteImport.update({
+    id: '/logs',
+    path: '/logs',
+    getParentRoute: () => ProtectedDashboardSystemRouteRoute,
+  } as any)
 const ProtectedDashboardSystemNetworkRouteRoute =
   ProtectedDashboardSystemNetworkRouteRouteImport.update({
     id: '/network',
@@ -239,6 +247,12 @@ const ProtectedSettingsPreferencesCreateRouteRoute =
     id: '/create',
     path: '/create',
     getParentRoute: () => ProtectedSettingsPreferencesRouteRoute,
+  } as any)
+const ProtectedDashboardSystemLogsIndexRoute =
+  ProtectedDashboardSystemLogsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProtectedDashboardSystemLogsRouteRoute,
   } as any)
 const ProtectedDashboardSystemNetworkIndexRoute =
   ProtectedDashboardSystemNetworkIndexRouteImport.update({
@@ -341,6 +355,7 @@ export interface FileRoutesByFullPath {
   '/relay/': typeof ProtectedRelayIndexRoute
   '/settings/': typeof ProtectedSettingsIndexRoute
   '/setup/user/': typeof SetupUserIndexRoute
+  '/dashboard/system/logs': typeof ProtectedDashboardSystemLogsRouteRouteWithChildren
   '/dashboard/system/network': typeof ProtectedDashboardSystemNetworkRouteRouteWithChildren
   '/dashboard/system/vpn': typeof ProtectedDashboardSystemVpnRouteRouteWithChildren
   '/dashboard/users/$userId': typeof ProtectedDashboardUsersUserIdRouteRouteWithChildren
@@ -355,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/settings/account/': typeof ProtectedSettingsAccountIndexRoute
   '/settings/preferences/': typeof ProtectedSettingsPreferencesIndexRoute
   '/dashboard/users/$userId/preferences': typeof ProtectedDashboardUsersUserIdPreferencesRouteRouteWithChildren
+  '/dashboard/system/logs/': typeof ProtectedDashboardSystemLogsIndexRoute
   '/dashboard/system/network/': typeof ProtectedDashboardSystemNetworkIndexRoute
   '/dashboard/system/vpn/': typeof ProtectedDashboardSystemVpnIndexRoute
   '/dashboard/users/$userId/': typeof ProtectedDashboardUsersUserIdIndexRoute
@@ -385,6 +401,7 @@ export interface FileRoutesByTo {
   '/relay/torrents': typeof ProtectedRelayTorrentsIndexRoute
   '/settings/account': typeof ProtectedSettingsAccountIndexRoute
   '/settings/preferences': typeof ProtectedSettingsPreferencesIndexRoute
+  '/dashboard/system/logs': typeof ProtectedDashboardSystemLogsIndexRoute
   '/dashboard/system/network': typeof ProtectedDashboardSystemNetworkIndexRoute
   '/dashboard/system/vpn': typeof ProtectedDashboardSystemVpnIndexRoute
   '/dashboard/users/$userId': typeof ProtectedDashboardUsersUserIdIndexRoute
@@ -418,6 +435,7 @@ export interface FileRoutesById {
   '/_protected/relay/': typeof ProtectedRelayIndexRoute
   '/_protected/settings/': typeof ProtectedSettingsIndexRoute
   '/setup/user/': typeof SetupUserIndexRoute
+  '/_protected/dashboard/system/logs': typeof ProtectedDashboardSystemLogsRouteRouteWithChildren
   '/_protected/dashboard/system/network': typeof ProtectedDashboardSystemNetworkRouteRouteWithChildren
   '/_protected/dashboard/system/vpn': typeof ProtectedDashboardSystemVpnRouteRouteWithChildren
   '/_protected/dashboard/users/$userId': typeof ProtectedDashboardUsersUserIdRouteRouteWithChildren
@@ -432,6 +450,7 @@ export interface FileRoutesById {
   '/_protected/settings/account/': typeof ProtectedSettingsAccountIndexRoute
   '/_protected/settings/preferences/': typeof ProtectedSettingsPreferencesIndexRoute
   '/_protected/dashboard/users/$userId/preferences': typeof ProtectedDashboardUsersUserIdPreferencesRouteRouteWithChildren
+  '/_protected/dashboard/system/logs/': typeof ProtectedDashboardSystemLogsIndexRoute
   '/_protected/dashboard/system/network/': typeof ProtectedDashboardSystemNetworkIndexRoute
   '/_protected/dashboard/system/vpn/': typeof ProtectedDashboardSystemVpnIndexRoute
   '/_protected/dashboard/users/$userId/': typeof ProtectedDashboardUsersUserIdIndexRoute
@@ -467,6 +486,7 @@ export interface FileRouteTypes {
     | '/relay/'
     | '/settings/'
     | '/setup/user/'
+    | '/dashboard/system/logs'
     | '/dashboard/system/network'
     | '/dashboard/system/vpn'
     | '/dashboard/users/$userId'
@@ -481,6 +501,7 @@ export interface FileRouteTypes {
     | '/settings/account/'
     | '/settings/preferences/'
     | '/dashboard/users/$userId/preferences'
+    | '/dashboard/system/logs/'
     | '/dashboard/system/network/'
     | '/dashboard/system/vpn/'
     | '/dashboard/users/$userId/'
@@ -511,6 +532,7 @@ export interface FileRouteTypes {
     | '/relay/torrents'
     | '/settings/account'
     | '/settings/preferences'
+    | '/dashboard/system/logs'
     | '/dashboard/system/network'
     | '/dashboard/system/vpn'
     | '/dashboard/users/$userId'
@@ -543,6 +565,7 @@ export interface FileRouteTypes {
     | '/_protected/relay/'
     | '/_protected/settings/'
     | '/setup/user/'
+    | '/_protected/dashboard/system/logs'
     | '/_protected/dashboard/system/network'
     | '/_protected/dashboard/system/vpn'
     | '/_protected/dashboard/users/$userId'
@@ -557,6 +580,7 @@ export interface FileRouteTypes {
     | '/_protected/settings/account/'
     | '/_protected/settings/preferences/'
     | '/_protected/dashboard/users/$userId/preferences'
+    | '/_protected/dashboard/system/logs/'
     | '/_protected/dashboard/system/network/'
     | '/_protected/dashboard/system/vpn/'
     | '/_protected/dashboard/users/$userId/'
@@ -735,6 +759,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedDashboardSystemIndexRouteImport
       parentRoute: typeof ProtectedDashboardSystemRouteRoute
     }
+    '/_protected/dashboard/system/logs': {
+      id: '/_protected/dashboard/system/logs'
+      path: '/logs'
+      fullPath: '/dashboard/system/logs'
+      preLoaderRoute: typeof ProtectedDashboardSystemLogsRouteRouteImport
+      parentRoute: typeof ProtectedDashboardSystemRouteRoute
+    }
     '/_protected/dashboard/system/network': {
       id: '/_protected/dashboard/system/network'
       path: '/network'
@@ -811,6 +842,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/preferences/create'
       preLoaderRoute: typeof ProtectedSettingsPreferencesCreateRouteRouteImport
       parentRoute: typeof ProtectedSettingsPreferencesRouteRoute
+    }
+    '/_protected/dashboard/system/logs/': {
+      id: '/_protected/dashboard/system/logs/'
+      path: '/'
+      fullPath: '/dashboard/system/logs/'
+      preLoaderRoute: typeof ProtectedDashboardSystemLogsIndexRouteImport
+      parentRoute: typeof ProtectedDashboardSystemLogsRouteRoute
     }
     '/_protected/dashboard/system/network/': {
       id: '/_protected/dashboard/system/network/'
@@ -921,6 +959,21 @@ const ProtectedDashboardPlaybacksRouteRouteWithChildren =
     ProtectedDashboardPlaybacksRouteRouteChildren,
   )
 
+interface ProtectedDashboardSystemLogsRouteRouteChildren {
+  ProtectedDashboardSystemLogsIndexRoute: typeof ProtectedDashboardSystemLogsIndexRoute
+}
+
+const ProtectedDashboardSystemLogsRouteRouteChildren: ProtectedDashboardSystemLogsRouteRouteChildren =
+  {
+    ProtectedDashboardSystemLogsIndexRoute:
+      ProtectedDashboardSystemLogsIndexRoute,
+  }
+
+const ProtectedDashboardSystemLogsRouteRouteWithChildren =
+  ProtectedDashboardSystemLogsRouteRoute._addFileChildren(
+    ProtectedDashboardSystemLogsRouteRouteChildren,
+  )
+
 interface ProtectedDashboardSystemNetworkRouteRouteChildren {
   ProtectedDashboardSystemNetworkIndexRoute: typeof ProtectedDashboardSystemNetworkIndexRoute
 }
@@ -952,6 +1005,7 @@ const ProtectedDashboardSystemVpnRouteRouteWithChildren =
   )
 
 interface ProtectedDashboardSystemRouteRouteChildren {
+  ProtectedDashboardSystemLogsRouteRoute: typeof ProtectedDashboardSystemLogsRouteRouteWithChildren
   ProtectedDashboardSystemNetworkRouteRoute: typeof ProtectedDashboardSystemNetworkRouteRouteWithChildren
   ProtectedDashboardSystemVpnRouteRoute: typeof ProtectedDashboardSystemVpnRouteRouteWithChildren
   ProtectedDashboardSystemIndexRoute: typeof ProtectedDashboardSystemIndexRoute
@@ -959,6 +1013,8 @@ interface ProtectedDashboardSystemRouteRouteChildren {
 
 const ProtectedDashboardSystemRouteRouteChildren: ProtectedDashboardSystemRouteRouteChildren =
   {
+    ProtectedDashboardSystemLogsRouteRoute:
+      ProtectedDashboardSystemLogsRouteRouteWithChildren,
     ProtectedDashboardSystemNetworkRouteRoute:
       ProtectedDashboardSystemNetworkRouteRouteWithChildren,
     ProtectedDashboardSystemVpnRouteRoute:

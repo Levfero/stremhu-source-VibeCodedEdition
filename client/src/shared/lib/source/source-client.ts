@@ -42,6 +42,23 @@ export interface DDNSProviderResponse {
   domainRegex: string
 }
 
+export interface DiagnosticsStateResponse {
+  enabled: boolean
+  verboseLogging: boolean
+  thresholdMs: number
+  expiresAt?: string | null
+  stallsDetected: number
+  maxStallMs?: number | null
+  gcPausesDetected: number
+  maxGcPauseMs?: number | null
+  suppressedReports: number
+}
+
+export interface DiagnosticsUpdateRequest {
+  enabled: boolean
+  verboseLogging?: boolean
+}
+
 export type ExtraName = (typeof ExtraName)[keyof typeof ExtraName]
 
 export const ExtraName = {
@@ -127,6 +144,31 @@ export interface KodiImdbStreamResponse {
 export interface KodiImdbStreamsResponse {
   streams: KodiImdbStreamResponse[]
   errors: string[]
+}
+
+export interface LogEntryResponse {
+  seq: number
+  time: string
+  level: string
+  logger: string
+  message: string
+  exception?: string | null
+}
+
+export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel]
+
+export const LogLevel = {
+  DEBUG: 'DEBUG',
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  ERROR: 'ERROR',
+  CRITICAL: 'CRITICAL',
+} as const
+
+export interface LogListResponse {
+  entries: LogEntryResponse[]
+  lastSeq: number
+  capacity?: number
 }
 
 export interface LoginRequest {
@@ -693,6 +735,17 @@ export type PlaybacksGetHistoryListParams = {
    * @maximum 100
    */
   size?: number
+}
+
+export type DiagnosticsGetLogsParams = {
+  /** @minimum 0 */
+  after?: number
+  min_level?: LogLevel
+  /**
+   * @minimum 1
+   * @maximum 1000
+   */
+  limit?: number
 }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -2061,6 +2114,53 @@ export const playbacksGetHistoryList = (
   )
 }
 
+/**
+ * @summary Get Logs
+ */
+export const diagnosticsGetLogs = (
+  params?: DiagnosticsGetLogsParams,
+  options?: SecondParameter<typeof sourceClientInstance<LogListResponse>>,
+) => {
+  return sourceClientInstance<LogListResponse>(
+    { url: `/api/diagnostics/logs`, method: 'GET', params },
+    options,
+  )
+}
+
+/**
+ * @summary Get State
+ */
+export const diagnosticsGetState = (
+  options?: SecondParameter<
+    typeof sourceClientInstance<DiagnosticsStateResponse>
+  >,
+) => {
+  return sourceClientInstance<DiagnosticsStateResponse>(
+    { url: `/api/diagnostics/state`, method: 'GET' },
+    options,
+  )
+}
+
+/**
+ * @summary Update State
+ */
+export const diagnosticsUpdateState = (
+  diagnosticsUpdateRequest: DiagnosticsUpdateRequest,
+  options?: SecondParameter<
+    typeof sourceClientInstance<DiagnosticsStateResponse>
+  >,
+) => {
+  return sourceClientInstance<DiagnosticsStateResponse>(
+    {
+      url: `/api/diagnostics/state`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: diagnosticsUpdateRequest,
+    },
+    options,
+  )
+}
+
 export type AttributesFindListResult = NonNullable<
   Awaited<ReturnType<typeof attributesFindList>>
 >
@@ -2320,4 +2420,13 @@ export type PlaybacksGetListResult = NonNullable<
 >
 export type PlaybacksGetHistoryListResult = NonNullable<
   Awaited<ReturnType<typeof playbacksGetHistoryList>>
+>
+export type DiagnosticsGetLogsResult = NonNullable<
+  Awaited<ReturnType<typeof diagnosticsGetLogs>>
+>
+export type DiagnosticsGetStateResult = NonNullable<
+  Awaited<ReturnType<typeof diagnosticsGetState>>
+>
+export type DiagnosticsUpdateStateResult = NonNullable<
+  Awaited<ReturnType<typeof diagnosticsUpdateState>>
 >

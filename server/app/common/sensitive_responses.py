@@ -6,7 +6,8 @@ def is_sensitive_response_path(path: str) -> bool:
     parts = path.strip("/").split("/")
     if len(parts) < 2 or parts[0] != "api":
         return False
-    if parts[1] in {"auth", "me", "users", "playbacks"}:
+    # A diagnosztika naplót és belső helyeket ad vissza: böngésző és proxy se tárolja.
+    if parts[1] in {"auth", "me", "users", "playbacks", "diagnostics"}:
         return True
     return len(parts) >= 3 and (
         parts[2] == "subtitles"

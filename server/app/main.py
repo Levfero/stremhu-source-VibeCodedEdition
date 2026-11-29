@@ -18,7 +18,7 @@ from app.common.async_utils import (
     owned_to_thread,
 )
 from app.common.lifecycle import StoppingPolicy
-from app.common.logger import logger
+from app.common.logger import install_log_buffer, logger
 from app.common.sensitive_responses import SensitiveResponsePolicy
 from app.common.session_origin import clear_origin_cache
 from app.common.spa_static_files import SPAStaticFiles
@@ -26,6 +26,7 @@ from app.common.tls_shutdown import install_tls_shutdown_timeout
 from app.config import NodeEnv, config
 from app.exceptions import setup_exception_handlers
 from app.modules.auth.bootstrap import initialize_bootstrap_state
+from app.modules.diagnostics.service import diagnostics_service
 from app.modules.indexer_definitions.dependencies import get_indexer_definitions_service
 from app.modules.indexers.search import (
     close_indexer_cache_refresh,
@@ -63,6 +64,8 @@ from app.scheduler import setup_scheduler
 from app.sync import sync_database_and_settings
 
 setproctitle("stremhu-source")
+# Az admin naplónéző puffere a kéréseket kiszolgáló munkafolyamatban is éljen (idempotens).
+install_log_buffer()
 # A Hypercorn munkafolyamata az alkalmazás importja után indítja a szervert: itt még időben van.
 install_tls_shutdown_timeout(config.tls_shutdown_timeout_seconds)
 
@@ -195,6 +198,8 @@ async def lifespan(app: FastAPI):
             # A wireproxy a natív session után áll le: leállításkor sincs közvetlen ablak.
             if vpn is not None:
                 await step("vpn-supervisor", vpn.aclose)
+            # Az akadásfigyelő szála és a részletes napló a takarítás végéig maradhat, itt áll le.
+            sync_step("diagnostics", diagnostics_service.disable)
             sync_step("playbacks", clear_active_playbacks)
             sync_step("playback-history", clear_playback_history_state)
             sync_step("stream-cache", invalidate_stream_cache)

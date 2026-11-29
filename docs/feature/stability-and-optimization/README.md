@@ -2,13 +2,13 @@
 doc_id: "feature-stability-and-optimization-readme"
 title: "Stabilitás és optimalizálás — auditmunkacsomag"
 kind: "navigation"
-status: "implementation-in-progress"
+status: "navigation"
 audience: ["developer", "ai-agent"]
 tags: ["CR01-CR19", "audit", "implementation-plan", "evidence"]
 source_commit: "2615596f7cd181454dc5ae3e1ec9e4d215e3b154"
 baseline: null
 verification: "structure-only"
-structure_reviewed: "2026-11-03"
+structure_reviewed: "2026-11-29"
 related_docs: ["docs/feature/stability-and-optimization/audit.md", "docs/feature/stability-and-optimization/implementation-plan.md", "docs/feature/stability-and-optimization.md"]
 source_paths: []
 ---
@@ -18,7 +18,7 @@ source_paths: []
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../../README.md) · [AI-index](../../AI-INDEX.md)
 
-> **Státusz:** Az audit és a terv történeti; az aktuális eredmény a [kanonikus végrehajtási állapotban](../stability-and-optimization.md#execution-status) olvasható.
+> **Státusz:** Az audit és a terv történeti. A munkacsomag implementálva és a `main`-be beolvasztva (#9). Az aktuális eredmény és a nyitott tételek a [branch-összefoglalóban](../stability-and-optimization.md#doc-cel-es-tenyleges-statusz) és a [kanonikus végrehajtási állapotban](../stability-and-optimization.md#execution-status) olvashatók.
 
 **Kapcsolódó:** [audit.md](audit.md) · [implementation-plan.md](implementation-plan.md) · [stability-and-optimization.md](../stability-and-optimization.md)
 

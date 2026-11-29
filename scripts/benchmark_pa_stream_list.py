@@ -10,7 +10,10 @@ Inside an image (``tests/`` is not in the image; mount the helper and this scrip
       -v <scripts>:/bench:ro -v <out>:/out -v <server/tests/helpers.py>:/app/tests/helpers.py:ro \
       --entrypoint python <image> /bench/benchmark_pa_stream_list.py --json /out/result.json
 
-What one sample is: ``StremioService._get_streams_uncached`` for one IMDb request, with
+What one sample is: one IMDb stream request after the cache check, i.e. the stream-profile read
+(``TorrentStreamsService.read_stream_profile`` in a worker thread, PA05/PA06; on older code there
+is none and the user's relationships load lazily later) plus ``StremioService._get_streams_uncached``,
+with
 - a throwaway SQLite DB: default preferences and attributes, one user with a full preference
   order and two exclusions (so filtering and sorting do their real DB reads);
 - stubbed tracker, relay, settings and TVDB resolver (no network, no live tracker);
@@ -54,6 +57,7 @@ from helpers import create_torrent_source  # noqa: E402
 from sqlalchemy import create_engine, event  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from app.common.async_utils import owned_to_thread  # noqa: E402
 from app.common.database import Base  # noqa: E402
 from app.modules.attribute_exclusions.models import AttributeExclusionModel  # noqa: E402
 from app.modules.media_attributes.seeds import DEFAULT_ATTRIBUTES  # noqa: E402
@@ -77,6 +81,8 @@ QUALITIES = ["2160p.WEB-DL.DDP5.1.Atmos.HDR.DV.H.265", "1080p.BluRay.REMUX.TrueH
              "1080p.AMZN.WEB-DL.DDP5.1.H.264"]
 LANGS = ["HUN", "HUN.ENG", "ENG"]
 API_KEY = "0" * 32
+# The same script measures the code before and after the stream-profile change (PA05/PA06).
+HAS_STREAM_PROFILE = hasattr(TorrentStreamsService, "read_stream_profile")
 
 
 def series_sources(count: int):
@@ -222,7 +228,12 @@ async def one_request(engine, sources, series, ticker_interval: float):
         max_gap = 0.0
         gc_before = sum(s["collections"] for s in gc.get_stats())
         t0 = time.perf_counter()
-        streams = await stremio_service._get_streams_uncached(user, ImdbStreamId(imdb_id="tt0000001", series_info=series))
+        stream_id = ImdbStreamId(imdb_id="tt0000001", series_info=series)
+        if HAS_STREAM_PROFILE:
+            profile = await owned_to_thread(service.read_stream_profile, user)
+            streams = await stremio_service._get_streams_uncached(profile, stream_id)
+        else:  # before PA05/PA06: the ORM user goes in, relationships load lazily on the loop
+            streams = await stremio_service._get_streams_uncached(user, stream_id)
         wall = time.perf_counter() - t0
         gc_count = sum(s["collections"] for s in gc.get_stats()) - gc_before
         await asyncio.sleep(0.003)
@@ -281,6 +292,7 @@ async def run(args) -> dict:
     digests = {case: hashlib.sha256(json.dumps(fp, sort_keys=True, default=str).encode()).hexdigest()
                for case, fp in fingerprints.items()}
     report = {"torrents": args.torrents, "reps": args.reps, "ticker_interval_s": args.ticker_interval,
+              "stream_profile": HAS_STREAM_PROFILE,
               "python": sys.version.split()[0], "platform": sys.platform, "results": results,
               "fingerprint_sha256": digests}
     if args.full_fingerprints:

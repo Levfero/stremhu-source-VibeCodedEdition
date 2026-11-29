@@ -314,7 +314,7 @@ def test_torrent_stream_filtering_by_file_index(mock_torrent_file):
         indexer_torrent=idx_torrent,
         torrent_file=mock_torrent_file,
         app_url="http://localhost:7070",
-        user=user,
+        api_key=user.api_key,
         file_index=None,
     )
     assert len(all_streams) == 2  # E01 és E02
@@ -324,7 +324,7 @@ def test_torrent_stream_filtering_by_file_index(mock_torrent_file):
         indexer_torrent=idx_torrent,
         torrent_file=mock_torrent_file,
         app_url="http://localhost:7070",
-        user=user,
+        api_key=user.api_key,
         file_index=1,
     )
     assert len(ep2_streams) == 1

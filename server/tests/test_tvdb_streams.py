@@ -17,6 +17,7 @@ from app.modules.stremio.tvdb_resolver import TvdbResolver
 from app.modules.stremio.utils import parse_stream_id
 from app.modules.torrent_streams.service import TorrentStreamsService
 from app.modules.users.models import UserModel
+from tests.helpers import stream_profile, stub_profile_reader
 
 
 def test_parse_tvdb_stream_id_with_season_and_episode():
@@ -50,6 +51,7 @@ async def test_tvdb_resolver_caching():
 @pytest.mark.anyio
 async def test_stremio_service_resolves_tvdb():
     mock_torrent_streams_service = AsyncMock(spec=TorrentStreamsService)
+    mock_torrent_streams_service.read_stream_profile = stub_profile_reader("http://localhost:7070")
     mock_settings_service = AsyncMock(spec=SettingsService)
     mock_settings_service.get_app_url.return_value = "http://localhost:7070"
 
@@ -92,6 +94,7 @@ async def test_stremio_service_resolves_tvdb():
 @pytest.mark.anyio
 async def test_stremio_service_tvdb_resolution_failure():
     mock_torrent_streams_service = AsyncMock(spec=TorrentStreamsService)
+    mock_torrent_streams_service.read_stream_profile = stub_profile_reader("http://localhost:7070")
     mock_settings_service = AsyncMock(spec=SettingsService)
     mock_settings_service.get_app_url.return_value = "http://localhost:7070"
 
@@ -306,7 +309,7 @@ async def test_find_by_imdb_fallback_to_title_search():
 
     user = UserModel(id="user1", username="test", enable_smart_filter=False)
     await service.find_by_imdb(
-        user=user,
+        profile=stream_profile(user, app_url="http://localhost:7070"),
         imdb_id="tt9335498",
         series=SeriesInfo(season=1, episode=1),
         fallback_title="Demon Slayer: Kimetsu no Yaiba",
@@ -671,7 +674,7 @@ async def test_find_by_imdb_searches_alternate_imdb_ids():
     series_info = SeriesInfo(season=5, episode=2, alternate_episodes=[141])
 
     streams, errors = await service.find_by_imdb(
-        user=user,
+        profile=stream_profile(user, app_url="http://localhost:7070"),
         imdb_id="tt0121220",
         series=series_info,
         alternate_imdb_ids=["tt0214341"],
@@ -773,7 +776,7 @@ async def test_find_by_imdb_hungarian_show_title_queries():
 
     user = UserModel(id="user1", username="test", enable_smart_filter=False)
     await service.find_by_imdb(
-        user=user,
+        profile=stream_profile(user, app_url="http://localhost:7070"),
         imdb_id="tt50140701",
         series=SeriesInfo(season=1, episode=1),
         fallback_title="A visszavágó - kapj el, ha tudsz!",
@@ -893,7 +896,7 @@ async def test_find_by_imdb_fallback_when_imdb_has_different_episode_only():
 
     user = UserModel(id="user1", username="test", enable_smart_filter=False)
     streams, errors = await service.find_by_imdb(
-        user=user,
+        profile=stream_profile(user, app_url="http://localhost:7070"),
         imdb_id="tt50140701",
         series=SeriesInfo(season=1, episode=1),
         fallback_title=None,

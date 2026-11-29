@@ -15,7 +15,7 @@ from app.modules.stremio.service import StremioService
 from app.modules.torrent_streams.schemas import SeriesInfo, TorrentStream
 from app.modules.torrent_streams.service import TorrentStreamsService
 from app.modules.torrent_streams.utils.series_parser import SeriesParser
-from tests.helpers import create_torrent_source
+from tests.helpers import create_torrent_source, stream_profile
 
 # Sok rövid elem: egyben futtatva a loop a teljes időre (30 × 15 ms) megállna; kooperatívan
 # legfeljebb egy szeletnyi (≈ 5 ms + egy elem) szünet keletkezik.
@@ -131,7 +131,7 @@ async def test_stream_resolution_yields_to_the_event_loop():
     with patch.object(TorrentStream, "from_imdb_id", _slow(TorrentStream.from_imdb_id)):
         (streams, errors), gap = await _max_loop_gap(
             lambda: service.find_by_imdb(
-                user=cast(Any, _user()),
+                profile=stream_profile(_user()),
                 imdb_id="tt0000001",
                 series=SeriesInfo(season=2, episode=2),
             )
@@ -150,7 +150,7 @@ async def test_stremio_stream_formatting_yields_to_the_event_loop():
             indexer_torrent=source.indexer_torrent,
             torrent_file=source.torrent_file,
             app_url="https://fixture.invalid",
-            user=cast(Any, SimpleNamespace(api_key="fixture-key")),
+            api_key="fixture-key",
             series=SeriesInfo(season=2, episode=3),
         )
         for source in _series_sources()
@@ -170,7 +170,7 @@ async def test_stremio_stream_formatting_yields_to_the_event_loop():
     ):
         streams, gap = await _max_loop_gap(
             lambda: stremio_service._get_streams_uncached(
-                cast(Any, _user()),
+                stream_profile(_user()),
                 ImdbStreamId(imdb_id="tt0000001", series_info=SeriesInfo(season=2, episode=3)),
             )
         )

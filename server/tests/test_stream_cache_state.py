@@ -81,7 +81,7 @@ async def test_new_revision_does_not_join_old_fetch_or_accept_its_result(global_
     started, release = asyncio.Event(), asyncio.Event()
     calls = 0
 
-    async def fetch(user, parsed_id):
+    async def fetch(profile, parsed_id):
         nonlocal calls
         calls += 1
         if calls == 1:

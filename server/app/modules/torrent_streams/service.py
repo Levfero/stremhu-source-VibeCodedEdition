@@ -2,13 +2,14 @@ import asyncio
 import re
 import time
 import unicodedata
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, Set as AbstractSet
 from typing import Any
 
 import humanize
-from sqlalchemy.orm import Session
+import sqlalchemy as sa
+from sqlalchemy.orm import Session, selectinload
 
-from app.common.async_utils import CooperativeSlice, owned_to_thread
+from app.common.async_utils import CooperativeSlice
 from app.common.log_safety import network_error_fields
 from app.common.logger import logger
 from app.common.schemas.internal import SeriesInfo
@@ -23,6 +24,7 @@ from app.modules.media_attributes.models import MediaAttributeModel
 from app.modules.media_attributes.parser import clean_torrent_name
 from app.modules.media_attributes.seeds import DEFAULT_ATTRIBUTES
 from app.modules.media_attributes.tech_info_parser import TechInfoMetadata
+from app.modules.preference_definitions.models import PreferenceDefinitionModel
 from app.modules.preferences.constants import PreferenceKey
 from app.modules.preferences.service import PreferencesService
 from app.modules.settings.service import SettingsService
@@ -30,11 +32,13 @@ from app.modules.torrent_source_provider.service import (
     TorrentSourceProviderService,
     is_stale_result,
 )
+from app.modules.torrent_streams.profile import StreamProfile
 from app.modules.torrent_streams.schemas import (
     TorrentStream,
 )
 from app.modules.torrent_streams.utils.series_parser import SeriesParser
 from app.modules.torrents.service import TorrentsService
+from app.modules.user_preference_definitions.models import UserPreferenceDefinitionModel
 from app.modules.users.models import UserModel
 
 _DEFAULT_ATTRIBUTES_MAP: dict[str, MediaAttributeModel] = {
@@ -72,6 +76,33 @@ class TorrentStreamsService:
         self._settings_service = settings_service
         self._preferences_service = preferences_service
         self._indexer_definitions_service = indexer_definitions_service
+
+    def read_stream_profile(self, user: UserModel) -> StreamProfile:
+        """A streamlista DB-bemenete egy menetben, a kérés Sessionjéből.
+
+        Munkaszálban hívandó (``owned_to_thread``), amíg a kérés vár rá; a további
+        feldolgozás már Session nélkül fut. A kapcsolatok előtöltve jönnek, nem
+        elemenkénti lusta betöltéssel (korábban 1 + 2 × preferencia lekérdezés).
+        """
+        state = sa.inspect(user, raiseerr=False)
+        db = state.session if state is not None and state.persistent else None
+        if db is not None:
+            # A már betöltött felhasználó hiányzó kapcsolatait tölti fel (identity map)
+            db.execute(
+                sa.select(UserModel)
+                .where(UserModel.id == user.id)
+                .options(
+                    selectinload(UserModel.attribute_exclusions),
+                    selectinload(UserModel.preference_definitions)
+                    .selectinload(UserPreferenceDefinitionModel.definition)
+                    .selectinload(PreferenceDefinitionModel.definition_attributes),
+                )
+            ).scalar_one_or_none()
+        return StreamProfile.from_user(
+            user,
+            app_url=self._settings_service.get_app_url(),
+            preferences=self._preferences_service.get_list(),
+        )
 
     async def _find_imdb_sources(
         self,
@@ -146,7 +177,7 @@ class TorrentStreamsService:
 
     async def find_by_imdb(
         self,
-        user: UserModel,
+        profile: StreamProfile,
         imdb_id: str | None = None,
         series: SeriesInfo | None = None,
         fallback_title: str | Callable[[], Awaitable[str | None]] | None = None,
@@ -165,7 +196,7 @@ class TorrentStreamsService:
             ids_to_search, imdb_id, prefetch_task
         )
 
-        app_url = await owned_to_thread(self._settings_service.get_app_url)
+        app_url = profile.app_url
         search_start_time = time.monotonic()
         # A feloldás és az utófeldolgozás forrásonként/szakaszonként CPU-munka (névtisztítás,
         # fájlfa, tokenaláírás, szűrés): egyetlen közös időszelet adja át a loopot, hogy a
@@ -180,7 +211,7 @@ class TorrentStreamsService:
                     torrent_file=torrent_source.torrent_file,
                     series=series,
                     app_url=app_url,
-                    user=user,
+                    api_key=profile.api_key,
                 )
 
                 if torrent_stream:
@@ -302,7 +333,7 @@ class TorrentStreamsService:
                                 torrent_file=s.torrent_file,
                                 series=series,
                                 app_url=app_url,
-                                user=user,
+                                api_key=profile.api_key,
                             )
                             if stream:
                                 resolved_streams.append(stream)
@@ -328,26 +359,26 @@ class TorrentStreamsService:
             torrent_streams
         )
 
-        # A szűrés és a rendezés a felhasználó kapcsolatait is betölti (N+1 lekérdezés):
-        # a szakaszok között is átadjuk a loopot, ha az időkeret letelt.
+        # A szűrés és a rendezés a profilból dolgozik, DB nélkül; a szakaszok között is
+        # átadjuk a loopot, ha az időkeret letelt.
         await cooperative.checkpoint()
-        filtered_torrent_streams = self._filter_torrent_streams(torrent_streams, user)
+        filtered_torrent_streams = self._filter_torrent_streams(torrent_streams, profile)
         await cooperative.checkpoint()
         sorted_torrent_streams = self._sort_torrent_streams(
-            filtered_torrent_streams, user
+            filtered_torrent_streams, profile
         )
         await cooperative.checkpoint()
-        if getattr(user, "enable_stream_deduplication", True):
+        if profile.enable_stream_deduplication:
             deduplicated_torrent_streams = self._deduplicate_torrent_streams(
                 sorted_torrent_streams
             )
         else:
             deduplicated_torrent_streams = sorted_torrent_streams
 
-        if user.enable_smart_filter:
-            limit = user.smart_filter_limit
+        if profile.enable_smart_filter:
+            limit = profile.smart_filter_limit
 
-            if not user.smart_filter_grouping_preference_id:
+            if not profile.smart_filter_grouping_preference_id:
                 sorted_torrent_streams = deduplicated_torrent_streams[:limit]
             else:
                 grouped_torrent_streams: list[TorrentStream] = []
@@ -358,7 +389,7 @@ class TorrentStreamsService:
                         attribute.id
                         for attribute in torrent_stream.attributes
                         if attribute.preference_id
-                        == user.smart_filter_grouping_preference_id
+                        == profile.smart_filter_grouping_preference_id
                     )
 
                     if target_attributes not in seen_attribute_ids:
@@ -378,7 +409,7 @@ class TorrentStreamsService:
         self,
         indexer_id: str,
         torrent_id: str,
-        user: UserModel,
+        profile: StreamProfile,
         file_index: int | None = None,
     ) -> list[TorrentStream]:
 
@@ -391,13 +422,11 @@ class TorrentStreamsService:
         if not torrent_source:
             return []
 
-        app_url = await owned_to_thread(self._settings_service.get_app_url)
-
         streams = TorrentStream.from_torrent_id(
             indexer_torrent=torrent_source.indexer_torrent,
             torrent_file=torrent_source.torrent_file,
-            app_url=app_url,
-            user=user,
+            app_url=profile.app_url,
+            api_key=profile.api_key,
             file_index=file_index,
         )
         streams = await self._enrich_torrent_streams_with_tech_info(streams)
@@ -629,9 +658,9 @@ class TorrentStreamsService:
     def _is_torrent_stream_excluded(
         self,
         torrent_stream: TorrentStream,
-        excluded_attribute_ids: set[str],
-        preference_multiple_map: dict[str, bool],
-        preference_strict_exclusion_map: dict[str, bool],
+        excluded_attribute_ids: AbstractSet[str],
+        preference_multiple_map: Mapping[str, bool],
+        preference_strict_exclusion_map: Mapping[str, bool],
     ) -> bool:
         attributes_by_preference: dict[
             str, list[MediaAttributeModel | IndexerDefinitionRef]
@@ -672,33 +701,21 @@ class TorrentStreamsService:
     def _filter_torrent_streams(
         self,
         torrent_streams: list[TorrentStream],
-        user: UserModel,
+        profile: StreamProfile,
     ) -> list[TorrentStream]:
-        excluded_attribute_ids = {
-            exclusion.attribute_id for exclusion in user.attribute_exclusions
-        }
-
-        preferences = self._preferences_service.get_list()
-        preference_multiple_map = {
-            preference.id: preference.multiple for preference in preferences
-        }
-        preference_strict_exclusion_map = {
-            preference.id: preference.strict_exclusion for preference in preferences
-        }
-
         filtered_torrent_streams: list[TorrentStream] = []
         for torrent_stream in torrent_streams:
-            if user.torrent_seed is not None and (
+            if profile.torrent_seed is not None and (
                 torrent_stream.seeders is None
-                or torrent_stream.seeders <= user.torrent_seed
+                or torrent_stream.seeders <= profile.torrent_seed
             ):
                 continue
 
             if self._is_torrent_stream_excluded(
                 torrent_stream=torrent_stream,
-                excluded_attribute_ids=excluded_attribute_ids,
-                preference_multiple_map=preference_multiple_map,
-                preference_strict_exclusion_map=preference_strict_exclusion_map,
+                excluded_attribute_ids=profile.excluded_attribute_ids,
+                preference_multiple_map=profile.preference_multiple,
+                preference_strict_exclusion_map=profile.preference_strict_exclusion,
             ):
                 continue
 
@@ -765,7 +782,7 @@ class TorrentStreamsService:
     def _sort_torrent_streams(
         self,
         torrent_streams: list[TorrentStream],
-        user: UserModel,
+        profile: StreamProfile,
     ) -> list[TorrentStream]:
         if not torrent_streams:
             return []
@@ -773,36 +790,18 @@ class TorrentStreamsService:
         self._mark_persisted_torrent_streams(torrent_streams)
         # Kikapcsolt „Letöltve” preferenciánál a letöltött találat nem kerül előre:
         # a lista csak a felhasználói preferenciák és a seederek szerint rendeződik.
-        prioritize_downloaded = bool(getattr(user, "enable_downloaded_marker", True))
-
-        sorted_preferences = sorted(
-            user.preference_definitions, key=lambda preference: preference.order
-        )
-
-        preference_rank_maps: list[tuple[str, dict[str, int], int]] = []
-        for sorted_preference in sorted_preferences:
-            definition_attributes = sorted(
-                sorted_preference.definition.definition_attributes,
-                key=lambda def_attr: def_attr.order,
-            )
-            rank_map = {
-                def_attr.attribute_id: idx
-                for idx, def_attr in enumerate(definition_attributes)
-            }
-            fallback_rank = len(definition_attributes)
-            preference_rank_maps.append(
-                (sorted_preference.definition.preference_id, rank_map, fallback_rank)
-            )
+        prioritize_downloaded = profile.enable_downloaded_marker
 
         def sort_key(stream: TorrentStream):
             relay_rank = (
                 0 if prioritize_downloaded and stream.is_persisted_torrent else 1
             )
             pref_ranks: list[int] = []
-            for pref_id, rank_map, fallback in preference_rank_maps:
-                best_rank = fallback
+            for preference_rank in profile.preference_ranks:
+                rank_map = preference_rank.ranks
+                best_rank = preference_rank.fallback
                 for attr in stream.attributes:
-                    if attr.preference_id == pref_id and attr.id in rank_map:
+                    if attr.preference_id == preference_rank.preference_id and attr.id in rank_map:
                         best_rank = min(best_rank, rank_map[attr.id])
 
                 pref_ranks.append(best_rank)

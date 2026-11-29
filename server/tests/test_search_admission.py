@@ -368,7 +368,7 @@ def streams_service(find_by_imdb_id):
 @pytest.mark.anyio
 async def test_multi_id_stream_search_never_drops_overload_silently():
     from app.modules.users.models import UserModel
-    from tests.helpers import create_torrent_source
+    from tests.helpers import create_torrent_source, stream_profile
 
     source = create_torrent_source(indexer_id="ncore", indexer_name="nCore", torrent_id="t1", name="Fixture.Movie.2024.1080p.mkv",
                                    seeders=10, files=["Fixture.Movie.2024.1080p.mkv"])
@@ -382,8 +382,8 @@ async def test_multi_id_stream_search_never_drops_overload_silently():
         raise SearchOverloadedError()
 
     user = UserModel(id="u1", username="test", enable_smart_filter=False)
-    streams, errors = await streams_service(partly).find_by_imdb(user=user, imdb_id="tt0000010", alternate_imdb_ids=["tt0000011"])
+    streams, errors = await streams_service(partly).find_by_imdb(profile=stream_profile(user, app_url="http://localhost:7070"), imdb_id="tt0000010", alternate_imdb_ids=["tt0000011"])
     assert [stream.torrent_id for stream in streams] == ["t1"]
     assert errors == [str(SearchOverloadedError())]
     with pytest.raises(SearchOverloadedError):
-        await streams_service(fully).find_by_imdb(user=user, imdb_id="tt0000010", alternate_imdb_ids=["tt0000011"])
+        await streams_service(fully).find_by_imdb(profile=stream_profile(user, app_url="http://localhost:7070"), imdb_id="tt0000010", alternate_imdb_ids=["tt0000011"])

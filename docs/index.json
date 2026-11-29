@@ -1807,11 +1807,12 @@
         "series-parser",
         "stream-list",
         "stream-profile",
-        "n-plus-one"
+        "n-plus-one",
+        "catalog-search"
       ],
-      "source_commit": "1883af3a",
-      "baseline": "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)",
-      "verification": "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (d1e8b97d, squashed into perf/main-audit as source_commit 1883af3a with identical server and script trees): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs d1e8b97d, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29",
+      "source_commit": "45d24602",
+      "baseline": "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); main@249bde35 (PA10 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)",
+      "verification": "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (d1e8b97d, squashed into perf/main-audit as source_commit 1883af3a with identical server and script trees): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs d1e8b97d, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29. PA10 (source_commit): Ruff, basedpyright, pytest 937 passed; catalog benchmark scripts/benchmark_pa_catalog_search.py, main@249bde35 vs source_commit, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; the new cooperative catalog test fails on 249bde35; offline Docker smoke; 2026-11-29",
       "structure_reviewed": "2026-11-29",
       "related_docs": [
         "docs/feature/stream-performance.md",
@@ -1824,9 +1825,11 @@
         "server/app/modules/torrent_streams/profile.py",
         "server/app/modules/torrent_streams/utils/series_parser.py",
         "server/app/modules/stremio/service.py",
+        "server/app/modules/stremio/catalogs_service.py",
         "server/tests/test_stream_list_cooperative.py",
         "server/tests/test_stream_profile.py",
-        "scripts/benchmark_pa_stream_list.py"
+        "scripts/benchmark_pa_stream_list.py",
+        "scripts/benchmark_pa_catalog_search.py"
       ],
       "sections": [
         {

@@ -1805,12 +1805,14 @@
         "event-loop",
         "cooperative",
         "series-parser",
-        "stream-list"
+        "stream-list",
+        "stream-profile",
+        "n-plus-one"
       ],
-      "source_commit": "b9271843",
-      "baseline": "main@b6ffb925 (PR and measurement B); s4pp1/stremhu-source@8c99c7d (feature origin)",
-      "verification": "source at source_commit; backend Ruff, basedpyright and full pytest (932 passed); offline benchmark scripts/benchmark_pa_stream_list.py, B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, on Windows and in local Docker (--network none, 2 CPU / 2 GiB); output fingerprints identical over 12 runs; offline Docker smoke test of the C image; 2026-11-28",
-      "structure_reviewed": "2026-11-28",
+      "source_commit": "d1e8b97d",
+      "baseline": "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)",
+      "verification": "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (source_commit): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs source_commit, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29",
+      "structure_reviewed": "2026-11-29",
       "related_docs": [
         "docs/feature/stream-performance.md",
         "docs/feature/stability-and-optimization.md",
@@ -1819,9 +1821,11 @@
       "source_paths": [
         "server/app/common/async_utils.py",
         "server/app/modules/torrent_streams/service.py",
+        "server/app/modules/torrent_streams/profile.py",
         "server/app/modules/torrent_streams/utils/series_parser.py",
         "server/app/modules/stremio/service.py",
         "server/tests/test_stream_list_cooperative.py",
+        "server/tests/test_stream_profile.py",
         "scripts/benchmark_pa_stream_list.py"
       ],
       "sections": [
@@ -3446,7 +3450,7 @@
       "id": "PA06",
       "audit": "docs/feature/main-audit.md#pa06",
       "plan": "docs/feature/main-audit.md#pa06",
-      "title": "A megosztott streamlekérés a kezdeményező kérés Sessionjét használja",
+      "title": "A megosztott streamlekérés a kezdeményező kérés Sessionjét használta",
       "primary_source_path": "server/app/modules/stremio/service.py"
     },
     {

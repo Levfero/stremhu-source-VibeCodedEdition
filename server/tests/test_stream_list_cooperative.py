@@ -55,7 +55,9 @@ async def test_checkpoint_lets_a_woken_task_run_before_the_next_slice():
 
     task = asyncio.create_task(waiter())
     await asyncio.sleep(0)
-    time.sleep(0.005)  # CPU-munka, közben a waiter időzítője lejár
+    # CPU-munka, közben a waiter időzítője lejár. Windowson a loop órája (monotonic, Python
+    # 3.12) 15,6 ms-os lépésű: rövidebb munka alatt a határidő a loop szerint még nem telne le.
+    time.sleep(0.04)
     await CooperativeSlice(budget_seconds=0).checkpoint()
     order.append("next-slice")
     await task

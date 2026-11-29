@@ -10,6 +10,7 @@ from app.modules.relay.entities import File
 from app.modules.stremio.schemas import StremioStream
 from app.modules.torrent_streams.schemas import TorrentStream
 from app.modules.torrent_streams.service import TorrentStreamsService
+from tests.helpers import stream_profile
 
 
 def _create_mock_indexer(indexer_id: str, indexer_name: str) -> IndexerAccountRef:
@@ -597,7 +598,7 @@ async def test_user_stream_deduplication_toggle():
             id="u1", username="test1", enable_smart_filter=False, enable_stream_deduplication=True
         )
         user_enabled.preference_definitions = []
-        streams, _ = await service.find_by_imdb(user=user_enabled, imdb_id="tt0133093")
+        streams, _ = await service.find_by_imdb(profile=stream_profile(user_enabled, app_url="http://localhost:7070"), imdb_id="tt0133093")
         assert len(streams) == 1
         assert streams[0].combined_seeders == 70
 
@@ -607,7 +608,7 @@ async def test_user_stream_deduplication_toggle():
             id="u2", username="test2", enable_smart_filter=False, enable_stream_deduplication=False
         )
         user_disabled.preference_definitions = []
-        streams_disabled, _ = await service.find_by_imdb(user=user_disabled, imdb_id="tt0133093")
+        streams_disabled, _ = await service.find_by_imdb(profile=stream_profile(user_disabled, app_url="http://localhost:7070"), imdb_id="tt0133093")
         assert len(streams_disabled) == 2
         assert streams_disabled[0].info_hash == "hash_dedup_1"
         assert streams_disabled[1].info_hash == "hash_dedup_1"

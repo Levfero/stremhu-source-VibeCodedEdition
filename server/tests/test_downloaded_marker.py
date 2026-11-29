@@ -24,10 +24,12 @@ from app.modules.stremio.schemas import (
     TorrentStreamId,
 )
 from app.modules.stremio.service import StremioService, invalidate_stream_cache
+from app.modules.torrent_streams.profile import StreamProfile
 from app.modules.torrent_streams.schemas import TorrentStream
 from app.modules.torrent_streams.service import TorrentStreamsService
 from app.modules.users.schemas.api import UserResponse
 from app.modules.users.schemas.internal import UserCreate, UserUpdate
+from tests.helpers import stream_profile, stub_profile_reader
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
 PACK = "0123456789abcdef0123456789abcdef01234567"
@@ -93,10 +95,8 @@ def _service(relay: RelayService, **kwargs) -> TorrentStreamsService:
     )
 
 
-def _user(enable_downloaded_marker: bool = True) -> SimpleNamespace:
-    return SimpleNamespace(
-        preference_definitions=[], enable_downloaded_marker=enable_downloaded_marker
-    )
+def _user(enable_downloaded_marker: bool = True) -> StreamProfile:
+    return stream_profile(enable_downloaded_marker=enable_downloaded_marker)
 
 
 def _state(streams: list[TorrentStream]) -> list[tuple[str, int, bool]]:
@@ -108,7 +108,7 @@ def test_partial_season_pack_marks_only_completed_episodes_and_lists_them_first(
     relay = _relay({PACK: {"progress": [GIB, GIB // 2, 0]}})
     streams = [_stream(PACK, 1, 50), _stream(PACK, 2, 40), _stream(PACK, 0, 1)]
 
-    result = _service(relay)._sort_torrent_streams(streams, _user())  # type: ignore[arg-type]
+    result = _service(relay)._sort_torrent_streams(streams, _user())
 
     assert _state(result) == [
         ("0123", 0, True),
@@ -122,7 +122,7 @@ def test_seeding_torrent_marks_every_file_without_reading_file_progress():
     relay = _relay({SEEDING: {"seeding": True}}, handles)
     streams = [_stream(SEEDING, 0, 1), _stream(SEEDING, 1, 1)]
 
-    result = _service(relay)._sort_torrent_streams(streams, _user())  # type: ignore[arg-type]
+    result = _service(relay)._sort_torrent_streams(streams, _user())
 
     assert all(s.is_persisted_torrent for s in result)
     handles[SEEDING].file_progress.assert_not_called()
@@ -139,7 +139,7 @@ def test_seeding_torrent_marks_every_file_without_reading_file_progress():
 def test_missing_or_unreadable_relay_state_is_not_marked(entries):
     result = _service(_relay(entries))._sort_torrent_streams(
         [_stream(PACK, 0, 1)],
-        _user(),  # type: ignore[arg-type]
+        _user(),
     )
 
     assert result[0].is_persisted_torrent is False
@@ -151,7 +151,7 @@ def test_disabled_preference_orders_by_seeders_but_keeps_the_real_state():
 
     result = _service(relay)._sort_torrent_streams(
         [downloaded, popular],
-        _user(enable_downloaded_marker=False),  # type: ignore[arg-type]
+        _user(enable_downloaded_marker=False),
     )
 
     # Nincs előresorolás, de az állapot megmarad (a deduplikáció a helyi forrást választja)
@@ -201,7 +201,7 @@ async def test_catalog_torrent_file_list_reports_downloaded_files(monkeypatch):
     monkeypatch.setattr(TorrentStream, "from_torrent_id", lambda **_: files)
 
     result = await _service(relay, provider=provider, settings=settings).find_by_torrent_id(
-        indexer_id="ncore", torrent_id="1", user=_user()  # type: ignore[arg-type]
+        indexer_id="ncore", torrent_id="1", profile=_user()
     )
 
     assert _state(result) == [("0123", 0, True), ("0123", 1, False)]
@@ -210,7 +210,9 @@ async def test_catalog_torrent_file_list_reports_downloaded_files(monkeypatch):
 @pytest.mark.anyio
 async def test_toggling_the_preference_is_not_served_from_the_stream_cache(monkeypatch):
     invalidate_stream_cache()
-    service = StremioService(torrent_streams_service=MagicMock(), settings_service=MagicMock())
+    torrent_streams_service = MagicMock()
+    torrent_streams_service.read_stream_profile = stub_profile_reader()
+    service = StremioService(torrent_streams_service=torrent_streams_service, settings_service=MagicMock())
 
     fetched: list[bool] = []
 

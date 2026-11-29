@@ -40,6 +40,7 @@ from app.modules.torrent_source_provider import service as providers
 from app.modules.torrent_source_provider.service import SourceSearchResult
 from app.modules.torrent_streams.service import TorrentStreamsService
 from app.modules.users.models import UserModel
+from tests.helpers import stream_profile
 
 SOFT = 1800.0
 HARD = 86400.0
@@ -509,7 +510,7 @@ async def test_new_episode_missing_from_old_list_triggers_forced_refresh():
 
     service, provider = _streams_service(find_by_imdb_id)
     user = UserModel(id="user1", username="fixture", enable_smart_filter=False)
-    streams, errors = await service.find_by_imdb(user=user, imdb_id=IMDB, series=SeriesInfo(season=1, episode=2))
+    streams, errors = await service.find_by_imdb(profile=stream_profile(user, app_url="http://fixture.invalid"), imdb_id=IMDB, series=SeriesInfo(season=1, episode=2))
 
     assert [stream.torrent_id for stream in streams] == ["200"] and errors == []
     assert [call.args + tuple(call.kwargs.items()) for call in provider.find_by_imdb_id.await_args_list] == [
@@ -525,7 +526,7 @@ async def test_no_forced_refresh_when_old_list_plays_or_list_is_fresh(stale, epi
 
     service, provider = _streams_service(find_by_imdb_id)
     user = UserModel(id="user1", username="fixture", enable_smart_filter=False)
-    streams, _ = await service.find_by_imdb(user=user, imdb_id=IMDB, series=SeriesInfo(season=1, episode=episode))
+    streams, _ = await service.find_by_imdb(profile=stream_profile(user, app_url="http://fixture.invalid"), imdb_id=IMDB, series=SeriesInfo(season=1, episode=episode))
 
     assert len(streams) == (1 if episode == 1 else 0)
     provider.find_by_imdb_id.assert_awaited_once_with(IMDB)
@@ -542,7 +543,7 @@ async def test_forced_refresh_overload_keeps_old_list_and_falls_back_by_name():
 
     service, provider = _streams_service(find_by_imdb_id)
     user = UserModel(id="user1", username="fixture", enable_smart_filter=False)
-    streams, _ = await service.find_by_imdb(user=user, imdb_id=IMDB, series=SeriesInfo(season=1, episode=2))
+    streams, _ = await service.find_by_imdb(profile=stream_profile(user, app_url="http://fixture.invalid"), imdb_id=IMDB, series=SeriesInfo(season=1, episode=2))
 
     assert streams == []
     assert provider.find_by_imdb_id.await_count == 2

@@ -18,7 +18,6 @@ from app.modules.torrent_streams.utils.resolver_helpers import (
     is_sample_or_trash,
 )
 from app.modules.torrent_streams.utils.stream_file_resolver import StreamFileResolver
-from app.modules.users.models import UserModel
 
 
 class TorrentStreamSubtitle(BaseModel):
@@ -66,7 +65,7 @@ class TorrentStream(BaseModel):
         indexer_torrent: IndexerTorrent,
         torrent_file: TorrentFileSnapshot,
         app_url: str,
-        user: UserModel,
+        api_key: str,
         file_index: int | None = None,
     ) -> list["TorrentStream"]:
         indexer_id = indexer_torrent.indexer_account.indexer_id
@@ -126,7 +125,7 @@ class TorrentStream(BaseModel):
                         file_name=target_name,
                         file_index=sub_file.index,
                         file_size=sub_file.size,
-                        url=f"{app_url}/api/{user.api_key}/subtitles/{sub_stream_token}/{encoded_name}",
+                        url=f"{app_url}/api/{api_key}/subtitles/{sub_stream_token}/{encoded_name}",
                         lang=lang,
                         label=label,
                     )
@@ -141,7 +140,7 @@ class TorrentStream(BaseModel):
                     file_name=file.name,
                     file_size=file.size,
                     file_index=file.index,
-                    play_url=f"{app_url}/api/{user.api_key}/stream/{stream_token}",
+                    play_url=f"{app_url}/api/{api_key}/stream/{stream_token}",
                     seeders=indexer_torrent.seeders,
                     attributes=[],
                     subtitles=subtitles if subtitles else None,
@@ -205,7 +204,7 @@ class TorrentStream(BaseModel):
         indexer_torrent: IndexerTorrent,
         torrent_file: TorrentFileSnapshot,
         app_url: str,
-        user: UserModel,
+        api_key: str,
         series: SeriesInfo | None = None,
     ) -> "TorrentStream | None":
         resolver = StreamFileResolver(
@@ -262,7 +261,7 @@ class TorrentStream(BaseModel):
                     file_name=target_name,
                     file_index=sub_file.index,
                     file_size=sub_file.size,
-                    url=f"{app_url}/api/{user.api_key}/subtitles/{sub_stream_token}/{encoded_name}",
+                    url=f"{app_url}/api/{api_key}/subtitles/{sub_stream_token}/{encoded_name}",
                     lang=lang,
                     label=label,
                 )
@@ -299,7 +298,7 @@ class TorrentStream(BaseModel):
             file_name=torrent_file_info.name,
             file_size=torrent_file_info.size,
             file_index=file_index,
-            play_url=f"{app_url}/api/{user.api_key}/stream/{stream_token}",
+            play_url=f"{app_url}/api/{api_key}/stream/{stream_token}",
             subtitles=subtitles if subtitles else None,
             has_hungarian_sub=bool(subtitles),
             is_persisted_torrent=False,

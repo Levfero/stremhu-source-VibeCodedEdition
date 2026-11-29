@@ -1,5 +1,7 @@
 import asyncio
 import re
+from collections.abc import Coroutine
+from typing import Any
 from urllib.parse import unquote
 
 from app.common.async_utils import CooperativeSlice, owned_to_thread
@@ -36,6 +38,7 @@ from app.modules.stremio.schemas import (
     TvdbStreamId,
 )
 from app.modules.stremio.tvdb_resolver import TvdbResolver, tvdb_resolver
+from app.modules.torrent_streams.profile import StreamProfile
 from app.modules.torrent_streams.service import TorrentStreamsService
 from app.modules.users.models import UserModel
 
@@ -168,43 +171,60 @@ class StremioService:
         enable_fallback = bool(getattr(user, "enable_fallback_subtitles", False))
         # A „Letöltve” preferencia a jelölést és a sorrendet is változtatja: a kulcs része
         downloaded_marker = bool(getattr(user, "enable_downloaded_marker", True))
-        user_gen = _stream_cache_state.revision(user.id)
+        user_id = user.id
+        user_gen = _stream_cache_state.revision(user_id)
         api_key = getattr(user, "api_key", "")
-        cache_key = f"{user.id}:{user_gen}:{api_key}:{dedup_val}:{enable_fallback}:{downloaded_marker}:{user.enable_smart_filter}:{user.smart_filter_limit}:{parsed_id.model_dump_json()}"
+        cache_key = f"{user_id}:{user_gen}:{api_key}:{dedup_val}:{enable_fallback}:{downloaded_marker}:{user.enable_smart_filter}:{user.smart_filter_limit}:{parsed_id.model_dump_json()}"
         cached = _stream_cache_state.get(cache_key)
         if cached is not None:
             return cached
 
-        async def _fetch() -> list[StremioStream]:
-            streams = await self._get_streams_uncached(user, parsed_id)
+        # PA06: a megosztott task a kezdeményező kérés megszakadása után is fut, a kérés
+        # Sessionjét viszont a lezárás visszagörgeti és bezárja. Ezért a DB-bemenet itt,
+        # még a kérés élete alatt kerül pillanatképbe; a task ORM-objektumot nem érint.
+        # Futó azonos lekéréshez csatlakozó kérésnek nem kell pillanatkép: a vizsgálat és a
+        # run között nincs await, így a run biztosan a futó taskhoz csatlakozik.
+        profile: StreamProfile | None = None
+        if not _stream_singleflight.is_running(cache_key):
+            profile = await owned_to_thread(self._torrent_streams_service.read_stream_profile, user)
+            # A beolvasás alatt egy másik, azonos kérés eredménye a cache-be kerülhetett
+            cached = _stream_cache_state.get(cache_key)
+            if cached is not None:
+                return cached
+
+        async def _fetch(profile: StreamProfile) -> list[StremioStream]:
+            streams = await self._get_streams_uncached(profile, parsed_id)
             # In-flight ellenőrzés (M05): csak akkor mentünk a cache-be, ha a befejezéskor is
             # az eredetileg látott generáció érvényes (nem történt közben beállításmódosítás)
             if (
                 streams
                 and any(s.url is not None for s in streams)
             ):
-                _stream_cache_state.put_if_revision(user.id, cache_key, user_gen, streams)
+                _stream_cache_state.put_if_revision(user_id, cache_key, user_gen, streams)
             return streams
 
-        return await _stream_singleflight.run(cache_key, _fetch)
+        def _start() -> Coroutine[Any, Any, list[StremioStream]]:
+            if profile is None:
+                raise RuntimeError("stream profile missing for a new shared fetch")
+            return _fetch(profile)
+
+        return await _stream_singleflight.run(cache_key, _start)
 
     async def _get_streams_uncached(
         self,
-        user: UserModel,
+        profile: StreamProfile,
         parsed_id: StreamId,
     ) -> list[StremioStream]:
-        app_url = await owned_to_thread(self._settings_service.get_app_url)
+        app_url = profile.app_url
         if isinstance(parsed_id, TorrentStreamId):
             torrent_streams = await self._torrent_streams_service.find_by_torrent_id(
                 indexer_id=parsed_id.indexer_id,
                 torrent_id=parsed_id.torrent_id,
-                user=user,
+                profile=profile,
                 file_index=parsed_id.file_index,
             )
 
-            show_downloaded_marker = bool(
-                getattr(user, "enable_downloaded_marker", True)
-            )
+            show_downloaded_marker = profile.enable_downloaded_marker
             return [
                 StremioStream.from_id_torrent_stream(
                     torrent_stream=torrent_stream,
@@ -393,7 +413,7 @@ class StremioService:
                 fallback_fn = get_fallback_title
 
             torrent_streams, errors = await self._torrent_streams_service.find_by_imdb(
-                user=user,
+                profile=profile,
                 imdb_id=imdb_id,
                 series=series_info,
                 fallback_title=fallback_fn,
@@ -418,7 +438,7 @@ class StremioService:
                     if isinstance(dyn_aliases, list) and dyn_aliases:
                         torrent_streams, new_errors = (
                             await self._torrent_streams_service.find_by_imdb(
-                                user=user,
+                                profile=profile,
                                 imdb_id=imdb_id,
                                 series=series_info,
                                 fallback_title=fallback_fn,
@@ -435,7 +455,7 @@ class StremioService:
                 prefetch_task.cancel()
                 await asyncio.gather(prefetch_task, return_exceptions=True)
 
-        show_downloaded_marker = bool(getattr(user, "enable_downloaded_marker", True))
+        show_downloaded_marker = profile.enable_downloaded_marker
         # A formázás (névtisztítás, címkék) streamenként CPU-munka: időszeletenként
         # átadja a loopot, hogy hosszú listánál se álljanak meg a futó streamek.
         cooperative = CooperativeSlice()
@@ -452,7 +472,7 @@ class StremioService:
 
         # Ha be van kapcsolva a felirat kölcsönzése más találatból, és az adott forrásnál
         # nincs beállítva a teljes torrent letöltése, tartalékként használjuk a többi stream feliratát
-        if getattr(user, "enable_fallback_subtitles", False):
+        if profile.enable_fallback_subtitles:
             fallback_subtitles = next(
                 (
                     s.subtitles

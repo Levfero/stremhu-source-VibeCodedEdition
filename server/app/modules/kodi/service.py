@@ -1,3 +1,4 @@
+from app.common.async_utils import owned_to_thread
 from app.common.schemas.internal import SeriesInfo
 from app.modules.kodi.schemas.api import (
     KodiImdbStreamsRequest,
@@ -24,8 +25,9 @@ class KodiService:
                 episode=payload.episode,
             )
 
+        profile = await owned_to_thread(self._torrent_streams_service.read_stream_profile, user)
         torrent_streams, errors = await self._torrent_streams_service.find_by_imdb(
-            user=user,
+            profile=profile,
             imdb_id=imdb_id,
             series=series,
         )

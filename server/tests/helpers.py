@@ -3,6 +3,7 @@ import hashlib
 import json
 import typing
 from pathlib import Path
+from types import SimpleNamespace
 
 import libtorrent
 import pydash
@@ -17,6 +18,7 @@ from app.modules.media_attributes.seeds import DEFAULT_ATTRIBUTES
 from app.modules.torrent_files.models import TorrentFileModel
 from app.modules.torrent_files.schemas import TorrentFileSnapshot
 from app.modules.torrent_source_provider.schemas import TorrentSource
+from app.modules.torrent_streams.profile import StreamProfile
 
 
 def create_torrent_file_info(
@@ -207,3 +209,36 @@ def make_account_ref(indexer_id: str, indexer_name: str | None = None) -> Indexe
     account = IndexerAccountModel(indexer_id=indexer_id, username="teszt", password="teszt")
     account.indexer_definition = definition
     return IndexerAccountRef.from_model(account)
+
+
+_PROFILE_USER_DEFAULTS: dict[str, typing.Any] = {
+    "id": "fixture-user",
+    "api_key": "fixture-key",
+    "enable_smart_filter": False,
+    "smart_filter_limit": 1,
+    "attribute_exclusions": [],
+    "preference_definitions": [],
+}
+
+
+def stream_profile(
+    user: typing.Any = None,
+    *,
+    app_url: str = "https://fixture.invalid",
+    preferences: typing.Iterable[typing.Any] = (),
+    **fields: typing.Any,
+) -> StreamProfile:
+    """Teszt-StreamProfile egy (részleges) felhasználóból, a hiányzó mezők alapértékével.
+
+    A ``fields`` a felhasználói attribútumokat írja felül (pl. ``torrent_seed=5``).
+    """
+    if user is None or isinstance(user, SimpleNamespace):
+        user = SimpleNamespace(**{**_PROFILE_USER_DEFAULTS, **(vars(user) if user else {}), **fields})
+    elif fields:
+        raise TypeError("fields are only supported for namespace users")
+    return StreamProfile.from_user(user, app_url=app_url, preferences=preferences)
+
+
+def stub_profile_reader(app_url: str = "https://fixture.invalid") -> typing.Callable[[typing.Any], StreamProfile]:
+    """Mockolt TorrentStreamsService ``read_stream_profile`` helyett: DB nélküli pillanatkép."""
+    return lambda user: stream_profile(user, app_url=app_url)

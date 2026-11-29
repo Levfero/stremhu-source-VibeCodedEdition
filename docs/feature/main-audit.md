@@ -4,13 +4,13 @@ title: "Main teljesítményaudit — streamlista-feloldás és event loop"
 kind: "audit"
 status: "audit-with-fixes"
 audience: ["developer", "ai-agent"]
-tags: ["PA01-PA11", "performance", "event-loop", "cooperative", "series-parser", "stream-list"]
-source_commit: "b9271843"
-baseline: "main@b6ffb925 (PR and measurement B); s4pp1/stremhu-source@8c99c7d (feature origin)"
-verification: "source at source_commit; backend Ruff, basedpyright and full pytest (932 passed); offline benchmark scripts/benchmark_pa_stream_list.py, B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, on Windows and in local Docker (--network none, 2 CPU / 2 GiB); output fingerprints identical over 12 runs; offline Docker smoke test of the C image; 2026-11-28"
-structure_reviewed: "2026-11-28"
+tags: ["PA01-PA11", "performance", "event-loop", "cooperative", "series-parser", "stream-list", "stream-profile", "n-plus-one"]
+source_commit: "d1e8b97d"
+baseline: "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)"
+verification: "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (source_commit): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs source_commit, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29"
+structure_reviewed: "2026-11-29"
 related_docs: ["docs/feature/stream-performance.md", "docs/feature/stability-and-optimization.md", "docs/AI-INDEX.md"]
-source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_streams/service.py", "server/app/modules/torrent_streams/utils/series_parser.py", "server/app/modules/stremio/service.py", "server/tests/test_stream_list_cooperative.py", "scripts/benchmark_pa_stream_list.py"]
+source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_streams/service.py", "server/app/modules/torrent_streams/profile.py", "server/app/modules/torrent_streams/utils/series_parser.py", "server/app/modules/stremio/service.py", "server/tests/test_stream_list_cooperative.py", "server/tests/test_stream_profile.py", "scripts/benchmark_pa_stream_list.py"]
 ---
 
 # Main teljesítményaudit — streamlista-feloldás és event loop
@@ -18,7 +18,10 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Audit javításokkal a `perf/main-audit` ágon (`b9271843`), a `main`-be még nincs beolvasztva. A PA01–PA04 javítva és mérve, a PA05, PA06 és PA10 nyitott, a PA07–PA09 mérve, de nem módosítva.
+> **Státusz:** Audit javításokkal, a `main`-be még nincs beolvasztva.
+> - A PA01–PA04 javítva és mérve a `perf/main-audit` ágon (`b9271843`).
+> - A PA05 és a PA06 javítva és mérve a ráépülő `perf/stream-profile` ágon (`d1e8b97d`). A PA06 a javítás előtt reprodukálva.
+> - A PA10 nyitott; a PA07–PA09 mérve, de nem módosítva.
 
 **Kapcsolódó:** [Streamgyorsítás (SP01–SP10)](stream-performance.md) · [Stabilitási munkacsomag (CR01–CR19)](stability-and-optimization.md)
 
@@ -48,7 +51,7 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 
 **Fő megállapítás:** a Stremio-streamlista feloldása egyetlen szinkron blokkban futott az event loopon. Ez forrásonként névtisztítást (kb. 50 attribútumminta egymás után), fájlfaépítést, feliratillesztést és tokenaláírást jelentett. Egy 300 találatos sorozatlistánál a loop kb. 300 ms-ig semmi mást nem szolgált ki, a futó streamek darabküldését sem. Ugyanez történik a lejátszó „következő epizód” előtöltésénél is, lejátszás közben.
 
-**Eredmény (B = `main@b6ffb925`, C = ez az ág):**
+**Első lépés, PA01–PA04 (B = `main@b6ffb925`, C = `perf/main-audit`):**
 
 | | Windows (fejlesztői gép) | Docker, 2 CPU / 2 GiB |
 |---|---|---|
@@ -57,6 +60,16 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 | Falióraidő, következő epizód | sorozat −12%, anime **−85%** | sorozat −13%, anime **−80%** |
 | SQL-utasítás kérésenként | 21 → 21 | 21 → 21 |
 | Kimenet | bájtra azonos (ujjlenyomat, 12 futás) | ugyanaz |
+
+**Második lépés: a streamlista DB-bemenete pillanatképben ([PA05](#pa05), [PA06](#pa06)).** Előtte = `perf/main-audit@831e6df0`, utána = `perf/stream-profile`:
+
+| | Windows | Docker, 2 CPU / 2 GiB |
+|---|---|---|
+| SQL-utasítás kérésenként | 21 → **6** (a preferenciák számától független) | 21 → **6** |
+| Falióra | −0,2 … −1,7% (zajon belül) | −0,1 … −4,5% |
+| Az event loop leghosszabb kimaradása, medián | 6–9 ms → 6–9 ms | 6–9 ms → 6–9 ms |
+| Megszakított kezdeményezőhöz csatlakozó kérés | `DetachedInstanceError` (500) → 200 (regressziós teszt) | nem futott: a teszt a pytest része, Windowson |
+| Kimenet | bájtra azonos (ujjlenyomat, 4 futás) | ugyanaz (4 futás) |
 
 <!-- doc-anchor:doc-hatokor -->
 <a id="doc-hatokor"></a>
@@ -91,7 +104,8 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 | `SeriesParser` névtisztítása | konstruktorban, mohón | ugyanaz; a `clean_torrent_name` 4096-os LRU-val | lusta; a `parse()` eredménye 16 384-es LRU-ban |
 | Összevonás kulcsa | — (fork-funkció) | minden streamre tisztított név | tisztított név csak info hash nélkül (az egyetlen eset, ahol kulcs) |
 | Stremio-formázás | szinkron lista | szinkron lista | kooperatív ciklus |
-| Szűrés, rendezés | event loopon | event loopon, 21 SQL (N+1) | változatlan; a szakaszhatárokon kooperatív átadás |
+| Szűrés, rendezés | event loopon, lusta preferenciabetöltéssel | event loopon, 21 SQL (N+1) | `StreamProfile` pillanatképből, DB nélkül; a beolvasás 6 SQL, munkaszálon (`perf/stream-profile`) |
+| Megosztott streamlekérés bemenete | nincs megosztott streamlekérés (Singleflight) | a kezdeményező kérés Sessionje és ORM-felhasználója | Session nélküli `StreamProfile`; csatlakozó kérés nem olvas DB-t (`perf/stream-profile`) |
 
 A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az upstream `8c99c7d`: ott ugyanez a szinkron minta él, így a javítás elve upstreamre is átvihető, a fork bővebb feloldója miatt azonban nem egy az egyben.
 
@@ -107,7 +121,7 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
 - **Javítás:** a két feloldó ciklus (IMDb és név szerinti tartalék), a szűrés/rendezés/összevonás szakaszhatárai és a Stremio-formázás közös `CooperativeSlice`-on át, 5 ms-onként adja át a loopot.
   - Az átadás 0 s-os időzítőn át történik, nem `sleep(0)`-lal. A `sleep(0)` a folytatást rögtön sorba állítja, ezért a közben I/O vagy időzítő által felébresztett taskok (pl. egy streamküldő) csak a következő szelet után futnának. Mérve: így a ticker csak minden második szeletnél futott, kb. 18 ms helyett 9 ms-onként.
   - Egy szelet legfeljebb a keret és egy forrás feloldási ideje. Ez lassabb gépen is korlátos, mert az idő- és nem elemszám-alapú.
-- **Miért nem munkaszál?** Lásd [PA08](#pa08): a szálas változat aktív loop mellett GIL-váltásokkal pazarolt. A DB-munka pedig a [PA06](#pa06) miatt nem mehet szálra.
+- **Miért nem munkaszál?** Lásd [PA08](#pa08): a szálas változat aktív loop mellett GIL-váltásokkal pazarolt. A DB-munka a [PA05](#pa05)/[PA06](#pa06) javítása óta egyetlen rövid, munkaszálas olvasás a kérés élete alatt; a CPU-munka a loopon marad.
 
 <!-- doc-anchor:pa02 -->
 <a id="pa02"></a>
@@ -138,32 +152,44 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
 
 <!-- doc-anchor:pa05 -->
 <a id="pa05"></a>
-### PA05 — 21 SQL-utasítás kérésenként, N+1 betöltéssel (nyitott)
+### PA05 — 21 SQL-utasítás kérésenként, N+1 betöltéssel (javítva)
 
-- **Bizonyíték:** az SQL-számláló kérésenként 21 utasítást mutat, mind az event loopon. Ebből:
+- **Bizonyíték:** az SQL-számláló kérésenként 21 utasítást mutatott, mind az event loopon. Ebből:
   - a felhasználói preferenciadefiníciók lusta betöltése: 1 + 2 × 9;
   - a kizárások: 1;
   - a preferencialista: 1.
 
   Közvetlen mérés (sorozat, Windows): szűrés 3,6 ms, rendezés 5,3 ms, ebből `preferences.get_list` 1,1 ms.
-- **Döntés:** ebben az ágban nem módosul, csak a szakaszhatárokon ad át a loop.
-  - Az előtöltés (`selectinload`) minden API-kulcsos kérés felhasználó-betöltését megváltoztatná.
-  - A munkaszálra helyezés a PA06 miatt kockázatos.
-  - Külön, mért módosításként érdemes elővenni.
+- **Javítás** (`perf/stream-profile`): a streamlista teljes DB-bemenete egy beolvasással, a `StreamProfile` pillanatképbe kerül ([`torrent_streams/profile.py`](../../server/app/modules/torrent_streams/profile.py), `TorrentStreamsService.read_stream_profile`).
+  - **Beolvasás:** a felhasználó kapcsolatai `selectinload`-dal jönnek (kizárások, preferenciadefiníciók három szinten), mellé a preferencialista és az app URL.
+  - **Helye:** a beolvasás munkaszálon fut (`owned_to_thread`), amíg a kérés vár rá. A szűrés, a rendezés és az okos szűrő már csak a pillanatképből dolgozik.
+  - **Hatókör:** az előtöltés csak a streamlista útján fut. Az API-kulcsos felhasználó-betöltés (`ApiKeyGuard`) és más kérések változatlanok.
+  - **Szemantika:** a rangsor és a kizárási térképek ugyanazzal a rendezéssel és ugyanazokkal az alapértékekkel készülnek, mint korábban.
+- **Hatás:**
+  - 21 → 6 utasítás, a preferenciák számától függetlenül; a teszt 1 és 9 preferenciával is 6-ot vár.
+  - A falióra és a loop-kimaradás a zajon belül maradt ([Mérés](#doc-meres)).
+  - A kimenet bájtra azonos.
 
 <!-- doc-anchor:pa06 -->
 <a id="pa06"></a>
-### PA06 — A megosztott streamlekérés a kezdeményező kérés Sessionjét használja (nyitott, statikus hipotézis)
+### PA06 — A megosztott streamlekérés a kezdeményező kérés Sessionjét használta (javítva, reprodukálva)
 
 - **Megfigyelés:**
   - A `Singleflight` a streamlekérést shieldelt háttértaskként futtatja, amely a kezdeményező kérés megszakadása után is fut.
-  - Közben a kezdeményező kérés Sessionjét használja: a szűrés és a rendezés lusta betöltései, a beállításolvasás.
-  - A kérés függőség-lezárása (`get_db`) eközben bezárhatja a Sessiont.
-- **Ma ez a gyakorlatban védett:** a szinkron DB-munka az event loopon fut, ezért a lezárás nem indulhat el közben.
-- **Bizonyítottság:** nem reprodukált.
-- **Következmény és javaslat:**
-  - DB-munkát ezen az úton csak akkor szabad szálra tenni, ha a megosztott task saját, izolált Sessiont kap.
-  - Ugyanez a biztonságos javítás, ha a hiba egyszer előjönne.
+  - A task a kezdeményező kérés Sessionjét és ORM-felhasználóját használta: API-kulcs a token-URL-ekhez, lusta kapcsolatok a szűréshez és a rendezéshez, beállításolvasás.
+- **Reprodukálva:** az audit első változatában ez még statikus hipotézis volt, és az az állítás, hogy a gyakorlatban védett, téves.
+  - A FastAPI (0.165) megszakításkor is lefuttatja a függőség lezárását, shieldelt munkaszálon. A `db_session` ilyenkor visszagörget, ezért minden betöltött objektum lejár, majd bezár, ezért minden objektum leválik.
+  - **Hibaút:** ugyanaz a felhasználó a keresés alatt újra kéri a címet, például visszalép, majd újra megnyitja. Az új kérés a még futó közös taskhoz csatlakozik. A task a trackerválasz után az első felhasználóolvasásnál `DetachedInstanceError`-ral elbukik: a kliens 500-at kap, és a cache sem töltődik.
+  - **Kontroll:** megszakítás nélkül ugyanez a kérés 200.
+  - **Szálverseny:** a lezárás és a task munkaszálas beállításolvasása (`owned_to_thread(get_app_url)`) ugyanazon a Sessionön két szálon is futhatott. A Session nem szálbiztos.
+- **Javítás** (`perf/stream-profile`):
+  - **Pillanatkép:** a DB-bemenet a kérés élete alatt, a `get_streams`-ben kerül `StreamProfile`-ba ([PA05](#pa05)). A közös task csak a pillanatképet kapja, Sessiont és ORM-objektumot nem.
+  - **Gyártók:** a `TorrentStream` gyártói felhasználó helyett `api_key`-t kapnak.
+  - **Csatlakozó kérés:** a futó azonos lekéréshez csatlakozó kérés nem olvas pillanatképet; a vizsgálat és a `run` között nincs await.
+  - **Újbóli cache-vizsgálat:** a beolvasás után a kérés újra megnézi a cache-t. Két, közel egy időben érkező azonos kérés így továbbra is egyetlen keresést indít.
+- **Teszt:** [`test_stream_profile.py`](../../server/tests/test_stream_profile.py), `test_request_joining_a_cancelled_initiators_search_still_gets_the_streams`.
+  - Valódi FastAPI-kérés, amely a trackerkeresés közben megszakad; a második kérés csatlakozik a közös taskhoz, és 200-at kap az összes streammel.
+  - A javítás előtti kódon (`831e6df0`) `DetachedInstanceError`-ral bukik el.
 
 <!-- doc-anchor:pa07 -->
 <a id="pa07"></a>
@@ -219,9 +245,16 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
 
 ```mermaid
 sequenceDiagram
-    participant L as Event loop (kérés-task)
-    participant O as Más taskok (streamküldés, kérések)
+    participant R as Kérés (event loop)
+    participant W as Munkaszál
     participant DB as Kérés Session
+    participant L as Megosztott task (event loop)
+    participant O as Más taskok (streamküldés, kérések)
+    R->>R: cache-vizsgálat, futó azonos lekéréshez azonnal csatlakozik
+    R->>W: read_stream_profile (owned_to_thread)
+    W->>DB: felhasználó + kapcsolatok (selectinload), preferencialista: 6 SQL
+    W-->>R: StreamProfile (Session nélkül)
+    R->>L: Singleflight.run(profil)
     L->>L: trackerforrások (async, prefetch)
     loop forrásonként
         L->>L: from_imdb_id (tisztítás LRU-ból, fájlfa, felirat, token)
@@ -229,9 +262,9 @@ sequenceDiagram
     end
     L->>L: Tech Info dúsítás (async)
     L-->>O: átadás, ha letelt a keret
-    L->>DB: szűrés (preferenciák, kizárások)
+    L->>L: szűrés (profilból: kizárások, preferenciatérképek)
     L-->>O: átadás, ha letelt a keret
-    L->>DB: rendezés (lusta preferenciabetöltés)
+    L->>L: rendezés (profilból: rangsor)
     L-->>O: átadás, ha letelt a keret
     L->>L: összevonás (tisztított név csak hash nélkül), okos szűrő
     loop streamenként
@@ -249,11 +282,15 @@ sequenceDiagram
 | [`app/common/async_utils.py`](../../server/app/common/async_utils.py) | `CooperativeSlice`: idő alapú keret, átadás 0 s-os időzítőn át |
 | [`torrent_streams/service.py`](../../server/app/modules/torrent_streams/service.py) | kooperatív feloldás és tartalékfeloldás, átadás a szakaszhatárokon, lusta összevonási kulcs |
 | [`torrent_streams/utils/series_parser.py`](../../server/app/modules/torrent_streams/utils/series_parser.py) | `parse()` eredménytár, lusta `name_lower` |
-| [`stremio/service.py`](../../server/app/modules/stremio/service.py) | kooperatív Stremio-formázás |
+| [`stremio/service.py`](../../server/app/modules/stremio/service.py) | kooperatív Stremio-formázás; a `get_streams` a kérés élete alatt olvassa a profilt, csatlakozó kérés nem olvas |
+| [`torrent_streams/profile.py`](../../server/app/modules/torrent_streams/profile.py) | `StreamProfile`, `PreferenceRank`: a streamlista Session nélküli DB-bemenete |
+| [`torrent_streams/schemas.py`](../../server/app/modules/torrent_streams/schemas.py) | a `from_imdb_id`/`from_torrent_id` `api_key`-t kap felhasználó helyett |
+| [`kodi/service.py`](../../server/app/modules/kodi/service.py) | ugyanaz a profilos út (nem megosztott) |
 
 **Invariánsok:**
 - **Egyezés:** a kimenet és a sorrend bájtra azonos; ezt a mérés ujjlenyomata minden futásban ellenőrzi.
-- **Szál nélkül:** minden munka az event loopon fut, szál nélkül. A kérés Sessionje és a felhasználó ORM-kapcsolatai nem kerülnek másik szálra ([PA06](#pa06)).
+- **Szál nélkül, egy kivétellel:** a CPU-munka az event loopon fut. Az egyetlen munkaszálas lépés a profil beolvasása a kérés Sessionjéből. A kérés közben vár rá, és az `owned_to_thread` a szál végét is megvárja, mielőtt a megszakítás továbbmenne, így a lezárással nem versenyezhet.
+- **A megosztott task nem érint Sessiont és ORM-objektumot** ([PA06](#pa06)). Bemenete a `StreamProfile`; a gyorsítótár-kulcs és a felhasználó-azonosító előre kiolvasott érték.
 - **Megszakítás:** az átadási pontokon a task megszakítható. Megszakításkor a részeredmény eldobódik, cache-be nem kerül, mert a `put_if_revision` csak kész eredménnyel fut.
 - **Gyorsítótár-kulcs:** a `parse()` kulcsa a (név, kontextus vagy `None`, jelző). A `None` és a `[]` külön kulcs, a visszaadott lista mindig friss másolat.
 - **Korlátok:** az LRU mérete rögzített (16 384), a szeletkeret 5 ms.
@@ -268,7 +305,7 @@ sequenceDiagram
   - csomagok: pydantic 2.14.4, SQLAlchemy 2.1.9, itsdangerous 2.2.0, content-types 0.5.7.
 - **Image-ek** (`--pull`-lal, friss alapképpel):
   - B: `main@b6ffb925`;
-  - C: ez az ág.
+  - C: `perf/main-audit` (`b9271843`).
 - **Futtatás:** B, C, C, B sorrendben, futásonként 7 ismétlés esetenként. A táblázat a futásmediánok mediánja.
 - **Eredményfájlok:** [`main-audit/results/`](main-audit/results/).
 - **Zaj:** a változatlan B ismételt futása 1–3%.
@@ -313,6 +350,30 @@ sequenceDiagram
 - **A (upstream):** erre az útra N/A. A feloldó más, és a mérő a fork API-jait használja.
 - **B:** ugyanaz a commit, mint a C előtte-mérése (`main@b6ffb925`).
 
+**PA05/PA06: előtte (`perf/main-audit@831e6df0`) → utána (`perf/stream-profile`):**
+- **Módszer:** ugyanaz a szkript és környezet. Egy minta most a profilbeolvasást (munkaszálon) és a `_get_streams_uncached`-et együtt méri. A javítás előtti kódon nincs profilbeolvasás; ott a kapcsolatok később, lustán töltődnek. A szkript a két API-t automatikusan felismeri (`stream_profile` a JSON-ban).
+- **Futtatás:** előtte, utána, utána, előtte sorrendben, futásonként 7 ismétlés. A táblázat a két-két futásmedián mediánja.
+- **Image-ek:** `--pull`-lal, Python 3.12.16.
+- **Eredményfájlok:** `pa05-*` a [`main-audit/results/`](main-audit/results/) alatt.
+- **Kimenet:** a kimeneti ujjlenyomat mind a 8 futásban azonos.
+
+| Eset | Windows falióra | Windows SQL | Docker falióra | Docker SQL |
+|---|---|---|---|---|
+| film, hideg | 75,1 → 73,8 ms (−1,7%) | 21 → 6 | 68,0 → 67,9 ms (−0,1%) | 21 → 6 |
+| film, következő | 62,2 → 61,2 ms (−1,7%) | 21 → 6 | 57,2 → 57,5 ms (+0,3%) | 21 → 6 |
+| sorozat, hideg | 283,1 → 282,6 ms (−0,2%) | 21 → 6 | 252,6 → 243,2 ms (−3,7%) | 21 → 6 |
+| sorozat, következő epizód | 116,7 → 115,8 ms (−0,7%) | 21 → 6 | 120,2 → 114,8 ms (−4,5%) | 21 → 6 |
+| anime, hideg | 450,6 → 449,6 ms (−0,2%) | 21 → 6 | 349,7 → 346,4 ms (−0,9%) | 21 → 6 |
+| anime, következő epizód | 65,2 → 64,7 ms (−0,8%) | 21 → 6 | 67,2 → 67,0 ms (−0,2%) | 21 → 6 |
+
+- **Loop-kimaradás, medián:** mindkét oldalon 6–9 ms, Windowson és Dockerben is.
+- **Maximum, Docker:** a hideg esetek 45–62 ms-os maximuma (előtte, mindkét futásban) utána legfeljebb 9,2 ms. Az ok nincs bizonyítva. Lehetséges, hogy a loopon futó lusta betöltés és a GC egy szeletbe esett.
+- **Maximum, Windows:** mindkét oldalon 27–44 ms (GC).
+- **Elfogadás:**
+  - Az SQL-szám −71%, a kimenet azonos.
+  - A falióra a zajon belül maradt, romlás nincs. A sorozatok Docker-javulása (−4%) egyetlen futáspár; nem állítom tartósnak.
+  - A PA06 javítása funkcionális; a regressziós teszt igazolja.
+
 <!-- doc-anchor:doc-tesztek -->
 <a id="doc-tesztek"></a>
 ## Tesztek és ellenőrzés
@@ -321,8 +382,15 @@ sequenceDiagram
   - **gyorsítótár:** a kontextus és a jelző nem keveredik, a visszaadott listák függetlenek;
   - **átadási sorrend:** az átadás után a közben felébresztett task fut előbb (`sleep(0)`-lal elbukna);
   - **kooperativitás:** a feloldás és a formázás 30 × 15 ms-os elemnél sem állítja meg a loopot 100 ms-nál tovább. A javítás előtti kódon 0,467 s egybefüggő kimaradással bukik el.
-- **Backend:** Ruff hibátlan, basedpyright 0 hiba, teljes `pytest tests` **932 passed** / 64 snapshot.
-- **Helyi Docker** (C image, `--network none`, eldobható kötet):
+- [`tests/test_stream_profile.py`](../../server/tests/test_stream_profile.py):
+  - **N+1-őr:** a profilbeolvasás 1 és 9 preferenciával is 6 utasítás, és ugyanazt a profilt adja, mint a lusta betöltés;
+  - **PA06:** a megszakított kezdeményező közös taskjához csatlakozó kérés 200-at kap az összes streammel; a javítás előtti kódon `DetachedInstanceError`;
+  - **csatlakozó kérés:** futó azonos lekéréshez profilbeolvasás nélkül csatlakozik, és egy lekérés fut.
+- **Javított bizonytalan teszt:** az átadási sorrend tesztje Windowson időnként elbukott. A Python 3.12 `monotonic` órája ott 15,6 ms-os lépésű, így 5 ms CPU-munka alatt a várakozó határideje a loop szerint még nem telt le. A teszt most 40 ms-ot dolgozik.
+- **Backend:**
+  - PA01–PA04 (`b9271843`): Ruff hibátlan, basedpyright 0 hiba, `pytest tests` **932 passed** / 64 snapshot;
+  - PA05/PA06 (`d1e8b97d`): ugyanígy, **936 passed** / 64 snapshot.
+- **Helyi Docker** (C image, majd a PA05/PA06 image is, `--network none`, eldobható kötet):
   - health, regisztráció, manifest, film- és sorozat-streamkérés: mind 200;
   - nincs traceback vagy unhandled hiba;
   - `docker stop` rendezetten, exit 0.
@@ -333,14 +401,15 @@ sequenceDiagram
 
 - **Szerveren nem mérve.** A felhasználó szerverének régebbi laptop-CPU-ján a B blokkjai várhatóan 2–3× hosszabbak; ez hipotézis. A C kimaradása időkeret-alapú, így ott is kb. 5 ms és egy forrás feloldási ideje marad.
 - **Hideg kérésen a CPU-munka nem lett kevesebb,** csak szét van osztva. A hideg streamlista falióraideje lényegében változatlan, a nyereség a loop válaszkészsége és a következő epizód.
-- **Nyitott tételek:**
-  - [PA05](#pa05): N+1 lekérdezések;
-  - [PA06](#pa06): a megosztott task Sessionje;
-  - [PA10](#pa10): katalóguskeresés.
+- **Nyitott tétel:** [PA10](#pa10), a katalóguskeresés.
+- **A preferencialista** (`preferences.get_list`) továbbra is a teljes attribútumlistát tölti be, bár a szűrés csak a `multiple`/`strict_exclusion` jelzőket használja. Ez egy utasítás, kb. 1 ms, munkaszálon; a szemantika (csak kiválasztható attribútumú preferenciák) miatt nem módosult.
 - **Upstream:** a javítás elve átvihető, de a fork bővebb feloldója miatt nem egy az egyben.
 
 <!-- doc-anchor:doc-visszaallas -->
 <a id="doc-visszaallas"></a>
 ## Visszaállás
 
-A `b9271843` commit visszavonása elég: nincs migráció, konfigurációváltozás vagy API-változás. A gyorsítótár csak memóriában él.
+- **PA01–PA04:** a `b9271843` commit visszavonása elég.
+- **PA05/PA06:** a `d1e8b97d` commit visszavonása elég.
+
+Egyikhez sincs migráció, konfigurációváltozás vagy külső API-változás. A gyorsítótár csak memóriában él.

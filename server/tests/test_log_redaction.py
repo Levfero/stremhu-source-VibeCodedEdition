@@ -27,6 +27,7 @@ from app.modules.indexer_definitions.integrations.ncore import NcoreIndexerDefin
 from app.modules.network.ddns.providers.duckdns import DuckDnsProvider
 from app.modules.network.ddns.providers.myaddr import MyAddrProvider
 from app.modules.network.ddns.schemas.internal import DDNSIpUpdate
+from tests.helpers import stream_profile
 
 MARKER = "synthetic-sensitive-log-marker"
 
@@ -235,7 +236,7 @@ async def test_prefetch_and_fallback_error_wrappers_keep_search_result_without_s
 
     task = asyncio.create_task(prefetch())
     streams, errors = await service.find_by_imdb(
-        user=cast(Any, user), imdb_id="tt0000001", prefetch_task=task,
+        profile=stream_profile(user), imdb_id="tt0000001", prefetch_task=task,
         fallback_title=AsyncMock(side_effect=sensitive_network_failure()),
     )
     assert streams == errors == []
@@ -269,7 +270,7 @@ async def test_metadata_mapping_wrappers_do_not_reemit_network_exception(caplog,
         tvdb_resolver_service=cast(Any, resolver),
     )
     result = await service._get_streams_uncached(
-        cast(Any, SimpleNamespace(enable_fallback_subtitles=False)),
+        stream_profile(),
         ImdbStreamId(imdb_id="tt0000001", series_info=SeriesInfo(season=1, episode=1)),
     )
     assert result == []

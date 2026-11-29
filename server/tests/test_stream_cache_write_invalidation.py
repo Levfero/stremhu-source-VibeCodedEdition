@@ -49,6 +49,7 @@ from app.modules.torrent_source_provider.service import TorrentSourceProviderSer
 from app.modules.users.dependencies import create_users_service
 from app.modules.users.models import UserModel
 from app.modules.users.schemas.internal import UserUpdate
+from tests.helpers import stub_profile_reader
 
 
 def payload(name="fixture"):
@@ -346,14 +347,14 @@ async def test_committed_global_change_fences_underlying_provider_join(global_ch
 
 @pytest.mark.anyio
 async def test_real_http_commit_fences_an_inflight_stream_cache_write(fixture_engine):
-    service = StremioService(Mock(), Mock())
+    service = StremioService(cast(Any, SimpleNamespace(read_stream_profile=stub_profile_reader())), Mock())
     started, release = asyncio.Event(), asyncio.Event()
     calls = 0
 
-    async def fetch(user, parsed_id):
+    async def fetch(profile, parsed_id):
         nonlocal calls
         calls += 1
-        captured_seed = user.torrent_seed
+        captured_seed = profile.torrent_seed
         if calls == 1:
             started.set()
             await release.wait()
@@ -406,16 +407,16 @@ def test_http_commit_failure_cannot_emit_success_or_invalidate_cache(fixture_eng
 
 def test_real_user_preference_exclusion_grouping_write_endpoints_refresh_cache(fixture_engine):
     fetches = Counter()
-    service = StremioService(Mock(), Mock())
+    service = StremioService(cast(Any, SimpleNamespace(read_stream_profile=stub_profile_reader())), Mock())
 
     def load_policy(identity):
         with Session(fixture_engine) as db:
             user = get_user(db, identity)
             return repr((user.torrent_seed, user.smart_filter_grouping_preference_id, sorted(item.attribute_id for item in user.attribute_exclusions), [(item.definition.preference_id, item.order, [attribute.attribute_id for attribute in item.definition.definition_attributes]) for item in user.preference_definitions]))
 
-    async def fetch(user, parsed_id):
-        fetches[user.id] += 1
-        return payload(await asyncio.to_thread(load_policy, user.id))
+    async def fetch(profile, parsed_id):
+        fetches[profile.user_id] += 1
+        return payload(await asyncio.to_thread(load_policy, profile.user_id))
 
     service._get_streams_uncached = fetch
     previous = app.dependency_overrides.copy()

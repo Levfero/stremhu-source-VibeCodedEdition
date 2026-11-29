@@ -1,0 +1,95 @@
+{
+ "torrents": 300,
+ "reps": 7,
+ "ticker_interval_s": 0.001,
+ "python": "3.12.10",
+ "platform": "win32",
+ "results": {
+  "movie/cold": {
+   "torrents": 300,
+   "streams": 300,
+   "wall_ms_median": 86.9,
+   "wall_ms_min": 86.0,
+   "wall_ms_max": 114.9,
+   "loop_stall_ms_median": 86.7,
+   "loop_stall_ms_max": 114.6,
+   "sql_statements": [
+    21
+   ],
+   "gc_collections_max": 11
+  },
+  "movie/next_episode": {
+   "torrents": 300,
+   "streams": 300,
+   "wall_ms_median": 63.0,
+   "wall_ms_min": 61.7,
+   "wall_ms_max": 96.7,
+   "loop_stall_ms_median": 62.7,
+   "loop_stall_ms_max": 96.5,
+   "sql_statements": [
+    21
+   ],
+   "gc_collections_max": 11
+  },
+  "series/cold": {
+   "torrents": 300,
+   "streams": 300,
+   "wall_ms_median": 292.7,
+   "wall_ms_min": 289.8,
+   "wall_ms_max": 300.0,
+   "loop_stall_ms_median": 292.5,
+   "loop_stall_ms_max": 299.9,
+   "sql_statements": [
+    21
+   ],
+   "gc_collections_max": 10
+  },
+  "series/next_episode": {
+   "torrents": 300,
+   "streams": 300,
+   "wall_ms_median": 136.4,
+   "wall_ms_min": 134.6,
+   "wall_ms_max": 173.7,
+   "loop_stall_ms_median": 136.2,
+   "loop_stall_ms_max": 173.2,
+   "sql_statements": [
+    21
+   ],
+   "gc_collections_max": 12
+  },
+  "anime/cold": {
+   "torrents": 100,
+   "streams": 100,
+   "wall_ms_median": 448.2,
+   "wall_ms_min": 445.5,
+   "wall_ms_max": 456.8,
+   "loop_stall_ms_median": 447.9,
+   "loop_stall_ms_max": 456.6,
+   "sql_statements": [
+    21
+   ],
+   "gc_collections_max": 3
+  },
+  "anime/next_episode": {
+   "torrents": 100,
+   "streams": 100,
+   "wall_ms_median": 451.4,
+   "wall_ms_min": 446.9,
+   "wall_ms_max": 458.2,
+   "loop_stall_ms_median": 451.1,
+   "loop_stall_ms_max": 458.0,
+   "sql_statements": [
+    21
+   ],
+   "gc_collections_max": 3
+  }
+ },
+ "fingerprint_sha256": {
+  "movie/cold": "915c01b773d4cccc4e2fe7fc1c57fae8269e9b1c0ceb83e5152fc36222ef8ac9",
+  "movie/next_episode": "915c01b773d4cccc4e2fe7fc1c57fae8269e9b1c0ceb83e5152fc36222ef8ac9",
+  "series/cold": "9e649cfb586bb294dd058d3416f1130b670e6dc3174b41c2148cbb5bffc3b936",
+  "series/next_episode": "9e649cfb586bb294dd058d3416f1130b670e6dc3174b41c2148cbb5bffc3b936",
+  "anime/cold": "1edf238f64b634b837f13148bf05efa6eb4175b9571ab8a71f07bd58a960d3fa",
+  "anime/next_episode": "1edf238f64b634b837f13148bf05efa6eb4175b9571ab8a71f07bd58a960d3fa"
+ }
+}

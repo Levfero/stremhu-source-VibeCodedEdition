@@ -19,6 +19,7 @@ from app.modules.torrent_streams.utils.resolver_helpers import (
 )
 from app.modules.torrent_streams.utils.stream_file_resolver import StreamFileResolver
 from app.modules.users.models import UserModel
+from tests.helpers import stub_profile_reader
 
 
 def make_file(
@@ -341,6 +342,7 @@ async def test_get_streams_and_subtitles_caching_deduplication():
     )
 
     mock_torrent_streams = AsyncMock()
+    mock_torrent_streams.read_stream_profile = stub_profile_reader("http://test-app.com")
     mock_torrent_streams.find_by_imdb.return_value = ([t_stream], [])
 
     mock_tvdb_resolver = AsyncMock(spec=TvdbResolver)
@@ -441,6 +443,7 @@ async def test_active_playback_selects_only_played_torrent_subtitle():
     )
 
     mock_torrent_streams = AsyncMock()
+    mock_torrent_streams.read_stream_profile = stub_profile_reader("http://test-app.com")
     mock_torrent_streams.find_by_imdb.return_value = ([s1, s2], [])
     mock_tvdb_resolver = AsyncMock(spec=TvdbResolver)
     mock_tvdb_resolver.get_alternate_imdb_ids.return_value = []
@@ -526,6 +529,7 @@ async def test_fallback_subtitles_respects_toggle_and_download_full_torrent():
     )
 
     mock_torrent_streams = AsyncMock()
+    mock_torrent_streams.read_stream_profile = stub_profile_reader("http://test-app.com")
     mock_torrent_streams.find_by_imdb.return_value = ([s_without_sub, s_with_sub], [])
     mock_tvdb_resolver = AsyncMock(spec=TvdbResolver)
     mock_tvdb_resolver.get_alternate_imdb_ids.return_value = []

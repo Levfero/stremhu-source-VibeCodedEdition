@@ -1790,6 +1790,98 @@
       ]
     },
     {
+      "path": "docs/feature/main-audit.md",
+      "doc_id": "feature-main-audit",
+      "title": "Main teljesítményaudit — streamlista-feloldás és event loop",
+      "kind": "audit",
+      "status": "audit-with-fixes",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "PA01-PA11",
+        "performance",
+        "event-loop",
+        "cooperative",
+        "series-parser",
+        "stream-list",
+        "stream-profile",
+        "n-plus-one"
+      ],
+      "source_commit": "1883af3a",
+      "baseline": "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)",
+      "verification": "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (d1e8b97d, squashed into perf/main-audit as source_commit 1883af3a with identical server and script trees): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs d1e8b97d, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29",
+      "structure_reviewed": "2026-11-29",
+      "related_docs": [
+        "docs/feature/stream-performance.md",
+        "docs/feature/stability-and-optimization.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/common/async_utils.py",
+        "server/app/modules/torrent_streams/service.py",
+        "server/app/modules/torrent_streams/profile.py",
+        "server/app/modules/torrent_streams/utils/series_parser.py",
+        "server/app/modules/stremio/service.py",
+        "server/tests/test_stream_list_cooperative.py",
+        "server/tests/test_stream_profile.py",
+        "scripts/benchmark_pa_stream_list.py"
+      ],
+      "sections": [
+        {
+          "title": "Cél és eredmény",
+          "anchor": "doc-cel",
+          "level": 2
+        },
+        {
+          "title": "Hatókör és módszer",
+          "anchor": "doc-hatokor",
+          "level": 2
+        },
+        {
+          "title": "Diffmátrix",
+          "anchor": "doc-diffmatrix",
+          "level": 2
+        },
+        {
+          "title": "Megállapítások",
+          "anchor": "doc-megallapitasok",
+          "level": 2
+        },
+        {
+          "title": "Futási út",
+          "anchor": "doc-futasi-ut",
+          "level": 2
+        },
+        {
+          "title": "Érintett modulok és kritikus invariánsok",
+          "anchor": "doc-invariansok",
+          "level": 2
+        },
+        {
+          "title": "Mérés",
+          "anchor": "doc-meres",
+          "level": 2
+        },
+        {
+          "title": "Tesztek és ellenőrzés",
+          "anchor": "doc-tesztek",
+          "level": 2
+        },
+        {
+          "title": "Korlátok és nyitott pontok",
+          "anchor": "doc-korlatok",
+          "level": 2
+        },
+        {
+          "title": "Visszaállás",
+          "anchor": "doc-visszaallas",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/vpn-integration.md",
       "doc_id": "feature-vpn-integration",
       "title": "Beépített torrent-VPN — branch-összefoglaló",
@@ -3318,6 +3410,76 @@
       "plan": "docs/feature/vpn-integration/audit-2026-11-28.md#va05",
       "title": "Blokkoló hívás és felesleges lekérdezés",
       "primary_source_path": "server/app/modules/vpn/service.py"
+    },
+    {
+      "id": "PA01",
+      "audit": "docs/feature/main-audit.md#pa01",
+      "plan": "docs/feature/main-audit.md#pa01",
+      "title": "A streamlista-feloldás egyben fut az event loopon",
+      "primary_source_path": "server/app/modules/torrent_streams/service.py"
+    },
+    {
+      "id": "PA02",
+      "audit": "docs/feature/main-audit.md#pa02",
+      "plan": "docs/feature/main-audit.md#pa02",
+      "title": "A SeriesParser minden fájlnevet újratisztít, a névcache kiürül",
+      "primary_source_path": "server/app/modules/torrent_streams/utils/series_parser.py"
+    },
+    {
+      "id": "PA03",
+      "audit": "docs/feature/main-audit.md#pa03",
+      "plan": "docs/feature/main-audit.md#pa03",
+      "title": "Az összevonás feleslegesen tisztít nevet",
+      "primary_source_path": "server/app/modules/torrent_streams/service.py"
+    },
+    {
+      "id": "PA04",
+      "audit": "docs/feature/main-audit.md#pa04",
+      "plan": "docs/feature/main-audit.md#pa04",
+      "title": "A Stremio-formázás egyben fut",
+      "primary_source_path": "server/app/modules/stremio/service.py"
+    },
+    {
+      "id": "PA05",
+      "audit": "docs/feature/main-audit.md#pa05",
+      "plan": "docs/feature/main-audit.md#pa05",
+      "title": "21 SQL-utasítás kérésenként, N+1 betöltéssel",
+      "primary_source_path": "server/app/modules/torrent_streams/service.py"
+    },
+    {
+      "id": "PA06",
+      "audit": "docs/feature/main-audit.md#pa06",
+      "plan": "docs/feature/main-audit.md#pa06",
+      "title": "A megosztott streamlekérés a kezdeményező kérés Sessionjét használta",
+      "primary_source_path": "server/app/modules/stremio/service.py"
+    },
+    {
+      "id": "PA07",
+      "audit": "docs/feature/main-audit.md#pa07",
+      "plan": "docs/feature/main-audit.md#pa07",
+      "title": "A névtisztítás 51 egymás utáni regexe",
+      "primary_source_path": "server/app/modules/media_attributes/parser.py"
+    },
+    {
+      "id": "PA08",
+      "audit": "docs/feature/main-audit.md#pa08",
+      "plan": "docs/feature/main-audit.md#pa08",
+      "title": "Munkaszálas kiszervezés: GIL-konvoj aktív loop mellett",
+      "primary_source_path": "server/app/common/async_utils.py"
+    },
+    {
+      "id": "PA09",
+      "audit": "docs/feature/main-audit.md#pa09",
+      "plan": "docs/feature/main-audit.md#pa09",
+      "title": "Kisebb tételek: is_video, tokenaláírás",
+      "primary_source_path": "server/app/modules/torrent_streams/schemas.py"
+    },
+    {
+      "id": "PA10",
+      "audit": "docs/feature/main-audit.md#pa10",
+      "plan": "docs/feature/main-audit.md#pa10",
+      "title": "Katalóguskeresés az event loopon",
+      "primary_source_path": "server/app/modules/stremio/catalogs_service.py"
     }
   ]
 }

@@ -267,7 +267,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-11-28, a pyotp 2.12 és a syrupy 7 után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **926 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-11-29, a streamlista DB-bemenetének pillanatképe után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **936 passed / 64 snapshot**.
 
 **Frontend** (a `client/` könyvtárban):
 

@@ -1,5 +1,5 @@
-"""A streamlista CPU-munkája (feloldás, formázás) nem állíthatja meg tartósan az event loopot,
-és a SeriesParser eredménytára nem keverheti össze a hívásokat."""
+"""A streamlista és a katalóguskeresés CPU-munkája (feloldás, formázás, szűrés) nem állíthatja meg
+tartósan az event loopot, és a SeriesParser eredménytára nem keverheti össze a hívásokat."""
 
 import asyncio
 import time
@@ -10,7 +10,9 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.common.async_utils import CooperativeSlice
-from app.modules.stremio.schemas import ImdbStreamId, StremioStream
+from app.modules.stremio.catalogs_service import StremioCatalogsService
+from app.modules.stremio.enums import MediaType
+from app.modules.stremio.schemas import ImdbStreamId, ParsedExtra, StremioStream
 from app.modules.stremio.service import StremioService
 from app.modules.torrent_streams.schemas import SeriesInfo, TorrentStream
 from app.modules.torrent_streams.service import TorrentStreamsService
@@ -176,4 +178,30 @@ async def test_stremio_stream_formatting_yields_to_the_event_loop():
         )
 
     assert [s.url for s in streams] == [t.play_url for t in torrent_streams if t is not None]
+    assert gap < _MAX_LOOP_GAP_SECONDS
+
+
+@pytest.mark.anyio
+async def test_catalog_name_search_yields_to_the_event_loop():
+    # Filmkeresés: a szűrő minden torrent nevét és videófájlját elemzi (nincs epizód, nincs rövidzár)
+    sources = [
+        create_torrent_source(
+            "ncore", "nCore", f"m{i}", f"Movie.Title.2023.1080p.WEB-DL.HUN-G{i}",
+            files=[f"Movie.Title.2023.1080p.WEB-DL.HUN-G{i}.mkv"], seeders=_ITEMS - i,
+        )
+        for i in range(_ITEMS)
+    ]
+    provider = SimpleNamespace(find_by_query=AsyncMock(return_value=(sources, [])))
+    catalogs = StremioCatalogsService(
+        torrent_files_service=cast(Any, SimpleNamespace()),
+        torrent_source_provider_service=cast(Any, provider),
+        isolated_torrent_files_service=cast(Any, SimpleNamespace()),
+    )
+
+    with patch.object(SeriesParser, "parse", _slow(SeriesParser.parse)):
+        response, gap = await _max_loop_gap(
+            lambda: catalogs.get_catalog(MediaType.MOVIE, "search", ParsedExtra(search="Movie Title"))
+        )
+
+    assert [meta.name for meta in response.metas] == [s.torrent_file.info.name for s in sources]
     assert gap < _MAX_LOOP_GAP_SECONDS

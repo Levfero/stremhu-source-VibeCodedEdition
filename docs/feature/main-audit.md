@@ -4,13 +4,13 @@ title: "Main teljesítményaudit — streamlista-feloldás és event loop"
 kind: "audit"
 status: "audit-with-fixes"
 audience: ["developer", "ai-agent"]
-tags: ["PA01-PA11", "performance", "event-loop", "cooperative", "series-parser", "stream-list", "stream-profile", "n-plus-one"]
-source_commit: "1883af3a"
-baseline: "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)"
-verification: "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (d1e8b97d, squashed into perf/main-audit as source_commit 1883af3a with identical server and script trees): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs d1e8b97d, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29"
+tags: ["PA01-PA11", "performance", "event-loop", "cooperative", "series-parser", "stream-list", "stream-profile", "n-plus-one", "catalog-search"]
+source_commit: "45d24602"
+baseline: "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); main@249bde35 (PA10 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)"
+verification: "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (d1e8b97d, squashed into perf/main-audit as source_commit 1883af3a with identical server and script trees): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs d1e8b97d, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29. PA10 (source_commit): Ruff, basedpyright, pytest 937 passed; catalog benchmark scripts/benchmark_pa_catalog_search.py, main@249bde35 vs source_commit, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; the new cooperative catalog test fails on 249bde35; offline Docker smoke; 2026-11-29"
 structure_reviewed: "2026-11-29"
 related_docs: ["docs/feature/stream-performance.md", "docs/feature/stability-and-optimization.md", "docs/AI-INDEX.md"]
-source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_streams/service.py", "server/app/modules/torrent_streams/profile.py", "server/app/modules/torrent_streams/utils/series_parser.py", "server/app/modules/stremio/service.py", "server/tests/test_stream_list_cooperative.py", "server/tests/test_stream_profile.py", "scripts/benchmark_pa_stream_list.py"]
+source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_streams/service.py", "server/app/modules/torrent_streams/profile.py", "server/app/modules/torrent_streams/utils/series_parser.py", "server/app/modules/stremio/service.py", "server/app/modules/stremio/catalogs_service.py", "server/tests/test_stream_list_cooperative.py", "server/tests/test_stream_profile.py", "scripts/benchmark_pa_stream_list.py", "scripts/benchmark_pa_catalog_search.py"]
 ---
 
 # Main teljesítményaudit — streamlista-feloldás és event loop
@@ -18,10 +18,12 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Audit javításokkal, a `main`-be még nincs beolvasztva.
-> - A PA01–PA04 javítva és mérve a `perf/main-audit` ágon (`b9271843`).
-> - A PA05 és a PA06 javítva és mérve a #27-ben (`d1e8b97d`), amely a `perf/main-audit` ágba került (`1883af3a`). A PA06 a javítás előtt reprodukálva.
-> - A PA10 nyitott; a PA07–PA09 mérve, de nem módosítva.
+> **Státusz:** Audit javításokkal.
+> - A PA01–PA06 a `main`-ben van (`249bde35`, #26, benne a #27):
+>   - PA01–PA04: javítva és mérve (`b9271843`);
+>   - PA05 és PA06: javítva és mérve (`d1e8b97d`); a PA06 a javítás előtt reprodukálva.
+> - A PA10 javítva és mérve a `perf/catalog-search-cooperative` ágon (`45d24602`), a `main`-be még nincs beolvasztva.
+> - A PA07–PA09 mérve, de nem módosítva.
 
 **Kapcsolódó:** [Streamgyorsítás (SP01–SP10)](stream-performance.md) · [Stabilitási munkacsomag (CR01–CR19)](stability-and-optimization.md)
 
@@ -105,6 +107,7 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 | Összevonás kulcsa | — (fork-funkció) | minden streamre tisztított név | tisztított név csak info hash nélkül (az egyetlen eset, ahol kulcs) |
 | Stremio-formázás | szinkron lista | szinkron lista | kooperatív ciklus |
 | Szűrés, rendezés | event loopon, lusta preferenciabetöltéssel | event loopon, 21 SQL (N+1) | `StreamProfile` pillanatképből, DB nélkül; a beolvasás 6 SQL, munkaszálon (#27) |
+| Katalógus névkeresésének szűrése | nincs névkeresés, csak `t-<torrent_id>` | `SeriesParser` torrentenként és videófájlonként, egy blokkban az event loopon | kooperatív, ugyanazzal az 5 ms-os időszelettel (`perf/catalog-search-cooperative`) |
 | Megosztott streamlekérés bemenete | nincs megosztott streamlekérés (Singleflight) | a kezdeményező kérés Sessionje és ORM-felhasználója | Session nélküli `StreamProfile`; csatlakozó kérés nem olvas DB-t (#27) |
 
 A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az upstream `8c99c7d`: ott ugyanez a szinkron minta él, így a javítás elve upstreamre is átvihető, a fork bővebb feloldója miatt azonban nem egy az egyben.
@@ -225,11 +228,16 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
 
 <!-- doc-anchor:pa10 -->
 <a id="pa10"></a>
-### PA10 — Katalóguskeresés az event loopon (nyitott, nem mérve)
+### PA10 — Katalóguskeresés az event loopon (javítva)
 
-- A `catalogs_service` névkeresése torrentenként és videófájlonként `SeriesParser`-t hív az event loopon.
-- A [PA02](#pa02) tára itt is segít, a kooperatív átadás azonban még nincs bekötve.
-- Csak bekapcsolt katalóguskeresésnél fut; külön mérendő.
+- **Megfigyelés:** a `catalogs_service` névkeresése a trackerválasz után a találatokat epizódjelzés alapján szűri. A szűrő torrentenként a nevet, filmkeresésnél pedig minden videófájlt is `SeriesParser`-rel elemez. Mindez egy blokkban futott az event loopon. Csak bekapcsolt katalóguskeresésnél fut.
+- **Bizonyíték** (`main@249bde35`, [`scripts/benchmark_pa_catalog_search.py`](../../scripts/benchmark_pa_catalog_search.py), Windows): 300 filmtalálat hideg névgyorsítótárral 106 ms-ig egyben megállította a loopot. 300 sorozatcsomag 15 ms, 100 anime-batch 13 ms. Meleg tárral ([PA02](#pa02)) mindhárom 1 ms alatti.
+- **Javítás** (`perf/catalog-search-cooperative`): a szűrőciklus minden torrent előtt a közös `CooperativeSlice`-on át adja át a loopot, ha az 5 ms-os keret letelt. A kimenet és a sorrend változatlan.
+- **Hatás:**
+  - A loop-kimaradás Windowson 105,7 → 5,3 ms (film), 14,9 → 5,1 ms (sorozat), 12,5 → 5,1 ms (anime); Dockerben 79,6 → 6,3 ms, 13,8 → 6,1 ms, 9,9 → 6,2 ms.
+  - A falióra hideg esetben +0,8…+1,3% (Windows), Dockerben +0,3…+3,2% (sorozatnál +0,4 ms). Meleg tárral kb. 0,1 ms többlet hívásonként.
+  - A kimeneti ujjlenyomat mind a 8 futásban azonos.
+- **Nem módosult:** a sorozat-metaadat (`get_meta` → `MetaDetail.from_torrent_file`) egyetlen torrent fájllistáját elemzi kérésenként. Ez a 100 fájlos anime-batchnél is néhány ms, ezért nem lett kooperatív.
 
 <!-- doc-anchor:pa11 -->
 <a id="pa11"></a>
@@ -286,6 +294,7 @@ sequenceDiagram
 | [`torrent_streams/profile.py`](../../server/app/modules/torrent_streams/profile.py) | `StreamProfile`, `PreferenceRank`: a streamlista Session nélküli DB-bemenete |
 | [`torrent_streams/schemas.py`](../../server/app/modules/torrent_streams/schemas.py) | a `from_imdb_id`/`from_torrent_id` `api_key`-t kap felhasználó helyett |
 | [`kodi/service.py`](../../server/app/modules/kodi/service.py) | ugyanaz a profilos út (nem megosztott) |
+| [`stremio/catalogs_service.py`](../../server/app/modules/stremio/catalogs_service.py) | a névkeresés szűrőciklusa kooperatív ([PA10](#pa10)) |
 
 **Invariánsok:**
 - **Egyezés:** a kimenet és a sorrend bájtra azonos; ezt a mérés ujjlenyomata minden futásban ellenőrzi.
@@ -350,6 +359,26 @@ sequenceDiagram
 - **A (upstream):** erre az útra N/A. A feloldó más, és a mérő a fork API-jait használja.
 - **B:** ugyanaz a commit, mint a C előtte-mérése (`main@b6ffb925`).
 
+**PA10 katalóguskeresés: előtte (`main@249bde35`) → utána (`perf/catalog-search-cooperative`):**
+- **Módszer:** [`scripts/benchmark_pa_catalog_search.py`](../../scripts/benchmark_pa_catalog_search.py), ugyanazokkal a szintetikus forrásokkal, mint a streamlista-mérő.
+  - Egy minta egy `get_catalog` névkeresés csonkolt trackerrel.
+  - `cold`: üres névgyorsítótár; `warm`: feltöltött tár.
+  - Futtatás előtte, utána, utána, előtte sorrendben, futásonként 7 ismétlés; a táblázat a két-két futásmedián mediánja.
+- **Eredményfájlok:** `pa10-*` a [`main-audit/results/`](main-audit/results/) alatt.
+- **Kimenet:** a kimeneti ujjlenyomat mind a 8 futásban azonos.
+
+| Eset | Windows loop-kimaradás | Windows falióra | Docker loop-kimaradás | Docker falióra |
+|---|---|---|---|---|
+| film, hideg | 105,7 → 5,3 ms | 105,7 → 106,8 ms (+1,0%) | 79,6 → 6,3 ms | 78,4 → 78,7 ms (+0,3%) |
+| film, meleg | 0,9 → 1,0 ms | 0,9 → 1,0 ms | 2,2 → 2,2 ms | 1,1 → 1,1 ms |
+| sorozat, hideg | 14,9 → 5,1 ms | 14,9 → 15,1 ms (+1,3%) | 13,8 → 6,1 ms | 12,6 → 13,0 ms (+3,2%) |
+| sorozat, meleg | 0,6 → 0,6 ms | 0,6 → 0,6 ms | 1,8 → 1,9 ms | 0,7 → 0,7 ms |
+| anime, hideg | 12,5 → 5,1 ms | 12,5 → 12,6 ms (+0,8%) | 9,9 → 6,2 ms | 8,8 → 8,9 ms (+1,1%) |
+| anime, meleg | 0,2 → 0,3 ms | 0,2 → 0,3 ms | 1,4 → 1,4 ms | 0,3 → 0,3 ms |
+
+- **Elfogadás:** a kimenet azonos, a hideg esetek loop-kimaradása a mérési zajon messze túl csökkent (2–20×). A falióra-változás legfeljebb +0,4 ms, a zaj nagyságrendje; meleg tárral kb. 0,1 ms többlet hívásonként.
+- **A/B/C:** az upstreamben nincs névkeresés (csak `t-<torrent_id>`), így A erre N/A; B = C előtte = `main@249bde35`.
+
 **PA05/PA06: előtte (`perf/main-audit@831e6df0`) → utána (`d1e8b97d`, #27):**
 - **Módszer:** ugyanaz a szkript és környezet. Egy minta most a profilbeolvasást (munkaszálon) és a `_get_streams_uncached`-et együtt méri. A javítás előtti kódon nincs profilbeolvasás; ott a kapcsolatok később, lustán töltődnek. A szkript a két API-t automatikusan felismeri (`stream_profile` a JSON-ban).
 - **Futtatás:** előtte, utána, utána, előtte sorrendben, futásonként 7 ismétlés. A táblázat a két-két futásmedián mediánja.
@@ -382,6 +411,7 @@ sequenceDiagram
   - **gyorsítótár:** a kontextus és a jelző nem keveredik, a visszaadott listák függetlenek;
   - **átadási sorrend:** az átadás után a közben felébresztett task fut előbb (`sleep(0)`-lal elbukna);
   - **kooperativitás:** a feloldás és a formázás 30 × 15 ms-os elemnél sem állítja meg a loopot 100 ms-nál tovább. A javítás előtti kódon 0,467 s egybefüggő kimaradással bukik el.
+  - **katalóguskeresés ([PA10](#pa10)):** a névkeresés szűrése 30 filmtalálatnál, elemzésenként 15 ms mellett sem állítja meg a loopot 100 ms-nál tovább. A javítás előtti kódon (`249bde35`) 0,92 s-os kimaradással bukik el.
 - [`tests/test_stream_profile.py`](../../server/tests/test_stream_profile.py):
   - **N+1-őr:** a profilbeolvasás 1 és 9 preferenciával is 6 utasítás, és ugyanazt a profilt adja, mint a lusta betöltés;
   - **PA06:** a megszakított kezdeményező közös taskjához csatlakozó kérés 200-at kap az összes streammel; a javítás előtti kódon `DetachedInstanceError`;
@@ -389,8 +419,9 @@ sequenceDiagram
 - **Javított bizonytalan teszt:** az átadási sorrend tesztje Windowson időnként elbukott. A Python 3.12 `monotonic` órája ott 15,6 ms-os lépésű, így 5 ms CPU-munka alatt a várakozó határideje a loop szerint még nem telt le. A teszt most 40 ms-ot dolgozik.
 - **Backend:**
   - PA01–PA04 (`b9271843`): Ruff hibátlan, basedpyright 0 hiba, `pytest tests` **932 passed** / 64 snapshot;
-  - PA05/PA06 (`d1e8b97d`): ugyanígy, **936 passed** / 64 snapshot.
-- **Helyi Docker** (C image, majd a PA05/PA06 image is, `--network none`, eldobható kötet):
+  - PA05/PA06 (`d1e8b97d`): ugyanígy, **936 passed** / 64 snapshot;
+  - PA10 (`45d24602`): ugyanígy, **937 passed** / 64 snapshot.
+- **Helyi Docker** (C image, majd a PA05/PA06 és a PA10 image is, `--network none`, eldobható kötet):
   - health, regisztráció, manifest, film- és sorozat-streamkérés: mind 200;
   - nincs traceback vagy unhandled hiba;
   - `docker stop` rendezetten, exit 0.
@@ -401,7 +432,7 @@ sequenceDiagram
 
 - **Szerveren nem mérve.** A felhasználó szerverének régebbi laptop-CPU-ján a B blokkjai várhatóan 2–3× hosszabbak; ez hipotézis. A C kimaradása időkeret-alapú, így ott is kb. 5 ms és egy forrás feloldási ideje marad.
 - **Hideg kérésen a CPU-munka nem lett kevesebb,** csak szét van osztva. A hideg streamlista falióraideje lényegében változatlan, a nyereség a loop válaszkészsége és a következő epizód.
-- **Nyitott tétel:** [PA10](#pa10), a katalóguskeresés.
+- **Nyitott tétel nincs.** A [PA10](#pa10) a `perf/catalog-search-cooperative` ágon javítva; a sorozat-metaadat kérésenkénti fájllista-elemzése szándékosan maradt szinkron.
 - **A preferencialista** (`preferences.get_list`) továbbra is a teljes attribútumlistát tölti be, bár a szűrés csak a `multiple`/`strict_exclusion` jelzőket használja. Ez egy utasítás, kb. 1 ms, munkaszálon; a szemantika (csak kiválasztható attribútumú preferenciák) miatt nem módosult.
 - **Upstream:** a javítás elve átvihető, de a fork bővebb feloldója miatt nem egy az egyben.
 
@@ -411,5 +442,6 @@ sequenceDiagram
 
 - **PA01–PA04:** a `b9271843` commit visszavonása elég.
 - **PA05/PA06:** a #27 változásának (`1883af3a`) visszavonása elég.
+- **PA10:** a `45d24602` commit visszavonása elég.
 
 Egyikhez sincs migráció, konfigurációváltozás vagy külső API-változás. A gyorsítótár csak memóriában él.

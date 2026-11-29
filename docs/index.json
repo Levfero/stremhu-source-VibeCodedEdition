@@ -1809,9 +1809,9 @@
         "stream-profile",
         "n-plus-one"
       ],
-      "source_commit": "d1e8b97d",
+      "source_commit": "1883af3a",
       "baseline": "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)",
-      "verification": "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (source_commit): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs source_commit, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29",
+      "verification": "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (d1e8b97d, squashed into perf/main-audit as source_commit 1883af3a with identical server and script trees): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs d1e8b97d, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29",
       "structure_reviewed": "2026-11-29",
       "related_docs": [
         "docs/feature/stream-performance.md",

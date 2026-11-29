@@ -5,9 +5,9 @@ kind: "audit"
 status: "audit-with-fixes"
 audience: ["developer", "ai-agent"]
 tags: ["PA01-PA11", "performance", "event-loop", "cooperative", "series-parser", "stream-list", "stream-profile", "n-plus-one"]
-source_commit: "d1e8b97d"
+source_commit: "1883af3a"
 baseline: "main@b6ffb925 (PA01-PA04 PR and measurement B); perf/main-audit@831e6df0 (PA05/PA06 PR and before-measurement); s4pp1/stremhu-source@8c99c7d (feature origin)"
-verification: "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (source_commit): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs source_commit, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29"
+verification: "PA01-PA04 (b9271843): Ruff, basedpyright, pytest 932 passed; benchmark B (main@b6ffb925) vs C, rotated B,C,C,B, 7 reps, Windows and local Docker (--network none, 2 CPU / 2 GiB), fingerprints identical over 12 runs; offline Docker smoke; 2026-11-28. PA05/PA06 (d1e8b97d, squashed into perf/main-audit as source_commit 1883af3a with identical server and script trees): Ruff, basedpyright, pytest 936 passed; PA06 reproduced on 831e6df0 and its regression test fails there; benchmark 831e6df0 vs d1e8b97d, rotated, 7 reps, Windows and local Docker, fingerprints identical over 8 runs; offline Docker smoke; 2026-11-29"
 structure_reviewed: "2026-11-29"
 related_docs: ["docs/feature/stream-performance.md", "docs/feature/stability-and-optimization.md", "docs/AI-INDEX.md"]
 source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_streams/service.py", "server/app/modules/torrent_streams/profile.py", "server/app/modules/torrent_streams/utils/series_parser.py", "server/app/modules/stremio/service.py", "server/tests/test_stream_list_cooperative.py", "server/tests/test_stream_profile.py", "scripts/benchmark_pa_stream_list.py"]
@@ -20,7 +20,7 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 
 > **Státusz:** Audit javításokkal, a `main`-be még nincs beolvasztva.
 > - A PA01–PA04 javítva és mérve a `perf/main-audit` ágon (`b9271843`).
-> - A PA05 és a PA06 javítva és mérve a ráépülő `perf/stream-profile` ágon (`d1e8b97d`). A PA06 a javítás előtt reprodukálva.
+> - A PA05 és a PA06 javítva és mérve a #27-ben (`d1e8b97d`), amely a `perf/main-audit` ágba került (`1883af3a`). A PA06 a javítás előtt reprodukálva.
 > - A PA10 nyitott; a PA07–PA09 mérve, de nem módosítva.
 
 **Kapcsolódó:** [Streamgyorsítás (SP01–SP10)](stream-performance.md) · [Stabilitási munkacsomag (CR01–CR19)](stability-and-optimization.md)
@@ -61,7 +61,7 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 | SQL-utasítás kérésenként | 21 → 21 | 21 → 21 |
 | Kimenet | bájtra azonos (ujjlenyomat, 12 futás) | ugyanaz |
 
-**Második lépés: a streamlista DB-bemenete pillanatképben ([PA05](#pa05), [PA06](#pa06)).** Előtte = `perf/main-audit@831e6df0`, utána = `perf/stream-profile`:
+**Második lépés: a streamlista DB-bemenete pillanatképben ([PA05](#pa05), [PA06](#pa06)).** Előtte = `perf/main-audit@831e6df0`, utána = `d1e8b97d` (#27):
 
 | | Windows | Docker, 2 CPU / 2 GiB |
 |---|---|---|
@@ -104,8 +104,8 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 | `SeriesParser` névtisztítása | konstruktorban, mohón | ugyanaz; a `clean_torrent_name` 4096-os LRU-val | lusta; a `parse()` eredménye 16 384-es LRU-ban |
 | Összevonás kulcsa | — (fork-funkció) | minden streamre tisztított név | tisztított név csak info hash nélkül (az egyetlen eset, ahol kulcs) |
 | Stremio-formázás | szinkron lista | szinkron lista | kooperatív ciklus |
-| Szűrés, rendezés | event loopon, lusta preferenciabetöltéssel | event loopon, 21 SQL (N+1) | `StreamProfile` pillanatképből, DB nélkül; a beolvasás 6 SQL, munkaszálon (`perf/stream-profile`) |
-| Megosztott streamlekérés bemenete | nincs megosztott streamlekérés (Singleflight) | a kezdeményező kérés Sessionje és ORM-felhasználója | Session nélküli `StreamProfile`; csatlakozó kérés nem olvas DB-t (`perf/stream-profile`) |
+| Szűrés, rendezés | event loopon, lusta preferenciabetöltéssel | event loopon, 21 SQL (N+1) | `StreamProfile` pillanatképből, DB nélkül; a beolvasás 6 SQL, munkaszálon (#27) |
+| Megosztott streamlekérés bemenete | nincs megosztott streamlekérés (Singleflight) | a kezdeményező kérés Sessionje és ORM-felhasználója | Session nélküli `StreamProfile`; csatlakozó kérés nem olvas DB-t (#27) |
 
 A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az upstream `8c99c7d`: ott ugyanez a szinkron minta él, így a javítás elve upstreamre is átvihető, a fork bővebb feloldója miatt azonban nem egy az egyben.
 
@@ -160,7 +160,7 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
   - a preferencialista: 1.
 
   Közvetlen mérés (sorozat, Windows): szűrés 3,6 ms, rendezés 5,3 ms, ebből `preferences.get_list` 1,1 ms.
-- **Javítás** (`perf/stream-profile`): a streamlista teljes DB-bemenete egy beolvasással, a `StreamProfile` pillanatképbe kerül ([`torrent_streams/profile.py`](../../server/app/modules/torrent_streams/profile.py), `TorrentStreamsService.read_stream_profile`).
+- **Javítás** (#27): a streamlista teljes DB-bemenete egy beolvasással, a `StreamProfile` pillanatképbe kerül ([`torrent_streams/profile.py`](../../server/app/modules/torrent_streams/profile.py), `TorrentStreamsService.read_stream_profile`).
   - **Beolvasás:** a felhasználó kapcsolatai `selectinload`-dal jönnek (kizárások, preferenciadefiníciók három szinten), mellé a preferencialista és az app URL.
   - **Helye:** a beolvasás munkaszálon fut (`owned_to_thread`), amíg a kérés vár rá. A szűrés, a rendezés és az okos szűrő már csak a pillanatképből dolgozik.
   - **Hatókör:** az előtöltés csak a streamlista útján fut. Az API-kulcsos felhasználó-betöltés (`ApiKeyGuard`) és más kérések változatlanok.
@@ -182,7 +182,7 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
   - **Hibaút:** ugyanaz a felhasználó a keresés alatt újra kéri a címet, például visszalép, majd újra megnyitja. Az új kérés a még futó közös taskhoz csatlakozik. A task a trackerválasz után az első felhasználóolvasásnál `DetachedInstanceError`-ral elbukik: a kliens 500-at kap, és a cache sem töltődik.
   - **Kontroll:** megszakítás nélkül ugyanez a kérés 200.
   - **Szálverseny:** a lezárás és a task munkaszálas beállításolvasása (`owned_to_thread(get_app_url)`) ugyanazon a Sessionön két szálon is futhatott. A Session nem szálbiztos.
-- **Javítás** (`perf/stream-profile`):
+- **Javítás** (#27):
   - **Pillanatkép:** a DB-bemenet a kérés élete alatt, a `get_streams`-ben kerül `StreamProfile`-ba ([PA05](#pa05)). A közös task csak a pillanatképet kapja, Sessiont és ORM-objektumot nem.
   - **Gyártók:** a `TorrentStream` gyártói felhasználó helyett `api_key`-t kapnak.
   - **Csatlakozó kérés:** a futó azonos lekéréshez csatlakozó kérés nem olvas pillanatképet; a vizsgálat és a `run` között nincs await.
@@ -350,7 +350,7 @@ sequenceDiagram
 - **A (upstream):** erre az útra N/A. A feloldó más, és a mérő a fork API-jait használja.
 - **B:** ugyanaz a commit, mint a C előtte-mérése (`main@b6ffb925`).
 
-**PA05/PA06: előtte (`perf/main-audit@831e6df0`) → utána (`perf/stream-profile`):**
+**PA05/PA06: előtte (`perf/main-audit@831e6df0`) → utána (`d1e8b97d`, #27):**
 - **Módszer:** ugyanaz a szkript és környezet. Egy minta most a profilbeolvasást (munkaszálon) és a `_get_streams_uncached`-et együtt méri. A javítás előtti kódon nincs profilbeolvasás; ott a kapcsolatok később, lustán töltődnek. A szkript a két API-t automatikusan felismeri (`stream_profile` a JSON-ban).
 - **Futtatás:** előtte, utána, utána, előtte sorrendben, futásonként 7 ismétlés. A táblázat a két-két futásmedián mediánja.
 - **Image-ek:** `--pull`-lal, Python 3.12.16.
@@ -410,6 +410,6 @@ sequenceDiagram
 ## Visszaállás
 
 - **PA01–PA04:** a `b9271843` commit visszavonása elég.
-- **PA05/PA06:** a `d1e8b97d` commit visszavonása elég.
+- **PA05/PA06:** a #27 változásának (`1883af3a`) visszavonása elég.
 
 Egyikhez sincs migráció, konfigurációváltozás vagy külső API-változás. A gyorsítótár csak memóriában él.

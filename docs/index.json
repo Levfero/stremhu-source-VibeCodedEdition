@@ -1790,6 +1790,81 @@
       ]
     },
     {
+      "path": "docs/feature/admin-log-viewer.md",
+      "doc_id": "feature-admin-log-viewer",
+      "title": "Admin naplónéző és ideiglenes akadásfigyelő",
+      "kind": "feature-reference",
+      "status": "implemented",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "logs",
+        "diagnostics",
+        "event-loop",
+        "gc",
+        "admin",
+        "plug-and-play"
+      ],
+      "source_commit": "ae664758",
+      "baseline": "main@249bde35 (PR); s4pp1/stremhu-source@8c99c7d (feature origin)",
+      "verification": "source at source_commit; backend Ruff, basedpyright and full pytest (949 passed / 64 snapshots); frontend vitest 28 passed, lint, prettier check, build; offline Docker probe of the built image (admin API, no-store, verbose buffer vs console); monitor overhead on the stream-list benchmark, rotated off/on/on/off, 5 reps, Windows; UI not checked in a browser (self-signed certificate offline); 2026-11-29",
+      "structure_reviewed": "2026-11-29",
+      "related_docs": [
+        "docs/feature/main-audit.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/common/log_buffer.py",
+        "server/app/common/loop_diagnostics.py",
+        "server/app/common/logger.py",
+        "server/app/modules/diagnostics/",
+        "server/app/common/sensitive_responses.py",
+        "server/app/main.py",
+        "server/tests/test_diagnostics.py",
+        "client/src/routes/_protected/dashboard/system/logs/",
+        "client/src/shared/queries/diagnostics.ts"
+      ],
+      "sections": [
+        {
+          "title": "Cél és használat",
+          "anchor": "doc-cel",
+          "level": 2
+        },
+        {
+          "title": "Diffmátrix",
+          "anchor": "doc-diffmatrix",
+          "level": 2
+        },
+        {
+          "title": "Működés",
+          "anchor": "doc-mukodes",
+          "level": 2
+        },
+        {
+          "title": "Érintett modulok és kritikus invariánsok",
+          "anchor": "doc-invariansok",
+          "level": 2
+        },
+        {
+          "title": "Tesztek és mérés",
+          "anchor": "doc-tesztek",
+          "level": 2
+        },
+        {
+          "title": "Korlátok",
+          "anchor": "doc-korlatok",
+          "level": 2
+        },
+        {
+          "title": "Visszaállás",
+          "anchor": "doc-visszaallas",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/main-audit.md",
       "doc_id": "feature-main-audit",
       "title": "Main teljesítményaudit — streamlista-feloldás és event loop",

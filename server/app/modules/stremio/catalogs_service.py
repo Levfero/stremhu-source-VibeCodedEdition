@@ -1,5 +1,5 @@
 
-from app.common.async_utils import owned_to_thread
+from app.common.async_utils import CooperativeSlice, owned_to_thread
 from app.common.log_safety import network_error_fields
 from app.common.logger import logger
 from app.common.singleflight import SearchOverloadedError
@@ -79,8 +79,12 @@ class StremioCatalogsService:
             # 2. szintű védelem SeriesParser-rel
             from app.modules.torrent_streams.utils.series_parser import SeriesParser
 
+            # PA10: a szűrés torrentenként a nevet és a videófájlokat is elemzi (CPU-munka): hideg
+            # névgyorsítótárral egy nagy találati lista egyben megállítaná a loopot.
+            cooperative = CooperativeSlice()
             filtered_sources = []
             for ts in torrent_sources:
+                await cooperative.checkpoint()
                 tf = ts.torrent_file
                 if not tf or not tf.info:
                     filtered_sources.append(ts)

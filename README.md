@@ -268,7 +268,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-11-29, az admin naplónéző után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **949 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-11-29, az admin naplónéző után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **950 passed / 64 snapshot**.
 
 **Frontend** (a `client/` könyvtárban):
 

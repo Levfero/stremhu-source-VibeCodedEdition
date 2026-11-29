@@ -1,0 +1,71 @@
+{
+ "torrents": 300,
+ "reps": 7,
+ "ticker_interval_s": 0.001,
+ "python": "3.12.10",
+ "platform": "win32",
+ "results": {
+  "movie/cold": {
+   "torrents": 300,
+   "metas": 300,
+   "wall_ms_median": 105.1,
+   "wall_ms_min": 104.8,
+   "wall_ms_max": 106.3,
+   "loop_stall_ms_median": 105.1,
+   "loop_stall_ms_max": 106.3
+  },
+  "movie/warm": {
+   "torrents": 300,
+   "metas": 300,
+   "wall_ms_median": 0.9,
+   "wall_ms_min": 0.9,
+   "wall_ms_max": 0.9,
+   "loop_stall_ms_median": 0.9,
+   "loop_stall_ms_max": 1.0
+  },
+  "series/cold": {
+   "torrents": 300,
+   "metas": 300,
+   "wall_ms_median": 14.9,
+   "wall_ms_min": 14.9,
+   "wall_ms_max": 16.6,
+   "loop_stall_ms_median": 15.0,
+   "loop_stall_ms_max": 16.7
+  },
+  "series/warm": {
+   "torrents": 300,
+   "metas": 300,
+   "wall_ms_median": 0.6,
+   "wall_ms_min": 0.6,
+   "wall_ms_max": 0.6,
+   "loop_stall_ms_median": 0.6,
+   "loop_stall_ms_max": 0.6
+  },
+  "anime/cold": {
+   "torrents": 100,
+   "metas": 100,
+   "wall_ms_median": 12.5,
+   "wall_ms_min": 12.4,
+   "wall_ms_max": 12.6,
+   "loop_stall_ms_median": 12.5,
+   "loop_stall_ms_max": 12.7
+  },
+  "anime/warm": {
+   "torrents": 100,
+   "metas": 100,
+   "wall_ms_median": 0.2,
+   "wall_ms_min": 0.2,
+   "wall_ms_max": 0.3,
+   "loop_stall_ms_median": 0.2,
+   "loop_stall_ms_max": 0.3
+  }
+ },
+ "fingerprint_sha256": {
+  "movie/cold": "ba811779d835d98c9c6135c3666b4f1d171eb5ce0ac30af2abe5704a5230d7e0",
+  "movie/warm": "ba811779d835d98c9c6135c3666b4f1d171eb5ce0ac30af2abe5704a5230d7e0",
+  "series/cold": "73c1312ed8a56a96e500d2f51627a45caa715da9de6eaee1589262eff3290a5a",
+  "series/warm": "73c1312ed8a56a96e500d2f51627a45caa715da9de6eaee1589262eff3290a5a",
+  "anime/cold": "42607d4c42a48db45453bcf3beaf1f143a8e6d986da27229d26d02199e3fa711",
+  "anime/warm": "42607d4c42a48db45453bcf3beaf1f143a8e6d986da27229d26d02199e3fa711"
+ }
+}

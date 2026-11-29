@@ -2,13 +2,13 @@
 doc_id: "feature-stability-and-optimization"
 title: "Stabilitás és optimalizálás — branch-összefoglaló"
 kind: "feature-overview"
-status: "implementation-in-progress"
+status: "implemented"
 audience: ["developer", "ai-agent"]
 tags: ["CR01-CR19", "hardening", "stability", "optimization"]
 source_commit: "050cb33718353d16cbeeaca6ca41a0d9d7d45d6d"
 baseline: "s4pp1/stremhu-source@8c99c7d (feature origin); main@2615596f (PR); pinned A/B/C + frozen C snapshots (measurement)"
 verification: "source + checked isolated snapshots; execution record below"
-structure_reviewed: "2026-11-04"
+structure_reviewed: "2026-11-29"
 related_docs: ["docs/feature/stability-and-optimization/README.md", "docs/AI-INDEX.md"]
 source_paths: ["server/app/config.py", "server/app/run.py", "server/app/main.py", "server/app/scheduler.py", "server/app/common/", "server/app/modules/auth/", "server/app/modules/me/", "server/app/modules/pairings/", "server/app/modules/stream/", "server/app/modules/stremio/", "server/app/modules/users/", "server/app/modules/relay/", "server/app/modules/torrents/", "server/app/modules/network/", "server/app/modules/torrent_streams/", "server/app/modules/torznab/", "server/app/modules/indexer_definitions/", "server/alembic/", "server/tests/", "client/src/shared/queries/", "client/src/features/change-password/", "scripts/", "server/app/modules/indexers/", "server/app/modules/torrent_files/", "server/app/modules/torrent_source_provider/"]
 ---
@@ -18,7 +18,11 @@ source_paths: ["server/app/config.py", "server/app/run.py", "server/app/main.py"
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Engedélyezett implementáció folyamatban. A csomagonkénti bizonyíték a végrehajtási állapotban; az audit és a terv történeti státusza változatlan.
+> **Státusz:** Implementálva, a `main`-be beolvasztva (#9, `84ee1f65`, 2026-11-08).
+> - **Nyitott:** a CR09 formális natív HEAD-klienspróbája ([6 — CR09](#execution-status)).
+> - **Félretéve:** a CR17/b, felhasználói döntéssel.
+>
+> A csomagonkénti bizonyíték a végrehajtási állapotban van. Az audit és a terv történeti státusza változatlan.
 
 **Kapcsolódó:** [README.md](stability-and-optimization/README.md) · [AI-INDEX.md](../AI-INDEX.md)
 
@@ -47,6 +51,14 @@ source_paths: ["server/app/config.py", "server/app/run.py", "server/app/main.py"
 A `feature/stability-and-optimization` munkakör a korábbi funkciók és az M01–M18 stabilitási kör után készített független auditot, illetve annak értékelt implementációs tervét gyűjti össze.
 
 Az eredeti dokumentációs rendezésben CR-javítás nem készült, alkalmazásteszt vagy benchmark nem futott. Az ezt követő, külön engedélyezett implementáció eredményei a [végrehajtási állapotban](#execution-status) szerepelnek. Az audit 19 tétele között bizonyított kontrollhiány, konfigurációfüggő kockázat és mérésre váró hipotézis is van; nem mindegyik jelent feltétel nélkül implementálandó hibát.
+
+**Jelenlegi állapot (2026-11-29, dokumentációs rendezés, új mérés nélkül):**
+- **Beolvasztás:** a 0–31. munkacsomag a #9-ben került a `main`-be (`84ee1f65`, squash merge). A lent hivatkozott ágcommitok (pl. `050cb337`, `aaa9ee5`) ezért nem ősei a `main`-nek; a tartalmuk a squash-commitban van.
+- **Nyitott:**
+  - **CR09:** a terv szerinti külön natív HEAD-klienspróba (Windows/Android/Android TV, Stremio/Nuvio) nem futott.
+  - **Közvetett jel:** az SP09 kézi klienstesztje (Nuvio Windowson és Android TV, 2026-11-11, [streamgyorsítás](stream-performance.md)) már a #9-et tartalmazó kódon hiba nélkül futott. Az a teszt azonban a keep-alive-ot vizsgálta, ezért nem helyettesíti a CR09-próbát.
+- **Félretéve:** a CR17/b policy-változat (felhasználói döntés, 2026-11-06). A kód az `archive/cr17b-policy-snapshot-v4` ágon van, beolvasztás nélkül.
+- **Későbbi, kapcsolódó javítás:** a CR17/c-vel azonos hibaosztályt (megosztott task a kezdeményező kérés Sessionjével) a [main teljesítményaudit](main-audit.md#pa06) a streamlista útján is megtalálta. Ezt a PA06 javította (#27, a `main`-ben `249bde35`).
 
 Funkcióeredet baseline: `s4pp1/stremhu-source@8c99c7d`. Az audit/terv vizsgált kódja: `2615596f7cd181454dc5ae3e1ec9e4d215e3b154`; a történeti dokumentációs rendezés HEAD-je: `d9554c4324b432dd023307c9bf29e0aab4da3747`. A vizsgált alkalmazás-/teszt-/buildútvonalak között nincs kódeltérés; ez nem új dinamikus verifikáció.
 

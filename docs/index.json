@@ -1347,7 +1347,7 @@
       "doc_id": "feature-stability-and-optimization-readme",
       "title": "Stabilitás és optimalizálás — auditmunkacsomag",
       "kind": "navigation",
-      "status": "implementation-in-progress",
+      "status": "navigation",
       "audience": [
         "developer",
         "ai-agent"
@@ -1361,7 +1361,7 @@
       "source_commit": "2615596f7cd181454dc5ae3e1ec9e4d215e3b154",
       "baseline": null,
       "verification": "structure-only",
-      "structure_reviewed": "2026-11-03",
+      "structure_reviewed": "2026-11-29",
       "related_docs": [
         "docs/feature/stability-and-optimization/audit.md",
         "docs/feature/stability-and-optimization/implementation-plan.md",
@@ -1391,7 +1391,7 @@
       "doc_id": "feature-stability-and-optimization",
       "title": "Stabilitás és optimalizálás — branch-összefoglaló",
       "kind": "feature-overview",
-      "status": "implementation-in-progress",
+      "status": "implemented",
       "audience": [
         "developer",
         "ai-agent"
@@ -1405,7 +1405,7 @@
       "source_commit": "050cb33718353d16cbeeaca6ca41a0d9d7d45d6d",
       "baseline": "s4pp1/stremhu-source@8c99c7d (feature origin); main@2615596f (PR); pinned A/B/C + frozen C snapshots (measurement)",
       "verification": "source + checked isolated snapshots; execution record below",
-      "structure_reviewed": "2026-11-04",
+      "structure_reviewed": "2026-11-29",
       "related_docs": [
         "docs/feature/stability-and-optimization/README.md",
         "docs/AI-INDEX.md"

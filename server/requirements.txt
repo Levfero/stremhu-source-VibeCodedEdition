@@ -1,4 +1,11 @@
 fastapi[standard]==0.165.0
+# A kód közvetlenül importálja őket, de csak közvetett függőségként jönnének (a fastapi[standard]
+# és az acme csak tartományt ad): rögzítés nélkül minden build a legújabbat telepítené, nem a
+# teszteltet (2026-11-29: a futó image-ben httpx 0.29.0, a tesztelt 0.28.1 volt).
+httpx==0.28.1
+starlette==1.10.0
+anyio==4.16.0
+josepy==2.3.0
 hypercorn==0.18.0
 aiolimiter==1.3.0
 libtorrent==2.1.3

@@ -71,6 +71,7 @@
 | **Letöltöttség jelzése** | Torrentszinten | Fájlszintű `file_progress`; csak a kész videófájl kap `⚡ Letöltve` jelzést, a katalógusból megnyitott torrent fájllistájában is; a jelölés és az előresorolás a Preferenciák között kikapcsolható |
 | **Gyorsítótár** | Rövid tracker-cache | IMDb-keresés 1800 s, szöveges keresés 300 s TTL, generációs stream-cache; tech-info cache 3600 s; lejárt trackerlista azonnal, háttérfrissítéssel, 24 órás kemény határig (SP07) |
 | **Torrent-VPN** | — | Beépített WireGuard (pl. Proton P2P szerver) csak a torrentforgalomhoz: feltöltés és kapcsoló a webes felületen, extra Docker-jogosultság nélkül; kapcsolatvesztéskor a torrentforgalom leáll (kill switch); több szerver automatikus átállással és sebességteszt a felületen; a streamelés és a felület a szokásos hálózaton marad ([útmutató](./docs/vpn-beallitas.md)) |
+| **Napló és diagnosztika** | Csak a konténer kimenete | Admin felületi naplónéző (titokszűrt, memóriabeli, letölthető) és ideiglenes event-loop akadásfigyelő GC-méréssel, újraindítás nélkül; 2 óra után magától kikapcsol ([leírás](./docs/feature/admin-log-viewer.md)) |
 | **Webes felület** | Fix 1 s-os frissítés | Adaptív frissítés: 1,5 s aktív letöltésnél, 5 s egyébként, háttérben szünetel |
 
 ### 1.2 Stabilitási és biztonsági munkacsomagok (CR01–CR19)
@@ -267,7 +268,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-11-29, a kooperatív katalóguskeresés után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **937 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-11-29, az admin naplónéző után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **950 passed / 64 snapshot**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -286,6 +287,7 @@ npm run build
 - Stabilitási terv és végrehajtási napló: [docs/feature/stability-and-optimization.md](./docs/feature/stability-and-optimization.md)
 - Streamgyorsítási terv és végrehajtási napló: [docs/feature/stream-performance.md](./docs/feature/stream-performance.md)
 - Beépített torrent-VPN: [felhasználói útmutató](./docs/vpn-beallitas.md), [terv, mérések és kapuk](./docs/feature/vpn-integration/README.md)
+- Admin naplónéző és akadásfigyelő: [docs/feature/admin-log-viewer.md](./docs/feature/admin-log-viewer.md)
 
 ---
 

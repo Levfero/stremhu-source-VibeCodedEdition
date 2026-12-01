@@ -10,7 +10,10 @@ from app.common.database import Base
 from app.common.torrent_info import TorrentInfo, parse_torrent_info
 from app.config import config
 from app.modules.indexer_accounts.models import IndexerAccountModel
-from app.modules.torrent_files.exceptions import InvalidTorrentFileException
+from app.modules.torrent_files.exceptions import (
+    InvalidTorrentFileException,
+    describe_invalid_torrent,
+)
 from app.modules.torrents.models import TorrentModel
 
 _TORRENT_INFO_CACHE: dict[str, TorrentInfo] = {}
@@ -114,5 +117,5 @@ class TorrentFileModel(Base):
             parsed = parse_torrent_info(torrent)
             _cache_torrent_info(parsed)
             return parsed
-        except Exception:
-            raise InvalidTorrentFileException()
+        except Exception as error:
+            raise InvalidTorrentFileException(describe_invalid_torrent(torrent, error)) from error

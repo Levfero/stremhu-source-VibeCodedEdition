@@ -229,9 +229,9 @@ class TorrentSourceProviderService:
                     torrent_id=downloaded_torrent_file.torrent_id,
                     torrent_bytes=downloaded_torrent_file.torrent_bytes,
                 )
-            except InvalidTorrentFileException:
+            except InvalidTorrentFileException as error:
                 logger.warning(
-                    f"⚠️ Érvénytelen torrent fájl átugorva: indexer: {indexer_torrent.indexer_account.indexer_id}, torrent_id: {indexer_torrent.torrent_id}"
+                    f"⚠️ Érvénytelen torrent fájl átugorva: indexer: {indexer_torrent.indexer_account.indexer_id}, torrent_id: {indexer_torrent.torrent_id} ({error.reason})"
                 )
                 return None
 
@@ -633,9 +633,9 @@ class _SourceSearch:
                     downloaded_torrent_file.torrent_id,
                     downloaded_torrent_file.torrent_bytes,
                 )
-            except InvalidTorrentFileException:
+            except InvalidTorrentFileException as error:
                 logger.warning(
-                    f"⚠️ Érvénytelen torrent fájl átugorva: indexer: {indexer_torrent.indexer_account.indexer_id}, torrent_id: {indexer_torrent.torrent_id}"
+                    f"⚠️ Érvénytelen torrent fájl átugorva: indexer: {indexer_torrent.indexer_account.indexer_id}, torrent_id: {indexer_torrent.torrent_id} ({error.reason})"
                 )
                 return None
 

@@ -62,6 +62,8 @@ WARNING app.diagnostics: [gc] gen2 szünet 31 ms (felszabadított objektum: 27)
 
 Egy akadásnál a figyelő 10 ms-onként mintát vesz, és a két leggyakoribb helyet írja ki a minták arányával. A hely a legbelső keret, utána az alkalmazás saját keretei (`app/...`); a figyelő saját kereteit kihagyja. A GC-visszahívás közben vett minta `GC közben:` előtagot kap, és a GC-t kiváltó kódsort mutatja.
 
+**Kapcsolódó javítás (2026-12-01):** az „Érvénytelen torrent fájl átugorva” figyelmeztetés eddig üres okkal (`()`) jelent meg, mert a feldolgozó minden hibát üzenet nélküli kivételbe csomagolt. Most megnevezi az okot: üres válasz, HTML-oldal, tömörített (gzip) adat, JSON, nem bencode adat, vagy a libtorrent hibaüzenete, a válasz méretével. A válasz tartalmát nem idézi, mert egy tracker hibaoldala vagy bejelentkező oldala személyes adatot is tartalmazhat ([`torrent_files/exceptions.py`](../../server/app/modules/torrent_files/exceptions.py), teszt: [`test_invalid_torrent_reason.py`](../../server/tests/test_invalid_torrent_reason.py)).
+
 <!-- doc-anchor:doc-diffmatrix -->
 <a id="doc-diffmatrix"></a>
 ## Diffmátrix

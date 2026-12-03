@@ -59,6 +59,7 @@ source_paths: ["server/app/modules/vpn/", "server/app/modules/relay/network_poli
 | Hogyan állítom be, mit jelent egy hibakód? | [Felhasználói útmutató](../vpn-beallitas.md) |
 | Mi a terv, melyik kapu milyen bizonyítékkal zárult? | [Implementációs terv, Rev. 5](vpn-integration/implementation-plan.md) (9. fejezet: F1–F6, G1–G6) |
 | Milyen dokumentumok vannak, mi történeti? | [Dokumentumtérkép](vpn-integration/README.md) |
+| Lehet-e porttovábbítás (aktív seedelés) VPN mögött? | [Terv: opcionális Gluetun-mód](vpn-integration/gluetun-port-forwarding-plan.md) |
 | Rontja-e a kikapcsolt VPN a teljesítményt? Milyen hibák voltak a kódban? | [Audit és regressziómérés (2026-11-28)](vpn-integration/audit-2026-11-28.md) |
 | Miért userspace és nem netns + kernel-WireGuard? | [A Rev. 3 felülvizsgálata](vpn-integration/review-rev3-findings.md), [PoC-jelentés](vpn-integration/userspace-poc-report.md) |
 

@@ -2184,6 +2184,71 @@
       ]
     },
     {
+      "path": "docs/feature/vpn-integration/gluetun-port-forwarding-plan.md",
+      "doc_id": "vpn-integration-gluetun-port-forwarding-plan",
+      "title": "Opcionális Gluetun-mód porttovábbítással: terv",
+      "kind": "implementation-plan",
+      "status": "plan",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "vpn",
+        "gluetun",
+        "port-forwarding",
+        "nat-pmp",
+        "seeding",
+        "plan"
+      ],
+      "source_commit": "2a329afe",
+      "baseline": "main@2a329afe",
+      "verification": "plan only, no implementation; Gluetun behaviour from the qdm12/gluetun-wiki pages on VPN port forwarding, the control server and ProtonVPN (read 2026-11-28); StremHU code read at 2a329afe",
+      "structure_reviewed": "2026-11-28",
+      "related_docs": [
+        "docs/feature/vpn-integration.md",
+        "docs/feature/vpn-integration/implementation-plan.md",
+        "docs/vpn-beallitas.md"
+      ],
+      "source_paths": [
+        "server/app/modules/relay/network_policy.py",
+        "server/app/modules/relay/service.py",
+        "server/app/modules/vpn/"
+      ],
+      "sections": [
+        {
+          "title": "Cél",
+          "anchor": "doc-cel",
+          "level": 2
+        },
+        {
+          "title": "Miért nem a beépített módban",
+          "anchor": "doc-miert-nem-beepitett",
+          "level": 2
+        },
+        {
+          "title": "Architektúra",
+          "anchor": "doc-architektura",
+          "level": 2
+        },
+        {
+          "title": "Felhasználói oldal",
+          "anchor": "doc-felhasznaloi-oldal",
+          "level": 2
+        },
+        {
+          "title": "Fázisok és kapuk",
+          "anchor": "doc-fazisok",
+          "level": 2
+        },
+        {
+          "title": "Kockázatok és nyitott kérdések",
+          "anchor": "doc-kockazatok",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/vpn-integration/audit-2026-11-28.md",
       "doc_id": "vpn-integration-audit-2026-11-28",
       "title": "VPN-integráció — kódaudit és kikapcsolt VPN-es regressziómérés",

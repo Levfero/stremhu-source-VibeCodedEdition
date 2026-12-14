@@ -56,6 +56,7 @@ class TorrentStream(BaseModel):
     subtitles: list[TorrentStreamSubtitle] | None = None
     has_hungarian_sub: bool = False
     is_persisted_torrent: bool = False
+    is_last_used: bool = False
     extra_indexer_names: list[str] = []
     combined_seeders: int | None = None
 

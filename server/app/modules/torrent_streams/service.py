@@ -2,14 +2,14 @@ import asyncio
 import re
 import time
 import unicodedata
-from collections.abc import Awaitable, Callable, Mapping, Set as AbstractSet
+from collections.abc import Awaitable, Callable, Collection, Mapping, Set as AbstractSet
 from typing import Any
 
 import humanize
 import sqlalchemy as sa
 from sqlalchemy.orm import Session, selectinload
 
-from app.common.async_utils import CooperativeSlice
+from app.common.async_utils import CooperativeSlice, owned_to_thread
 from app.common.log_safety import network_error_fields
 from app.common.logger import logger
 from app.common.schemas.internal import SeriesInfo
@@ -60,6 +60,12 @@ def strip_accents(text: str) -> str:
     )
 
 
+LastUsedTorrentLookup = Callable[
+    [str, Collection[tuple[str, str]]],
+    tuple[str, str] | None,
+]
+
+
 class TorrentStreamsService:
     def __init__(
         self,
@@ -69,6 +75,7 @@ class TorrentStreamsService:
         settings_service: SettingsService,
         preferences_service: PreferencesService,
         indexer_definitions_service: IndexerDefinitionsService | None = None,
+        last_used_lookup: LastUsedTorrentLookup | None = None,
     ):
         self.db = db
         self._torrent_source_provider_service = torrent_source_provider_service
@@ -76,6 +83,7 @@ class TorrentStreamsService:
         self._settings_service = settings_service
         self._preferences_service = preferences_service
         self._indexer_definitions_service = indexer_definitions_service
+        self._last_used_lookup = last_used_lookup
 
     def read_stream_profile(self, user: UserModel) -> StreamProfile:
         """A streamlista DB-bemenete egy menetben, a kérés Sessionjéből.
@@ -359,13 +367,20 @@ class TorrentStreamsService:
             torrent_streams
         )
 
-        # A szűrés és a rendezés a profilból dolgozik, DB nélkül; a szakaszok között is
-        # átadjuk a loopot, ha az időkeret letelt.
+        # A szűrés és a rendezés a profilból dolgozik, a kérés Sessionje nélkül; a szakaszok
+        # között átadjuk a loopot, a legutóbb használt torrent lekérdezése pedig külön
+        # munkaszálon, korlátos olvasó Sessionben fut.
         await cooperative.checkpoint()
         filtered_torrent_streams = self._filter_torrent_streams(torrent_streams, profile)
         await cooperative.checkpoint()
-        sorted_torrent_streams = self._sort_torrent_streams(
+        last_used_torrent = await self._find_last_used_torrent(
             filtered_torrent_streams, profile
+        )
+        await cooperative.checkpoint()
+        sorted_torrent_streams = self._sort_torrent_streams(
+            filtered_torrent_streams,
+            profile,
+            last_used_torrent=last_used_torrent,
         )
         await cooperative.checkpoint()
         if profile.enable_stream_deduplication:
@@ -779,23 +794,64 @@ class TorrentStreamsService:
                 except Exception:
                     stream.is_persisted_torrent = False
 
+    async def _find_last_used_torrent(
+        self,
+        torrent_streams: list[TorrentStream],
+        profile: StreamProfile,
+    ) -> tuple[str, str] | None:
+        if not torrent_streams or not profile.user_id or self._last_used_lookup is None:
+            return None
+        candidates = list(
+            dict.fromkeys(
+                (stream.indexer_account.indexer_id, stream.torrent_id)
+                for stream in torrent_streams
+                if stream.torrent_id
+            )
+        )
+        if not candidates:
+            return None
+        try:
+            return await owned_to_thread(
+                self._last_used_lookup,
+                profile.user_id,
+                candidates,
+            )
+        except Exception as e:
+            logger.debug("operation=stream-last-used-lookup %s", network_error_fields(e))
+            return None
+
     def _sort_torrent_streams(
         self,
         torrent_streams: list[TorrentStream],
         profile: StreamProfile,
+        *,
+        last_used_torrent: tuple[str, str] | None = None,
     ) -> list[TorrentStream]:
         if not torrent_streams:
             return []
 
         self._mark_persisted_torrent_streams(torrent_streams)
-        # Kikapcsolt „Letöltve” preferenciánál a letöltött találat nem kerül előre:
-        # a lista csak a felhasználói preferenciák és a seederek szerint rendeződik.
+        for stream in torrent_streams:
+            stream.is_last_used = (
+                last_used_torrent is not None
+                and (stream.indexer_account.indexer_id, stream.torrent_id)
+                == last_used_torrent
+            )
+        # Sorrend: 100%-ban letöltött találatok legfelül (ha a „Letöltve” preferencia be van
+        # kapcsolva, azon belül a legutóbb használt elöl), utána a legutóbb használt félkész
+        # torrent, végül a többi a felhasználói preferenciák és seederek szerint.
         prioritize_downloaded = profile.enable_downloaded_marker
 
         def sort_key(stream: TorrentStream):
-            relay_rank = (
-                0 if prioritize_downloaded and stream.is_persisted_torrent else 1
+            is_downloaded_priority = (
+                prioritize_downloaded and stream.is_persisted_torrent
             )
+            if is_downloaded_priority:
+                relay_rank = 0 if stream.is_last_used else 1
+            elif stream.is_last_used:
+                relay_rank = 2
+            else:
+                relay_rank = 3
             pref_ranks: list[int] = []
             for preference_rank in profile.preference_ranks:
                 rank_map = preference_rank.ranks
@@ -874,15 +930,29 @@ class TorrentStreamsService:
                 primary.combined_seeders = sum(idx_seeders.values())
 
                 # Forráskonzisztencia: ha a stream már letöltött, de a primary nem volt az,
-                # a lejátszási URL-t és forrást átváltjuk a ténylegesen elérhető helyi forrásra
+                # a lejátszási URL-t és forrást átváltjuk a ténylegesen elérhető helyi forrásra;
+                # ugyanígy öröklődik a legutóbb használt forrás is, ha egyik sem letöltött.
                 if stream.is_persisted_torrent and not primary.is_persisted_torrent:
                     primary.is_persisted_torrent = True
+                    if stream.is_last_used:
+                        primary.is_last_used = True
                     primary.play_url = stream.play_url
                     primary.indexer_account = stream.indexer_account
                     primary.torrent_id = stream.torrent_id
                     primary.file_index = stream.file_index
                     if stream.attributes:
                         primary.attributes = stream.attributes
+                    if stream.has_hungarian_sub:
+                        primary.has_hungarian_sub = True
+                elif stream.is_last_used and not primary.is_last_used:
+                    primary.is_last_used = True
+                    if not primary.is_persisted_torrent:
+                        primary.play_url = stream.play_url
+                        primary.indexer_account = stream.indexer_account
+                        primary.torrent_id = stream.torrent_id
+                        primary.file_index = stream.file_index
+                        if stream.attributes:
+                            primary.attributes = stream.attributes
                     if stream.has_hungarian_sub:
                         primary.has_hungarian_sub = True
                 elif stream.has_hungarian_sub and not primary.has_hungarian_sub:

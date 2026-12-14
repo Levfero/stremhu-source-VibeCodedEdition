@@ -68,7 +68,7 @@
 | **Külső feliratok** | — | `.srt`, `.vtt`, `.ass`, `.ssa` a torrentből; ASS/SSA → WebVTT, kooperatív (szeletelt) konverzióval |
 | **Aktív lejátszás követése** | — | A felirat a ténylegesen lejátszott torrenthez tartozik; nincs második torrentindítás a felirat miatt |
 | **Lejátszás indítása** | A fájl első és utolsó darabja azonnali | Ugyanígy, az upstream határidő-képletével (SP02, mérve gyorsabb indulás); a korábbi 3+3 darabos indulás `RELAY_START_POLICY=legacy` és `RELAY_READAHEAD_POLICY=legacy` értékkel visszaállítható |
-| **Letöltöttség jelzése** | Torrentszinten | Fájlszintű `file_progress`; csak a kész videófájl kap `⚡ Letöltve` jelzést, a katalógusból megnyitott torrent fájllistájában is; a jelölés és az előresorolás a Preferenciák között kikapcsolható |
+| **Letöltöttség és előzmény jelzése** | Torrentszinten | Fájlszintű `file_progress` (`⚡ Letöltve`, kikapcsolható); félkész vagy sorozat-évadcsomagnál korábban elindított torrentnél **`🕒 Legutóbb használt`** előresorolás közvetlenül a 100%-ban letöltöttek után, lejátszáskori stream-cache frissítéssel és napi 180 napos előzmény-takarítással (`PLAYBACK_HISTORY_RETENTION_DAYS`, [leírás](./docs/feature/last-used-torrent.md)) |
 | **Gyorsítótár** | Rövid tracker-cache | IMDb-keresés 1800 s, szöveges keresés 300 s TTL, generációs stream-cache; tech-info cache 3600 s; lejárt trackerlista azonnal, háttérfrissítéssel, 24 órás kemény határig (SP07) |
 | **Torrent-VPN** | — | Beépített WireGuard (pl. Proton P2P szerver) csak a torrentforgalomhoz: feltöltés és kapcsoló a webes felületen, extra Docker-jogosultság nélkül; kapcsolatvesztéskor a torrentforgalom leáll (kill switch); több szerver automatikus átállással és sebességteszt a felületen; a streamelés és a felület a szokásos hálózaton marad ([útmutató](./docs/vpn-beallitas.md)) |
 | **Napló és diagnosztika** | Csak a konténer kimenete | Admin felületi naplónéző (titokszűrt, memóriabeli, letölthető) és ideiglenes event-loop akadásfigyelő GC-méréssel, újraindítás nélkül; 2 óra után magától kikapcsol ([leírás](./docs/feature/admin-log-viewer.md)) |
@@ -268,7 +268,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-14, upstream `20b8d0f` szinkron): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **960 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-12-14, legutóbb használt forrás + 180 napos előzménytakarítás): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **975 passed / 64 snapshot**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -288,6 +288,7 @@ npm run build
 - Streamgyorsítási terv és végrehajtási napló: [docs/feature/stream-performance.md](./docs/feature/stream-performance.md)
 - Beépített torrent-VPN: [felhasználói útmutató](./docs/vpn-beallitas.md), [terv, mérések és kapuk](./docs/feature/vpn-integration/README.md)
 - Admin naplónéző és akadásfigyelő: [docs/feature/admin-log-viewer.md](./docs/feature/admin-log-viewer.md)
+- Legutóbb használt forrás: [docs/feature/last-used-torrent.md](./docs/feature/last-used-torrent.md)
 
 ---
 

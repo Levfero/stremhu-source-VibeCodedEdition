@@ -30,9 +30,11 @@ from app.modules.torrent_files.schemas import TorrentFileSnapshot
 if TYPE_CHECKING:
     from app.modules.torrent_streams.schemas import TorrentStream
 
-# A helyben már letöltött fájl jelölése a stream nevében és leírásában
+# A helyben már letöltött, illetve a legutóbb használt forrás jelölése a stream nevében és leírásában
 DOWNLOADED_MARKER = "⚡ Letöltve"
 DOWNLOADED_BANNER = "⚡ Helyben tárolva (Azonnali lejátszás)"
+LAST_USED_MARKER = "🕒 Legutóbb használt"
+LAST_USED_BANNER = "🕒 Legutóbb használt forrás"
 
 # ──────────────────────────────────────────────
 # Manifest schemas
@@ -228,6 +230,7 @@ class StremioStream(BaseModel):
     ) -> StremioStream:
         file_size = f"💾 {humanize.naturalsize(torrent_stream.file_size, binary=True, format='%.2f')}"
         is_marked = show_downloaded_marker and torrent_stream.is_persisted_torrent
+        is_last_used_marked = torrent_stream.is_last_used and not is_marked
         effective_seeders = (
             torrent_stream.combined_seeders
             if torrent_stream.combined_seeders is not None
@@ -315,19 +318,27 @@ class StremioStream(BaseModel):
             )
         )
 
-        readable_is_persisted = DOWNLOADED_MARKER if is_marked else None
+        readable_status = (
+            DOWNLOADED_MARKER
+            if is_marked
+            else (LAST_USED_MARKER if is_last_used_marked else None)
+        )
 
         name = " | ".join(
             compact(
-                [readable_is_persisted, readable_resolutions, readable_video_qualities]
+                [readable_status, readable_resolutions, readable_video_qualities]
             )
         )
-        persisted_banner = DOWNLOADED_BANNER if is_marked else None
+        status_banner = (
+            DOWNLOADED_BANNER
+            if is_marked
+            else (LAST_USED_BANNER if is_last_used_marked else None)
+        )
         file_name_line = f"📁 {torrent_stream.file_name}" if is_series else None
         description = "\n".join(
             compact(
                 [
-                    persisted_banner,
+                    status_banner,
                     file_name_line,
                     description_first_line,
                     description_second_line,

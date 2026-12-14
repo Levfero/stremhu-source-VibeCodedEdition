@@ -178,6 +178,9 @@ class Config(BaseSettings):
     # PLAYBACK_HISTORY_BACKGROUND=false visszaállítja a korábbi utat, ahol minden GET/HEAD kérés
     # megvárja a zárolt, szálon futó írást.
     playback_history_background: bool = True
+    # Lejátszási előzmények automatikus megőrzési ideje napban (napi takarítás).
+    # 0 = kikapcsolva; a tényleges határ mindig legalább a legnagyobb beállított keep_seed_seconds.
+    playback_history_retention_days: int = Field(default=180, ge=0)
     # Indexerről letöltött .torrent dekódolt törzsének felső határa.
     # 48 MiB: a G15-ben natívan elfogadott legnagyobb metaadat (41,9 MB) felett;
     # felhasználói döntés 2026-11-07 (CR15a).

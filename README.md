@@ -26,7 +26,7 @@
 > **Fork információk és köszönetnyilvánítás**
 > Ez a repository, a **`stremhu-source-VibeCodedEdition`**, a hivatalos **[StremHU Source](https://github.com/s4pp1/stremhu-source)** projekt forkja. Az eredeti szerzője és fejlesztője **[s4pp1](https://github.com/s4pp1)**; minden alapfunkció az ő munkája.
 > - **Viszonyítási alap (Upstream):** [`s4pp1/stremhu-source`](https://github.com/s4pp1/stremhu-source), `8c99c7d` commit. A dokumentumban: **`s4pp1/stremhu-source` (Upstream `@8c99c7d`)**.
-> - **Upstream-szinkron:** a fork az upstream `f3ffff3`-ig (2026-11-09) érkezett változásait is tartalmazza: protokoll-titkosítás és uTP kapcsoló a relay-beállításokban (#292), csomagfrissítések (FastAPI 0.162, pydantic 2.14, SQLAlchemy 2.1.8, kliensoldali csomagok). Az összehasonlítás és a mérések viszonyítási alapja `@8c99c7d` marad.
+> - **Upstream-szinkron:** a fork az upstream `20b8d0f`-ig (2026-12-11) érkezett változásait is tartalmazza: protokoll-titkosítás és uTP kapcsoló a relay-beállításokban (#292), a HunTorrent `server_search=1` javítás (#298, innen felküldve) és csomagfrissítések (FastAPI 0.167, pydantic 2.14, SQLAlchemy 2.1.10, cryptography 51.0.1, kliensoldali csomagok; #308). Az összehasonlítás és a mérések viszonyítási alapja `@8c99c7d` marad.
 > - **Hivatalos weboldal és dokumentáció:** [https://stremhu.app](https://stremhu.app)
 > - **Hivatalos Docker image:** [s4pp1/stremhu-source:latest](https://hub.docker.com/r/s4pp1/stremhu-source)
 > - **A fork Docker image-e:** [levfero/stremhu-source:dev](https://hub.docker.com/r/levfero/stremhu-source)
@@ -63,7 +63,7 @@
 | **Fájlszintű feloldás** | Legnagyobb videófájl | `StreamFileResolver` + `SeriesParser`: évad/epizód (abszolút és szezonális számozás), évadcsomagok, extrák és menük kiszűrése (a „menu”/„sample” szó csak a fájlnév végén és `SxxEyy` nélkül jelöl extrát, így pl. a *The Menu* film megmarad) |
 | **Deduplikáció** | Indexerenként külön találat | `(info_hash, file_index)` kulcs, összesített seeder, több tracker jelölése, forráskonzisztens lejátszási URL (kikapcsolható) |
 | **Tracker-sorrend** | Seeder szerinti top-lista | Trackerenként váltakozó (fair) kiválasztás, legfeljebb 40 jelöltig |
-| **HunTorrent keresés** | A `/browse/` oldal HTML-jéből olvas; a HunTorrent ma már csak üres vázat ad, a találatokat a böngésző tölti be kódolva, így minden keresés hibaüzenet nélkül 0 találatot ad (az upstream mai `main`-jén, `f3ffff3`-on is) | `server_search=1`: a HunTorrent a találatokat szerveroldalon, a megszokott táblázatos vagy poszter HTML-ben adja; IMDb- és szöveges keresés, lapozás, regressziós teszttel |
+| **HunTorrent keresés** | A `/browse/` oldal HTML-jéből olvas; a HunTorrent ma már csak üres vázat ad, a találatokat a böngésző tölti be kódolva, így minden keresés hibaüzenet nélkül 0 találatot ad (`@8c99c7d`-on; az upstream `main` később, `bc33b67`-ban átvette a `server_search=1` javítást) | `server_search=1`: a HunTorrent a találatokat szerveroldalon, a megszokott táblázatos vagy poszter HTML-ben adja; IMDb- és szöveges keresés, lapozás, regressziós teszttel |
 | **Hangsáv- és feliratjelölés** | Kategóriából becsült nyelv | Tech Info / MediaInfo elemző: valós `🇯🇵 Jap`, `🇬🇧 Eng`, `🇭🇺 Hun` sávok, téves `ENG` eltávolítása, `💬 🇭🇺 Felirat` jelölés |
 | **Külső feliratok** | — | `.srt`, `.vtt`, `.ass`, `.ssa` a torrentből; ASS/SSA → WebVTT, kooperatív (szeletelt) konverzióval |
 | **Aktív lejátszás követése** | — | A felirat a ténylegesen lejátszott torrenthez tartozik; nincs második torrentindítás a felirat miatt |
@@ -268,7 +268,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-01, az érvénytelen torrent okának naplózása után): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **960 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-12-14, upstream `20b8d0f` szinkron): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **960 passed / 64 snapshot**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -279,7 +279,7 @@ npm run format
 npm run build
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-11-28): vitest 5 tesztfájl / 22 teszt, lint, format és build sikeres.
+`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-14, upstream `20b8d0f` szinkron): vitest 7 tesztfájl / 28 teszt, lint, format és build sikeres.
 
 **Dokumentáció**
 - Belépési pont: [docs/README.md](./docs/README.md)

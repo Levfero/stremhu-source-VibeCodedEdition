@@ -127,7 +127,7 @@ class RelayService:
         self._connection_policy_lock = threading.RLock()
         self._torrent_connections_limit = 20
         self._torrents: dict[libtorrent.sha1_hash, Torrent] = {}
-        self._loop = asyncio.get_event_loop()
+        self._loop = asyncio.get_running_loop()
         self.priority_update_queue: asyncio.Queue[str] = asyncio.Queue()
 
         self._piece_fetch_tasks: dict[tuple[str, int], asyncio.Task[bytes]] = {}
@@ -180,9 +180,20 @@ class RelayService:
             self._enqueue_priority, info_hash
         )
 
+    @property
+    def _priority_pending(self) -> set[str]:
+        # Getter-only: az object.__new__-ot használó tesztek nem futtatják az __init__-et,
+        # ezért a set itt lazán jön létre. Szándékosan nincs assignálása se az __init__-ben.
+        return self.__dict__.setdefault("_priority_pending", set())
+
     def _enqueue_priority(self, info_hash: str) -> None:
-        if getattr(self, "_accepting", True):
-            self.priority_update_queue.put_nowait(info_hash)
+        if not getattr(self, "_accepting", True):
+            return
+        pending = self._priority_pending
+        if info_hash in pending:
+            return
+        pending.add(info_hash)
+        self.priority_update_queue.put_nowait(info_hash)
 
     def stop_admission(self) -> None:
         self._accepting = False
@@ -200,6 +211,9 @@ class RelayService:
                 except asyncio.QueueEmpty:
                     break
 
+            # A kulcsokat a feldolgozás ELŐTT visszavesszük: az await alatt érkező trigger
+            # egyébként a még bent lévő kulcs miatt eldobódna, és a frissítés elveszne.
+            self._priority_pending.difference_update(info_hashes)
             for info_hash in info_hashes:
                 sha1_hash = self._parse_info_hash(info_hash)
                 if torrent := self._torrents.get(sha1_hash):
@@ -672,6 +686,7 @@ class RelayService:
             self._torrents.clear()
             while not self.priority_update_queue.empty():
                 self.priority_update_queue.get_nowait()
+            self._priority_pending.clear()
             holder = [self._libtorrent_session]
             del self._libtorrent_session
             try:

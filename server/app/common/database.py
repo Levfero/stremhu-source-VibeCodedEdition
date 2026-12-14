@@ -13,6 +13,7 @@ from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass, Session, sessionm
 from sqlalchemy.types import DateTime, TypeDecorator
 
 from app.common.commit_actions import commit_session, discard_commit_actions
+from app.common.logger import logger
 from app.config import config
 
 # Naming convention is CRITICAL for SQLite migrations in Alembic
@@ -144,5 +145,9 @@ for path in root_path.rglob("models.py"):
     module_name = "app." + ".".join(relative_path.with_suffix("").parts)
     try:
         importlib.import_module(module_name)
-    except Exception:
-        pass
+    except Exception as error:
+        logger.warning(
+            "Modell-import kimaradt: module=%s kind=%s",
+            module_name,
+            type(error).__name__,
+        )

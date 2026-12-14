@@ -35,5 +35,5 @@ def sync_database_and_settings(app: FastAPI) -> None:
             relay_settings_service.sync_settings()
 
         logger.info("✅ Rendszerindításkori szinkronizációk sikeresen lefutottak.")
-    except Exception:
-        logger.exception("❌ Hiba történt a szinkronizáció alatt!")
+    except Exception as error:
+        logger.error("operation=boot-sync kind=%s", type(error).__name__)

@@ -177,6 +177,9 @@ _SUBTITLE_INLINE_RAW_MAX_BYTES = 2 * 1024 * 1024
 
 # Kulcs: (indexer_id, torrent_id, file_index, is_vtt_converted) -> a TÉNYLEGES reprezentáció.
 # Érték: (timestamp, media_type, disp_name, content_bytes)
+# Invariáns: a megosztott state-et (cache, bájtszámláló, alias) szinkron, await nélküli
+# műveletekkel módosítjuk, ezért a loop szálán atomiak; a per-kulcs KeyedLock csak a
+# párhuzamos letöltést serializálja, a cache-szerkezetet nem.
 SubtitleCacheKey = tuple[str, str, int, bool]
 _subtitle_content_cache: dict[SubtitleCacheKey, tuple[float, str, str, bytes]] = {}
 _subtitle_cache_bytes = 0

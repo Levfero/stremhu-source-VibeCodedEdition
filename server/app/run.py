@@ -45,15 +45,20 @@ def start_server():
         protocol = "https"
         url = f"{protocol}://{boot_config.network_settings.host}"
 
-    console.print()
-    console.print(
-        Panel(
-            f"🚀 A szerver a [bold cyan underline]{url}[/] címen érhető el! 🚀",
-            border_style="bold green",
-            expand=False,
+    if url is None:
+        console.print(
+            "\n[bold red]‼️ Ismeretlen hálózati mód; a szerver címe nem ismerhető le.[/]\n"
         )
-    )
-    console.print()
+    else:
+        console.print()
+        console.print(
+            Panel(
+                f"🚀 A szerver a [bold cyan underline]{url}[/] címen érhető el! 🚀",
+                border_style="bold green",
+                expand=False,
+            )
+        )
+        console.print()
 
     hypercorn_config = Config()
     hypercorn_config.application_path = "app.main:app"

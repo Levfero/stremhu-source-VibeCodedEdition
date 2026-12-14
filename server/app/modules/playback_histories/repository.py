@@ -37,7 +37,10 @@ class PlaybackHistoryRepository:
                 mark_stream_cache_dirty(self.db, payload.user_id)
         except IntegrityError:
             existing = self.find_by_id(payload.playback_id)
-            assert existing is not None
+            if existing is None:
+                raise RuntimeError(
+                    "A playback_histories savepoint IntegrityError után nem található a sor."
+                ) from None
             return existing
 
         return playback_history

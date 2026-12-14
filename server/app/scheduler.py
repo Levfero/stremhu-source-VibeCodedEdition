@@ -16,6 +16,9 @@ from app.modules.network.background_tasks import (
     run_network_ip_sync,
 )
 from app.modules.pairings.background_tasks import run_expired_pairings_cleanup
+from app.modules.playback_histories.background_tasks import (
+    run_playback_histories_retention_cleanup,
+)
 from app.modules.torrent_files.background_tasks import (
     run_torrent_files_retention_cleanup,
 )
@@ -131,6 +134,16 @@ def setup_scheduler() -> ManagedScheduler:
         hour=3,
         minute=0,
         id="torrent_files_cleanup",
+        replace_existing=True,
+    )
+
+    # Lejátszási előzmények tisztítása (naponta hajnali 3:30-kor, alapból 180 nap felett)
+    scheduler.add_owned_job(
+        run_playback_histories_retention_cleanup,
+        trigger="cron",
+        hour=3,
+        minute=30,
+        id="playback_histories_cleanup",
         replace_existing=True,
     )
 

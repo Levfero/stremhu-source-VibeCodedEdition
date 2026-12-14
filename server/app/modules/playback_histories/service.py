@@ -1,3 +1,6 @@
+from collections.abc import Collection
+from datetime import datetime, timedelta
+
 from fastapi import HTTPException, status
 
 from app.common.schemas.pagination import PaginationParams
@@ -38,6 +41,24 @@ class PlaybackHistoriesService:
     def delete(self, playback_id: str) -> None:
         playback_history = self.get_by_id(playback_id)
         self._repository.delete(playback_history)
+
+    def cleanup_expired(
+        self,
+        *,
+        retention_days: int,
+        max_keep_seed_seconds: int = 0,
+        active_playback_ids: Collection[str] = (),
+        now: datetime | None = None,
+    ) -> int:
+        """Törli a megőrzési időn túli előzményeket; a határ sosem rövidebb a seedidőnél."""
+        if retention_days <= 0:
+            return 0
+        effective_seconds = max(retention_days * 86_400, max(max_keep_seed_seconds, 0))
+        cutoff = (now or datetime.now()) - timedelta(seconds=effective_seconds)
+        return self._repository.delete_older_than(
+            cutoff,
+            exclude_playback_ids=active_playback_ids,
+        )
 
     def _ensure_exists(
         self,

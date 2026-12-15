@@ -611,10 +611,7 @@ class _SourceSearch:
     def _store_snapshots(
         self, items: list[tuple[str, str, bytes]]
     ) -> list[TorrentFileSnapshot]:
-        return [
-            TorrentFileSnapshot.from_model(torrent_file)
-            for torrent_file in self._files.create_many(items)
-        ]
+        return self._files.create_many_snapshots(items)
 
     async def _download_torrent_bytes(
         self, indexer_torrent: IndexerTorrent

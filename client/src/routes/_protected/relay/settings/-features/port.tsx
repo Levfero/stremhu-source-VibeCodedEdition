@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { isEmpty } from 'lodash'
+import { isEmptyText } from '@/shared/lib/text'
 import { toast } from 'sonner'
 import * as z from 'zod'
 
@@ -80,7 +80,7 @@ export function Port() {
                   onChange={(e) => {
                     const value = e.target.value
 
-                    if (isEmpty(value)) {
+                    if (isEmptyText(value)) {
                       field.handleChange('0')
                     } else {
                       field.handleChange(e.target.value)

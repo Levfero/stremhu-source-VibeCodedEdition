@@ -1,4 +1,4 @@
-import { isEmpty } from 'lodash'
+import { isEmptyText } from '@/shared/lib/text'
 import type { MouseEventHandler, SubmitEventHandler } from 'react'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -39,7 +39,7 @@ export function AddUserDialog(dialog: OpenedDialog) {
       try {
         await addUser({
           ...value,
-          password: isEmpty(value.password) ? null : value.password,
+          password: isEmptyText(value.password) ? null : value.password,
         })
         toast.success(`${value.username} sikeresen létrehozva!`)
         dialogsStore.closeDialog(dialog.id)

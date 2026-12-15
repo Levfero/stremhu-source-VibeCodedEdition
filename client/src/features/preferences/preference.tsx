@@ -1,6 +1,6 @@
 import type { LinkProps } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
-import { upperFirst } from 'lodash'
+import { upperFirst } from '@/shared/lib/text'
 import { EditIcon, TrashIcon } from 'lucide-react'
 import type { MouseEventHandler } from 'react'
 import { toast } from 'sonner'

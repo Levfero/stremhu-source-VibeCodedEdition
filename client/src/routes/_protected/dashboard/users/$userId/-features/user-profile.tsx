@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { capitalize } from 'lodash'
+import { capitalize } from '@/shared/lib/text'
 import {
   PencilIcon,
   ShieldUserIcon,

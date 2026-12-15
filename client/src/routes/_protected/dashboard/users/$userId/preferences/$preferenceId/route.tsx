@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { upperFirst } from 'lodash'
+import { upperFirst } from '@/shared/lib/text'
 import * as z from 'zod'
 
 import { getUserPreference } from '@/shared/queries/users'

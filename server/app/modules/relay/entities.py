@@ -24,6 +24,7 @@ from app.common.constants import (
 from app.common.logger import logger
 from app.common.torrent_info import TorrentFileInfo, TorrentInfo
 from app.config import config
+from app.modules.relay.schemas import cache_total_size
 from app.modules.torrent_streams.utils.resolver_helpers import detect_subtitle_language
 from app.modules.torrent_streams.utils.stream_file_resolver import StreamFileResolver
 
@@ -43,6 +44,8 @@ class Torrent:
         self.info_hash = torrent_info.info_hash
         self.name = torrent_info.name
         self.total_size = torrent_info.size
+        # A RelayTorrent poll a metaadat nélküli natív hívás helyett innen olvashat.
+        cache_total_size(self.info_hash, self.total_size)
 
         self.piece_size = torrent_info.piece_size
         self.piece_count = math.ceil(self.total_size / self.piece_size) if self.piece_size else 0

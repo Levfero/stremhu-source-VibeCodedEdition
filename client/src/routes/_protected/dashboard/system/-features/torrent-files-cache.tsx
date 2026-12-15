@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { isEmpty } from 'lodash'
+import { isEmptyText } from '@/shared/lib/text'
 import { BrushCleaningIcon } from 'lucide-react'
 import type { MouseEventHandler } from 'react'
 import { useMemo } from 'react'
@@ -143,7 +143,7 @@ export function TorrentFilesCache() {
                   onChange={(e) => {
                     const value = e.target.value
 
-                    if (isEmpty(value)) {
+                    if (isEmptyText(value)) {
                       field.handleChange(null)
                     } else {
                       field.handleChange(e.target.value)

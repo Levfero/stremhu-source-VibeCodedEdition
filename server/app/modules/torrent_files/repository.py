@@ -2,7 +2,7 @@ import datetime
 
 from sqlalchemy import and_, false, or_
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, defer, joinedload
 
 from app.modules.torrent_files.models import TorrentFileModel
 from app.modules.torrent_files.schemas import TorrentFileIdentifier, TorrentFilesFilter
@@ -50,10 +50,16 @@ class TorrentFilesRepository:
     def find_list(
         self,
         filter: TorrentFilesFilter | None = None,
+        *,
+        defer_torrent_bytes: bool = False,
     ) -> list[TorrentFileModel]:
-        query = self.db.query(TorrentFileModel).options(
-            joinedload(TorrentFileModel.indexer_account)
-        )
+        options = [joinedload(TorrentFileModel.indexer_account)]
+        # A nyers .torrent BLOB csak ott kell, ahol a hívó a Session zárása után is
+        # olvassa; a snapshot-utak (find_snapshots, create_many_snapshots) ezt kihagyhatják.
+        if defer_torrent_bytes:
+            options.append(defer(TorrentFileModel.torrent_bytes))
+
+        query = self.db.query(TorrentFileModel).options(*options)
 
         if filter:
             if filter.indexer_id:

@@ -1,4 +1,4 @@
-import { isEmpty } from 'lodash'
+import { isEmptyText } from '@/shared/lib/text'
 import type { MouseEventHandler, SubmitEventHandler } from 'react'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
@@ -213,7 +213,7 @@ export function EditIndexerDialog(dialog: OpenedDialog & EditIndexerDialog) {
                       onChange={(e) => {
                         const value = e.target.value
 
-                        if (isEmpty(value)) {
+                        if (isEmptyText(value)) {
                           field.handleChange(null)
                         } else {
                           field.handleChange(e.target.value)

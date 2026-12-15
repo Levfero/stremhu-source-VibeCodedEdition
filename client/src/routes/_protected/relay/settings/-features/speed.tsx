@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { isEmpty } from 'lodash'
+import { isEmptyText } from '@/shared/lib/text'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -118,7 +118,7 @@ export function Speed() {
                   onChange={(e) => {
                     const value = e.target.value
 
-                    if (isEmpty(value)) {
+                    if (isEmptyText(value)) {
                       field.handleChange(null)
                     } else {
                       field.handleChange(value)
@@ -150,7 +150,7 @@ export function Speed() {
                   onChange={(e) => {
                     const value = e.target.value
 
-                    if (isEmpty(value)) {
+                    if (isEmptyText(value)) {
                       field.handleChange(null)
                     } else {
                       field.handleChange(e.target.value)

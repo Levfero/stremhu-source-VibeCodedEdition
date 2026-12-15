@@ -33,12 +33,17 @@ class IsolatedTorrentFilesService:
     def find_snapshots(
         self, identifiers: list[TorrentFileIdentifier]
     ) -> list[TorrentFileSnapshot]:
-        """Session nélküli leírók rövid életű, korlátozott olvasó session-ben; a snapshot még a Session zárása előtt épül."""
+        """Session nélküli leírók rövid életű, korlátozott olvasó session-ben; a snapshot még a Session zárása előtt épül.
+
+        A nyers BLOB deferelve: a snapshot nem tartalmazza, és az ``info`` a
+        ``TorrentFileModel`` saját cache-éből vagy a process-szintű tárból jön.
+        """
         with shared_read_session() as local_db:
             return [
                 TorrentFileSnapshot.from_model(torrent_file)
                 for torrent_file in TorrentFilesRepository(local_db).find_list(
-                    filter=TorrentFilesFilter(identifiers=identifiers)
+                    filter=TorrentFilesFilter(identifiers=identifiers),
+                    defer_torrent_bytes=True,
                 )
             ]
 
@@ -118,6 +123,60 @@ class IsolatedTorrentFilesService:
             for model in all_models:
                 local_db.expunge(model)
             return all_models
+
+    def create_many_snapshots(
+        self, items: list[tuple[str, str, bytes]]
+    ) -> list[TorrentFileSnapshot]:
+        """Kötegelt mentés, ahol a snapshotok még a nyitott Sessionben épülnek.
+
+        A ``create_many``-hoz képest a nyers BLOB-ot a lekérdezés nem hozza magához,
+        és nincs expunge sem: a DetachedInstanceError így a hideg
+        ``_TORRENT_INFO_CACHE`` és meglévő sor kombinációjában sem jöhet létre.
+        """
+        if not items:
+            return []
+
+        with isolated_db_session() as local_db:
+            repo = TorrentFilesRepository(local_db)
+            identifiers = [
+                TorrentFileIdentifier(indexer_id=iid, torrent_id=tid)
+                for iid, tid, _ in items
+            ]
+            existing = repo.find_list(
+                filter=TorrentFilesFilter(identifiers=identifiers),
+                defer_torrent_bytes=True,
+            )
+            existing_map: dict[tuple[str, str], TorrentFileModel] = {
+                (tf.indexer_id, tf.torrent_id): tf for tf in existing
+            }
+
+            to_insert: list[TorrentFileModel] = []
+            seen: set[tuple[str, str]] = set(existing_map.keys())
+            for iid, tid, t_bytes in items:
+                if (iid, tid) in seen:
+                    continue
+                seen.add((iid, tid))
+                try:
+                    to_insert.append(
+                        TorrentFileModel(
+                            indexer_id=iid,
+                            torrent_id=tid,
+                            torrent_bytes=t_bytes,
+                        )
+                    )
+                except Exception as e:
+                    logger.warning(
+                        f"⚠️ Érvénytelen torrent fájl átugorva (batch): indexer: {iid}, torrent_id: {tid} ({e})"
+                    )
+
+            if to_insert:
+                repo.create_many_ignore_duplicates(to_insert)
+
+            all_models = repo.find_list(
+                filter=TorrentFilesFilter(identifiers=identifiers),
+                defer_torrent_bytes=True,
+            )
+            return [TorrentFileSnapshot.from_model(model) for model in all_models]
 
     def _touch(
         self, identifiers: TorrentFileIdentifier | list[TorrentFileIdentifier]

@@ -1,5 +1,4 @@
 import { useForm } from '@tanstack/react-form'
-import { isEmpty } from 'lodash'
 import { toast } from 'sonner'
 import * as z from 'zod'
 
@@ -13,6 +12,7 @@ import {
 import { Field, FieldError } from '@/shared/components/ui/field'
 import { InputGroup, InputGroupInput } from '@/shared/components/ui/input-group'
 import type { UserResponse } from '@/shared/lib/source/source-client'
+import { isEmptyText } from '@/shared/lib/text'
 import { parseApiError } from '@/shared/lib/utils'
 import { useUserUpdate } from '@/shared/queries/users'
 
@@ -85,7 +85,7 @@ export function MaxConcurrentStreams(props: MaxConcurrentStreamsProps) {
                   onChange={(e) => {
                     const value = e.target.value
 
-                    if (isEmpty(value)) {
+                    if (isEmptyText(value)) {
                       field.handleChange(null)
                     } else {
                       field.handleChange(value)

@@ -1865,6 +1865,63 @@
       ]
     },
     {
+      "path": "docs/feature/p1-p5-p6-p10.md",
+      "doc_id": "feature-perf-p1-p5-p6-p10",
+      "title": "P1/P5/P6/P10 — BLOB-defer, statikus cache, lodash-mentes bundle, total_size cache",
+      "kind": "feature-reference",
+      "status": "implemented",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "P1",
+        "P5",
+        "P6",
+        "P10",
+        "blob-defer",
+        "cache-control",
+        "lodash",
+        "total-size",
+        "bundle"
+      ],
+      "source_commit": null,
+      "baseline": "main@a2616364",
+      "verification": "Ruff; basedpyright a változtatott fájlokon 0 hiba; pytest 981 passed (test_auth_rate_limits külön, 9 passed), 64 snapshot; vitest 7 fájl / 28 teszt; npm lint, prettier check, build; helyi Docker image build, konténer health 200, Cache-Control ellenőrizve asseten és gyökerén; 2026-12-15",
+      "structure_reviewed": "2026-12-15",
+      "related_docs": [
+        "docs/feature/README.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/modules/torrent_files/repository.py",
+        "server/app/modules/torrent_files/isolated_service.py",
+        "server/app/modules/torrent_source_provider/service.py",
+        "server/app/common/spa_static_files.py",
+        "server/app/modules/relay/schemas.py",
+        "server/app/modules/relay/entities.py",
+        "client/src/shared/lib/text.ts",
+        "client/src/shared/lib/utils.ts"
+      ],
+      "sections": [
+        {
+          "title": "Tételek",
+          "anchor": "doc-tetel",
+          "level": 2
+        },
+        {
+          "title": "Invariánsok",
+          "anchor": "doc-invariansok",
+          "level": 2
+        },
+        {
+          "title": "Verification",
+          "anchor": "doc-verification",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/main-audit.md",
       "doc_id": "feature-main-audit",
       "title": "Main teljesítményaudit — streamlista-feloldás és event loop",

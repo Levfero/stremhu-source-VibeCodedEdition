@@ -1,4 +1,3 @@
-import { isEmpty } from 'lodash'
 import type { MouseEventHandler, SubmitEventHandler } from 'react'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
@@ -32,6 +31,7 @@ import {
 import { Separator } from '@/shared/components/ui/separator'
 import { Switch } from '@/shared/components/ui/switch'
 import { useAppForm } from '@/shared/contexts/form-context'
+import { isEmptyText } from '@/shared/lib/text'
 import { parseApiError } from '@/shared/lib/utils'
 import { useIndexerUpdate } from '@/shared/queries/indexers'
 
@@ -213,7 +213,7 @@ export function EditIndexerDialog(dialog: OpenedDialog & EditIndexerDialog) {
                       onChange={(e) => {
                         const value = e.target.value
 
-                        if (isEmpty(value)) {
+                        if (isEmptyText(value)) {
                           field.handleChange(null)
                         } else {
                           field.handleChange(e.target.value)

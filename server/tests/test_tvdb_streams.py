@@ -938,7 +938,7 @@ async def test_batch_torrent_download_and_save_single_transaction():
         )
         for tid in ["101", "102", "103"]
     }
-    mock_isolated_files.create_many.return_value = [
+    mock_isolated_files.create_many_snapshots.return_value = [
         s.torrent_file for s in sources_by_id.values()
     ]
 
@@ -951,9 +951,9 @@ async def test_batch_torrent_download_and_save_single_transaction():
 
     sources = await provider._shared_search()._sync_torrent_files(torrents)
     assert len(sources) == 3
-    # Egyetlen kötegelt create_many tranzakció futott le 3 külön create helyett
-    mock_isolated_files.create_many.assert_called_once()
-    batch_arg = mock_isolated_files.create_many.call_args.args[0]
+    # Egyetlen kötegelt tranzakció futott le 3 külön create helyett
+    mock_isolated_files.create_many_snapshots.assert_called_once()
+    batch_arg = mock_isolated_files.create_many_snapshots.call_args.args[0]
     assert len(batch_arg) == 3
     assert [item[1] for item in batch_arg] == ["101", "102", "103"]
 

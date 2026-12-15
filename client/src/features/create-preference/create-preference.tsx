@@ -1,6 +1,5 @@
 import type { LinkProps } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
-import { upperFirst } from 'lodash'
 
 import {
   Card,
@@ -21,6 +20,7 @@ import { RadioGroup, RadioGroupItem } from '@/shared/components/ui/radio-group'
 import { Separator } from '@/shared/components/ui/separator'
 import { withForm } from '@/shared/contexts/form-context'
 import type { PreferenceResponse } from '@/shared/lib/source/source-client'
+import { upperFirst } from '@/shared/lib/text'
 
 import { PreferenceForm } from '../preference-form/preference-form'
 import { preferenceFormValues } from '../preference-form/preference-form-values'

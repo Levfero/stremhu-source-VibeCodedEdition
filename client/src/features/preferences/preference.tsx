@@ -1,6 +1,5 @@
 import type { LinkProps } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
-import { upperFirst } from 'lodash'
 import { EditIcon, TrashIcon } from 'lucide-react'
 import type { MouseEventHandler } from 'react'
 import { toast } from 'sonner'
@@ -15,6 +14,7 @@ import {
   ItemTitle,
 } from '@/shared/components/ui/item'
 import type { PreferenceResponse } from '@/shared/lib/source/source-client'
+import { upperFirst } from '@/shared/lib/text'
 import { parseApiError } from '@/shared/lib/utils'
 
 interface PreferenceProps {

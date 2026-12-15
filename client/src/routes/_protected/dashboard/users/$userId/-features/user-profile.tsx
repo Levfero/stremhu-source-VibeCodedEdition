@@ -1,7 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { capitalize } from 'lodash'
 import {
   PencilIcon,
   ShieldUserIcon,
@@ -38,6 +37,7 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select'
 import type { UserResponse } from '@/shared/lib/source/source-client'
+import { capitalize } from '@/shared/lib/text'
 import { assertExists, parseApiError } from '@/shared/lib/utils'
 import { getMe } from '@/shared/queries/me'
 import { getSystemRoles } from '@/shared/queries/system'

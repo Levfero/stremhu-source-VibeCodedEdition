@@ -1,8 +1,16 @@
 import type { ClassValue } from 'clsx'
 import { clsx } from 'clsx'
 import { format } from 'date-fns'
-import { get, isArray } from 'lodash'
 import { twMerge } from 'tailwind-merge'
+
+function readDetail(error: unknown): unknown {
+  if (typeof error !== 'object' || error === null) return undefined
+  const response = (error as { response?: unknown }).response
+  if (typeof response !== 'object' || response === null) return undefined
+  const data = (response as { data?: unknown }).data
+  if (typeof data !== 'object' || data === null) return undefined
+  return (data as { detail?: unknown }).detail
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -11,18 +19,12 @@ export function cn(...inputs: ClassValue[]) {
 export function parseApiError(error: unknown): string {
   let message = 'Váratlan hiba történt, próbáld újra!'
 
-  const errorMessage: string | string[] = get(error, [
-    'response',
-    'data',
-    'detail',
-  ])
+  const errorMessage: unknown = readDetail(error)
 
   if (errorMessage) {
-    if (isArray(errorMessage)) {
-      message = errorMessage.join('\n')
-    } else {
-      message = errorMessage
-    }
+    message = Array.isArray(errorMessage)
+      ? errorMessage.join('\n')
+      : (errorMessage as string)
   }
 
   return message

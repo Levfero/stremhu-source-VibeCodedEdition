@@ -1,7 +1,7 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { upperFirst } from 'lodash'
 import * as z from 'zod'
 
+import { upperFirst } from '@/shared/lib/text'
 import { getMePreference } from '@/shared/queries/me'
 
 const preferenceParamsSchema = z.object({

@@ -5,6 +5,7 @@ a deadline raises the piece to priority 7, and reset_piece_deadline leaves an
 unfinished piece at priority 1. The legacy policy must produce today's deadlines.
 """
 
+import threading
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -70,6 +71,11 @@ def make_torrent(piece_size: int, pieces: int, have: set[int] | None = None) -> 
     torrent._default_piece_priority = PRIO_0
     torrent._current_piece_priority = PRIO_0
     torrent._active_deadlines = {}
+    torrent._prefetch_lock = threading.Lock()
+    torrent._watch_progress = {}
+    torrent._prefetch_plan = None
+    torrent._prefetch_pieces = set()
+    torrent._prefetch_attempted = {}
     file = File(cast(Any, SimpleNamespace(name="movie.mkv", size=piece_size * pieces, offset=0, index=0)), torrent)
     torrent.files = {0: file}
     return torrent, file, handle

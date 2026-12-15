@@ -71,6 +71,8 @@ class LocalSeed:
         self.errors = []
         self.endpoints = []
         self.udp_transports = []
+        # info hash (hex) -> a kért darabok halmaza (a prefetch-bizonyítékhoz).
+        self.requested: dict[str, set[int]] = {}
         # info hash (hex) -> event-loop time (CLOCK_MONOTONIC, shared by containers on one host).
         self.first_handshake: dict[str, float] = {}
 
@@ -145,6 +147,7 @@ class LocalSeed:
                 remaining = min(piece_size, total_size - index * piece_size)
                 if index >= piece_count or not 0 < length <= 16384 or offset + length > remaining:
                     raise ValueError("Block request outside synthetic torrent")
+                self.requested.setdefault(info_hash.hex(), set()).add(index)
                 if profile is None:
                     writer.write(struct.pack("!IBII", length + 9, 7, index, offset) + _ZERO_BLOCK[:length])
                     await writer.drain()

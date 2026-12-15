@@ -1,0 +1,21 @@
+{
+  "tool_image": "stremhu-source:ne",
+  "images": {"C0": "stremhu-source:ne", "C1": "stremhu-source:ne"},
+  "reps": 3,
+  "cells": [
+    {"name": "fast-4m", "profile": "fast", "piece_size": 4194304},
+    {"name": "thin-4m", "profile": "thin", "piece_size": 4194304}
+  ],
+  "profiles": {
+    "fast": {"peers": 8, "profiles": [{"rate_bytes_per_s": 1000000, "latency_s": 0.02, "jitter_s": 0.01}]},
+    "thin": {"peers": 8, "profiles": [{"rate_bytes_per_s": 420000, "latency_s": 0.05, "jitter_s": 0.02}]}
+  },
+  "total_size": 268435456,
+  "episode_files": 2,
+  "episode_sizes": [134217728, 134217728],
+  "torrent_name": "Show.mkv",
+  "client": "next-episode",
+  "client_args": ["--bitrate-mbit", "22", "--buffer-s", "8"],
+  "tracker_interval": 10,
+  "app_env": {"C0": {"NEXT_EPISODE_PREFETCH": "false"}, "C1": {"NEXT_EPISODE_PREFETCH": "true"}}
+}

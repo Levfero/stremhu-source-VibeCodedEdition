@@ -938,10 +938,8 @@ async def test_batch_torrent_download_and_save_single_transaction():
         )
         for tid in ["101", "102", "103"]
     }
-    from app.modules.torrent_files.schemas import TorrentFileSnapshot
-
     mock_isolated_files.create_many_snapshots.return_value = [
-        TorrentFileSnapshot.from_model(s.torrent_file) for s in sources_by_id.values()
+        s.torrent_file for s in sources_by_id.values()
     ]
 
     provider = TorrentSourceProviderService(

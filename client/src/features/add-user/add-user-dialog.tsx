@@ -1,4 +1,3 @@
-import { isEmptyText } from '@/shared/lib/text'
 import type { MouseEventHandler, SubmitEventHandler } from 'react'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { useAppForm } from '@/shared/contexts/form-context'
+import { isEmptyText } from '@/shared/lib/text'
 import { parseApiError } from '@/shared/lib/utils'
 import { useAddUser } from '@/shared/queries/users'
 

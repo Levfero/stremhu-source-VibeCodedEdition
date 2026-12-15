@@ -1,6 +1,5 @@
 import { useForm } from '@tanstack/react-form'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { isEmptyText } from '@/shared/lib/text'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -19,6 +18,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/shared/components/ui/input-group'
+import { isEmptyText } from '@/shared/lib/text'
 import { parseApiError } from '@/shared/lib/utils'
 import { getRelaySettings, useUpdateRelaySetting } from '@/shared/queries/relay'
 

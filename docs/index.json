@@ -1922,6 +1922,83 @@
       ]
     },
     {
+      "path": "docs/feature/next-episode-prefetch.md",
+      "doc_id": "feature-next-episode-prefetch",
+      "title": "Okos, azonos torrenten belüli következő-epizód előtöltés",
+      "kind": "feature-reference",
+      "status": "implemented-behind-flag",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "prefetch",
+        "next-episode",
+        "relay",
+        "H&R",
+        "G0"
+      ],
+      "source_commit": "f5e49b16",
+      "baseline": "origin/main@f5e49b16 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)",
+      "verification": "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1030 passed / 64 snapshot (25 prefetch-teszt); Docker Desktop C0/C1 phase1only bizonyíték (C0 0 ep-2 darab, C1/0 pontosan 32-34 + 63); continuous/chunked blokkolva külön origin/main libtorrent seed-bontási viselkedés miatt; 2026-12-15",
+      "structure_reviewed": "2026-12-15",
+      "related_docs": [
+        "docs/feature/stream-performance.md",
+        "docs/feature/README.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/config.py",
+        "server/app/modules/relay/entities.py",
+        "server/app/modules/stream/router.py",
+        "server/app/modules/torrent_streams/utils/next_episode_resolver.py",
+        "server/tests/test_next_episode_prefetch.py",
+        "scripts/benchmark_sp_next_episode.py"
+      ],
+      "sections": [
+        {
+          "title": "Cél és összefoglaló",
+          "anchor": "doc-cel",
+          "level": 2
+        },
+        {
+          "title": "Mechanizmus és folyamat",
+          "anchor": "doc-mechanizmus",
+          "level": 2
+        },
+        {
+          "title": "Upstream diffmátrix",
+          "anchor": "doc-diffmatrix",
+          "level": 2
+        },
+        {
+          "title": "Érintett modulok és kritikus invariánsok",
+          "anchor": "doc-invariansok",
+          "level": 2
+        },
+        {
+          "title": "Konfiguráció",
+          "anchor": "doc-konfiguracio",
+          "level": 2
+        },
+        {
+          "title": "Tesztek és statikus ellenőrzés",
+          "anchor": "doc-ellenorzes",
+          "level": 2
+        },
+        {
+          "title": "Docker Desktop mérés (C0/C1 bizonyíték)",
+          "anchor": "doc-meres",
+          "level": 2
+        },
+        {
+          "title": "Korlátok, ismert blokkoló és visszaállás",
+          "anchor": "doc-korlatok",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/pa09-lazy-token-is-video.md",
       "doc_id": "feature-pa09-lazy-token-is-video",
       "title": "PA09 — lusta tokenaláírás és O(1) videó-ellenőrzés",

@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "fixtures"))
 from local_bt_seed import LocalSeed, PeerProfile
 from local_tracker import LocalTracker
-from synthetic_torrent import build
+from synthetic_torrent import build, build_multi
 
 
 async def main() -> None:
@@ -36,7 +36,12 @@ async def main() -> None:
     spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
     tracker_spec = spec.get("tracker")
     announce = f"http://{tracker_spec['advertise']}:{tracker_spec['port']}/announce" if tracker_spec else None
-    torrents = [build(t["name"], t["piece_size"], t["total_size"], announce) for t in spec["torrents"]]
+    torrents = []
+    for t in spec["torrents"]:
+        if t.get("files"):
+            torrents.append(build_multi(t["name"], t["piece_size"], t["files"], announce))
+        else:
+            torrents.append(build(t["name"], t["piece_size"], t["total_size"], announce))
     if args.torrent_dir:
         out = Path(args.torrent_dir)
         out.mkdir(parents=True, exist_ok=True)
@@ -54,7 +59,7 @@ async def main() -> None:
         # controller may run one peer per container and advertise all of them here.
         advertised = [tuple(p) for p in tracker_spec["peers"]] if tracker_spec.get("peers") else [
             (tracker_spec["advertise"], port) for _, port in seed.endpoints]
-        tracker = LocalTracker(advertised)
+        tracker = LocalTracker(advertised, interval=tracker_spec.get("interval", 900))
         await tracker.start(host, tracker_spec["port"])
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -67,6 +72,7 @@ async def main() -> None:
     stats = {"handshakes": seed.handshakes, "requests": seed.requests, "requests_ignored": seed.requests_ignored,
              "cancels": seed.cancels, "bytes_sent": seed.bytes_sent, "peak_connections": seed.peak_connections,
              "errors": seed.errors, "first_handshake_monotonic": seed.first_handshake,
+             "requested_pieces": {k: sorted(v) for k, v in seed.requested.items()},
              "tracker_announces": tracker.announces if tracker else None,
              "tracker_errors": tracker.errors if tracker else None}
     # Write the statistics before closing, so a slow close can never lose them.

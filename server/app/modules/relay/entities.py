@@ -3,7 +3,10 @@ from __future__ import annotations
 import asyncio
 import itertools
 import math
+import threading
+import time
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
@@ -21,11 +24,40 @@ from app.common.constants import (
     PRIO_0,
 )
 from app.common.logger import logger
+from app.common.schemas.internal import SeriesInfo
 from app.common.torrent_info import TorrentFileInfo, TorrentInfo, has_video_extension
 from app.config import config
 from app.modules.relay.schemas import cache_total_size
+from app.modules.torrent_streams.utils.next_episode_resolver import (
+    resolve_next_episode_file,
+)
 from app.modules.torrent_streams.utils.resolver_helpers import detect_subtitle_language
 from app.modules.torrent_streams.utils.stream_file_resolver import StreamFileResolver
+
+_WATCH_PROGRESS_MAX = 64
+_WATCH_PROGRESS_TTL_SECONDS = 6 * 3600.0
+_PREFETCH_ATTEMPTED_MAX = 256
+_PREFETCH_DEADLINE_STEP_MS = 1000
+_SEQ_TOLERANCE_BYTES = 4 * 1024 * 1024
+_TAIL_PROBE_BYTES = 2 * 1024 * 1024
+
+
+@dataclass(frozen=True, slots=True)
+class NextEpisodePrefetchPlan:
+    """Korlátos, csak darabokat tartalmazó előtöltési terv; a loop és a worker is olvassa."""
+
+    playback_id: str
+    file_index: int
+    pieces: tuple[int, ...]
+
+
+@dataclass
+class _WatchProgress:
+    """Playbackenkénti nézési előrehaladás (Fix 1): nem Stream-enként."""
+
+    first_seen_at: float
+    delivered_bytes: int
+    highest_seq_byte: int
 
 
 class Torrent:
@@ -68,6 +100,14 @@ class Torrent:
 
         self._active_deadlines: dict[int, int] = {}
 
+        # Next-episode prefetch állapot: a loop (note_watch_progress) és a worker
+        # (priority_manager/get_deadlines) is írja; rövid zárral védve (Fix 5).
+        self._prefetch_lock = threading.Lock()
+        self._watch_progress: dict[tuple[str, int], _WatchProgress] = {}
+        self._prefetch_plan: NextEpisodePrefetchPlan | None = None
+        self._prefetch_pieces: set[int] = set()
+        self._prefetch_attempted: dict[tuple[str, int], None] = {}
+
         self.files: dict[int, File] = {}
 
         for file_info in torrent_info.files:
@@ -87,6 +127,12 @@ class Torrent:
 
     def priority_manager(self):
         try:
+            if not self.has_active_streams and self._prefetch_plan is not None:
+                # Valódi lecsatlakozás: a terv nem élhet tovább (3. jegyzet); a
+                # be nem fejezett darabokat a lejjebb lévő reset-visszaállítás hozza vissza.
+                with self._prefetch_lock:
+                    self._prefetch_plan = None
+
             if self.has_active_streams and self._current_piece_priority != PRIO_0:
                 self._update_prioritize_pieces(PRIO_0)
 
@@ -95,11 +141,15 @@ class Torrent:
             target_deadlines = self.get_deadlines()
 
             restore_priority = config.relay_readahead_policy in ("window", "focus", "startfocus")
+            with self._prefetch_lock:
+                prefetch_pieces = frozenset(self._prefetch_pieces)
             for piece_index in list(self._active_deadlines.keys()):
                 if piece_index not in target_deadlines:
                     self.torrent_handle.reset_piece_deadline(piece_index)
                     self._active_deadlines.pop(piece_index)
-                    if restore_priority and not self.torrent_handle.have_piece(piece_index):
+                    if (
+                        restore_priority or piece_index in prefetch_pieces
+                    ) and not self.torrent_handle.have_piece(piece_index):
                         # G0: a reset_piece_deadline a be nem fejezett darabot 1-es prioritáson hagyja;
                         # tekerés után a régi ablak így tovább töltődne. Visszaállítjuk a háttérértékre.
                         self.torrent_handle.piece_priority(piece_index, self._current_piece_priority)
@@ -117,6 +167,12 @@ class Torrent:
             ):
                 self._update_prioritize_pieces(self._default_piece_priority)
 
+            if self._prefetch_plan is None and self._prefetch_pieces:
+                # A tervnek nincs több életterülete: a visszaállítás megtörtént, töröljük a tulajdonjogat.
+                with self._prefetch_lock:
+                    if self._prefetch_plan is None:
+                        self._prefetch_pieces.clear()
+
         except Exception:
             logger.exception("Hiba történt a prioritáskezelőben.")
 
@@ -125,6 +181,113 @@ class Torrent:
         priority: int,
     ) -> None:
         self._default_piece_priority = priority
+        self.service.trigger_priority_update(self.info_hash)
+
+    def _cap_prefetch_attempted(self) -> None:
+        # Beszúrási sorrendű dict: a legrégibb kulcs először esik ki (FIFO).
+        while len(self._prefetch_attempted) > _PREFETCH_ATTEMPTED_MAX:
+            self._prefetch_attempted.pop(next(iter(self._prefetch_attempted)), None)
+
+    def note_watch_progress(
+        self,
+        *,
+        playback_id: str,
+        file: File,
+        series_info: SeriesInfo | None,
+        imdb_id: str | None,
+        range_start_byte: int,
+        delivered_bytes: int,
+        now: float,
+    ) -> None:
+        """Nézési előrehaladás playbackenként (Fix 1 + 1. jegyzet).
+
+        A szigorú szekvencia-ellenőrzés nem zárja ki véglegesen az előtöltést:
+        resume/seek után, ha a kumulatív kiszolgált bájt eléri a ``min_bytes``-t
+        és az eltelt idő a ``min_seconds``-t, a further play előrehaladást hoz.
+        A kis, fájlvég közeli indító tail-próbákat (még a min-küszöbök alatt)
+        figyelmen kívül hagyjuk. A terv epizódonként legfeljebb egyszer indul.
+        """
+        if not config.next_episode_prefetch or series_info is None or not file.is_video:
+            return
+        key = (playback_id, file.file_info.index)
+        with self._prefetch_lock:
+            # TTL-pruning (5. jegyzet): a lejárt megfigyelések kidőlnek, nem csak a max-szám.
+            for stale_key in [
+                k for k, p in self._watch_progress.items()
+                if now - p.first_seen_at > _WATCH_PROGRESS_TTL_SECONDS
+            ]:
+                self._watch_progress.pop(stale_key, None)
+            prog = self._watch_progress.get(key)
+            if prog is None:
+                if len(self._watch_progress) >= _WATCH_PROGRESS_MAX:
+                    self._watch_progress.pop(next(iter(self._watch_progress)), None)
+                prog = _WatchProgress(first_seen_at=now, delivered_bytes=0, highest_seq_byte=-1)
+                self._watch_progress[key] = prog
+            prog.delivered_bytes += delivered_bytes
+            # 3. jegyzet: a kis, fájlvég közeli próbát soha nem használjuk highest_seq_byte-höz,
+            # amíg az valódi nézés még nem ért oda a fájlvéghez (akkor sem, ha -1).
+            near_eof_reached = (
+                prog.highest_seq_byte >= file.size - _TAIL_PROBE_BYTES - _SEQ_TOLERANCE_BYTES
+            )
+            tail_probe = (
+                range_start_byte + _TAIL_PROBE_BYTES >= file.size
+                and delivered_bytes <= _TAIL_PROBE_BYTES
+                and not near_eof_reached
+            )
+            if tail_probe:
+                prog.delivered_bytes -= delivered_bytes
+                return
+            seq_end = range_start_byte + delivered_bytes
+            if (
+                prog.highest_seq_byte < 0
+                or range_start_byte <= prog.highest_seq_byte + _SEQ_TOLERANCE_BYTES
+                or (
+                    prog.delivered_bytes >= config.next_episode_prefetch_min_bytes
+                    and now - prog.first_seen_at >= config.next_episode_prefetch_min_seconds
+                )
+            ):
+                prog.highest_seq_byte = max(prog.highest_seq_byte, seq_end)
+        progress_ratio = min(1.0, prog.highest_seq_byte / file.size) if file.size else 0.0
+        if (
+            progress_ratio < config.next_episode_prefetch_threshold
+            or prog.delivered_bytes < config.next_episode_prefetch_min_bytes
+            or now - prog.first_seen_at < config.next_episode_prefetch_min_seconds
+            or self._prefetch_plan is not None
+            or key in self._prefetch_attempted
+        ):
+            return
+        # A névfeldolgozáson és a feliratos darabokon NE tartsuk a zárat (5. jegyzet).
+        next_file = resolve_next_episode_file(self.torrent_info, file.file_info, series_info, imdb_id)
+        subtitle_pieces = (
+            self.files[next_file.index].get_matched_subtitle_pieces()
+            if next_file is not None and next_file.index in self.files
+            else set()
+        )
+        with self._prefetch_lock:
+            self._prefetch_attempted[key] = None
+            self._cap_prefetch_attempted()
+            if next_file is None:
+                return
+            # Újra-ellenőrzés zárlaton belül: a terv/élő streamek közben változhatnak.
+            if self._prefetch_plan is not None or not self.has_active_streams:
+                return
+            head_pieces = min(
+                math.ceil(config.next_episode_prefetch_head_bytes / self.piece_size),
+                config.next_episode_prefetch_max_pieces,
+            )
+            # 4. jegyzet: a head-tartomány soha ne lógjon át a következő fájl végén.
+            pieces = set(range(
+                next_file.start_piece_index,
+                min(next_file.start_piece_index + head_pieces, next_file.end_piece_index + 1),
+            ))
+            pieces.add(next_file.end_piece_index)
+            pieces.update(subtitle_pieces)
+            self._prefetch_plan = NextEpisodePrefetchPlan(
+                playback_id=playback_id,
+                file_index=next_file.index,
+                pieces=tuple(sorted(pieces)),
+            )
+            self._prefetch_pieces = set(self._prefetch_plan.pieces)
         self.service.trigger_priority_update(self.info_hash)
 
     def get_deadlines(self) -> dict[int, int]:
@@ -167,6 +330,47 @@ class Torrent:
                     )
                 else:
                     self._set_legacy_stream_deadlines(stream, file, target_deadlines)
+
+        plan = self._prefetch_plan
+        if plan is not None:
+            target_file = self.files.get(plan.file_index)
+            if target_file is not None and target_file.has_active_streams:
+                # A következő epizód elindult: a normál mechanizmus veszi át a darabjait.
+                with self._prefetch_lock:
+                    if self._prefetch_plan is plan:
+                        self._prefetch_plan = None
+            else:
+                if have is not None and all(have[piece] for piece in plan.pieces):
+                    # 5. jegyzet: a befejezett terv nem blokkol egy másik nézőt ugyanazon a packon.
+                    with self._prefetch_lock:
+                        if self._prefetch_plan is plan:
+                            self._prefetch_plan = None
+                elif have is not None:
+                    # Csak az azonnali lejátszási pufferre nézünk (a meglévő have bitfielden),
+                    # MINDEN aktális streamre, nem darabonkénti natív hívással (Fix 2 + 5. jegyzet).
+                    healthy = True
+                    for gate_file in self.files.values():
+                        if not gate_file.has_active_streams:
+                            continue
+                        for gate_stream in list(gate_file.streams.values()):
+                            if gate_stream.is_destroying:
+                                continue
+                            gate_end = min(
+                                gate_file.end_piece_index,
+                                gate_stream.current_stream_piece + self.critical_piece_count - 1,
+                            )
+                            if not all(
+                                have[piece]
+                                for piece in range(
+                                    gate_stream.current_stream_piece, gate_end + 1
+                                )
+                            ):
+                                healthy = False
+                    if healthy:
+                        base = (max(target_deadlines.values()) if target_deadlines else 0) + 2000
+                        for offset, piece_index in enumerate(plan.pieces):
+                            if not have[piece_index]:
+                                target_deadlines[piece_index] = base + offset * _PREFETCH_DEADLINE_STEP_MS
 
         return target_deadlines
 
@@ -509,6 +713,8 @@ class File:
         stream_end_byte: int,
         request: Request,
         raise_errors: bool = False,
+        series_info: SeriesInfo | None = None,
+        imdb_id: str | None = None,
     ) -> AsyncIterator[bytes]:
         stream = Stream(
             stream_id=str(uuid4()),
@@ -518,6 +724,8 @@ class File:
             file=self,
             stream_start_byte=stream_start_byte,
             stream_end_byte=stream_end_byte,
+            series_info=series_info,
+            imdb_id=imdb_id,
         )
 
         return await stream.start(request, raise_errors=raise_errors)
@@ -533,6 +741,8 @@ class Stream:
         file: File,
         stream_start_byte: int,
         stream_end_byte: int,
+        series_info: SeriesInfo | None = None,
+        imdb_id: str | None = None,
     ):
 
         self.id = stream_id
@@ -542,6 +752,8 @@ class Stream:
         self.file = file
         self.start_byte = stream_start_byte
         self.end_byte = stream_end_byte
+        self.series_info = series_info
+        self.imdb_id = imdb_id
 
         stream_start_piece_index, stream_end_piece_index = self._get_byte_to_piece(
             stream_start_byte=stream_start_byte,
@@ -657,12 +869,32 @@ class Stream:
 
                 view = memoryview(piece_buffer)[start_offset:end_offset]
 
+                piece_file_start = max(
+                    0,
+                    (piece_index * self.torrent.piece_size + start_offset) - self.file.offset,
+                )
                 disconnected = False
+                yielded_bytes = 0
                 for chunk_start in range(0, len(view), CHUNK_SIZE):
                     if await request.is_disconnected():
                         disconnected = True
                         break
-                    yield view[chunk_start : chunk_start + CHUNK_SIZE].tobytes()
+                    chunk = view[chunk_start : chunk_start + CHUNK_SIZE].tobytes()
+                    yielded_bytes += len(chunk)
+                    yield chunk
+
+                # A nézési előrehaladást a ténylegesen kiszolgált bájtokkal jegyezzük fel
+                # (1. + 2. jegyzet): részleges darab és mid-piece lecsatlakozás is számít.
+                if yielded_bytes > 0:
+                    self.torrent.note_watch_progress(
+                        playback_id=self.playback_id,
+                        file=self.file,
+                        series_info=self.series_info,
+                        imdb_id=self.imdb_id,
+                        range_start_byte=piece_file_start,
+                        delivered_bytes=yielded_bytes,
+                        now=time.monotonic(),
+                    )
 
                 if disconnected:
                     break

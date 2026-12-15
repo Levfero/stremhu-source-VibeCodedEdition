@@ -157,6 +157,8 @@ async def stream(
         request=request,
         stream_start_byte=parsed_range_header.start_byte,
         stream_end_byte=parsed_range_header.end_byte,
+        series_info=stream_token.series_info,
+        imdb_id=stream_token.imdb_id,
     )
 
     return _apply_capitalized_headers(

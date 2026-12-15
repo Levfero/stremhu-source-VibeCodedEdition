@@ -34,6 +34,7 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--indexer", default="ncore")
     parser.add_argument("--playbacks", type=int, default=0)
+    parser.add_argument("--episode-files", type=int, default=0)
     args = parser.parse_args()
 
     with isolated_db_session() as db:
@@ -51,6 +52,20 @@ def main() -> None:
         token = generate_stream_token(StreamToken(indexer_id=args.indexer, torrent_id=torrent_id, file_index=0,
                                                   playback_id=str(uuid.uuid4())))
         target = {"id": path.stem, "torrent_id": torrent_id, "token": token}
+        if args.episode_files:
+            from app.common.schemas.internal import SeriesInfo
+
+            episodes = []
+            for file_index in range(args.episode_files):
+                episodes.append({
+                    "file_index": file_index,
+                    "token": generate_stream_token(StreamToken(
+                        indexer_id=args.indexer, torrent_id=torrent_id, file_index=file_index,
+                        playback_id=str(uuid.uuid4()),
+                        series_info=SeriesInfo(season=1, episode=file_index + 1),
+                    )),
+                })
+            target["episodes"] = episodes
         if args.playbacks:
             playbacks = []
             for _ in range(args.playbacks):

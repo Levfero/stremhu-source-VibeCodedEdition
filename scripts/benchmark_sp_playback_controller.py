@@ -104,6 +104,7 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
     one_way_ms = cell.get("latency_proxy_one_way_ms", plan.get("latency_proxy_one_way_ms"))
     proxy = f"sp-proxy-{run_id}" if one_way_ms else None
     series_mode = plan.get("client") == "range-series"
+    next_mode = plan.get("client") == "next-episode"
     net, vol = f"sp-net-{run_id}", f"sp-data-{run_id}"
     app = f"sp-app-{run_id}"
     profile = plan["profiles"][cell["profile"]]
@@ -112,10 +113,14 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
     seeds = [f"sp-seed{i}-{run_id}" for i in range(len(peer_profiles))]
     torrent = {"id": "t", "name": f"sp-{cell['piece_size'] >> 10}k.mkv", "piece_size": cell["piece_size"],
                "total_size": plan["total_size"]}
+    if plan.get("episode_files"):
+        torrent["name"] = plan.get("torrent_name", "Show.mkv")
+        torrent["files"] = plan["episode_sizes"]
     for i, peer_profile in enumerate(peer_profiles):
         # One peer per container (own address); peer 0 also runs the tracker advertising all of them.
         spec = {"peers": 1, "seed": rep * 100 + i, "host": "0.0.0.0", "port_base": 6900,
-                "tracker": {"port": 6969, "advertise": peer_ips[0], "peers": [[ip, 6900] for ip in peer_ips]}
+                "tracker": {"port": 6969, "advertise": peer_ips[0], "peers": [[ip, 6900] for ip in peer_ips],
+                            "interval": plan.get("tracker_interval", 900)}
                 if i == 0 else None,
                 "profiles": [peer_profile], "torrents": [torrent]}
         (shared / f"spec{i}.json").write_text(json.dumps(spec), encoding="utf-8")
@@ -147,6 +152,8 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
            "-v", f"{vol}:/app/data", *mounts, image)
         record["ready_s"] = round(wait_ready(app, app_ip, 180), 2)
         fixture_extra = ["--playbacks", str(plan["fixture_playbacks"])] if plan.get("fixture_playbacks") else []
+        if plan.get("episode_files"):
+            fixture_extra += ["--episode-files", str(plan["episode_files"])]
         fixture = sh("docker", "exec", "-w", "/app", "-e", "PYTHONPATH=/app", app, "python",
                      "/sp/scripts/sp_app_fixture.py", "--torrent-dir", "/sp/shared/torrents",
                      "--out", "/sp/shared/targets.json", *fixture_extra)
@@ -185,6 +192,11 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
                         *mounts, "--entrypoint", "python", plan["tool_image"], "/sp/scripts/benchmark_sp_range_series.py",
                         "--targets", "/sp/shared/targets.json", "--target-id", "t", "--base", f"https://{base_ip}:7070",
                         "--out", "/sp/shared/result.json", *[str(a) for a in plan.get("client_args", [])], timeout=900)
+        elif next_mode:
+            client = sh("docker", "run", "--rm", "--network", net, "--ip", client_ip, "--cpuset-cpus", "4,5",
+                        *mounts, "--entrypoint", "python", plan["tool_image"], "/sp/scripts/benchmark_sp_next_episode.py",
+                        "--targets", "/sp/shared/targets.json", "--target-id", "t", "--base", f"https://{base_ip}:7070",
+                        "--out", "/sp/shared/result.json", *[str(a) for a in plan.get("client_args", [])], timeout=900)
         else:
             client = sh("docker", "run", "--rm", "--network", net, "--ip", client_ip, "--cpuset-cpus", "4,5", *mounts,
                         "--entrypoint", "python", plan["tool_image"], "/sp/scripts/benchmark_sp_playback.py",
@@ -212,6 +224,14 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
             per_peer.append(json.loads(path.read_text(encoding="utf-8")) if path.exists() else None)
         handshakes = [v for s in per_peer if s for v in s.get("first_handshake_monotonic", {}).values()]
         handshake = min(handshakes) if handshakes else None
+        # requested_pieces info_hash-kulcsú dict ({ih: [pcs]}): a darablistákat kell
+        # peer-enként Egyesíteni, nem az info_hash kulcsokat (régi union-hiba).
+        merged_pieces: dict[str, set[int]] = {}
+        for s in per_peer:
+            if not s:
+                continue
+            for info_hash, pieces in (s.get("requested_pieces") or {}).items():
+                merged_pieces.setdefault(info_hash, set()).update(pieces)
         seed_stats = {
             "peers_with_stats": sum(1 for s in per_peer if s),
             "peers_connected": sum(1 for s in per_peer if s and s["handshakes"]),
@@ -219,6 +239,7 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
             "bytes_sent_per_peer": [s["bytes_sent"] if s else None for s in per_peer],
             "requests_ignored": sum(s["requests_ignored"] for s in per_peer if s),
             "cancels": sum(s["cancels"] for s in per_peer if s),
+            "requested_pieces": {k: sorted(v) for k, v in merged_pieces.items()} if any(per_peer) else None,
             "tracker_announces": per_peer[0]["tracker_announces"] if per_peer and per_peer[0] else None,
             "errors": [e for s in per_peer if s for e in s["errors"]],
         }
@@ -229,6 +250,13 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
             record["first_handshake_after_start_s"] = round(handshake - record["result"]["t_start_monotonic"], 3)
         if series_mode:
             received = record["result"]["bytes_received_total"]
+        elif next_mode:
+            received = (
+                record["result"]["start"]["bytes_received"]
+                + (record["result"].get("tail_probe") or {}).get("bytes", 0)
+                + (record["result"].get("next_episode") or {}).get("bytes", 0)
+                + (record["result"].get("next_episode") or {}).get("tail_bytes", 0)
+            )
         else:
             received = record["result"]["start"]["bytes_received"] + record["result"].get("seek", {}).get("bytes_received", 0)
         if seed_stats["peers_with_stats"] == len(seeds):

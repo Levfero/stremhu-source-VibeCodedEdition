@@ -159,6 +159,14 @@ class Config(BaseSettings):
     relay_readahead_max_pieces: int = Field(default=128, ge=4)
     # A határidők darabméret-független lépésköze: ennyi bájt/s-os letöltést feltételez.
     relay_readahead_assumed_rate_bytes: int = Field(default=8_000_000, gt=0)
+    # Next-episode prefetch (feature/next-episode-prefetch): ugyanaz a torrent, csak head + perem +
+    # feliratdarabok. Alapérték false a mérési kapu PASS-áig; NEXT_EPISODE_PREFETCH=true kapcsolja.
+    next_episode_prefetch: bool = False
+    next_episode_prefetch_threshold: float = Field(default=0.8, ge=0.5, le=0.95)
+    next_episode_prefetch_head_bytes: int = Field(default=12 * 1024 * 1024, gt=0)
+    next_episode_prefetch_max_pieces: int = Field(default=48, ge=4)
+    next_episode_prefetch_min_bytes: int = Field(default=4 * 1024 * 1024, gt=0)
+    next_episode_prefetch_min_seconds: float = Field(default=20.0, gt=0)
     # Felirat: ASS->VTT konverzióra és memóriába gyűjtésre engedett max. forrásméret
     subtitle_max_source_bytes: int = Field(default=8 * 1024 * 1024, gt=0)
     # Feliratcache összesített bájtkerete (folyamaton belüli memória)

@@ -1,3 +1,4 @@
+import threading
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
@@ -979,6 +980,11 @@ def test_relay_tighter_piece_deadlines(monkeypatch):
     torrent.critical_piece_count = 2
     torrent.torrent_handle = mock_handle
     torrent.files = {}
+    torrent._prefetch_lock = threading.Lock()
+    torrent._watch_progress = {}
+    torrent._prefetch_plan = None
+    torrent._prefetch_pieces = set()
+    torrent._prefetch_attempted = {}
 
     file_info = TorrentFileInfo(
         index=0,

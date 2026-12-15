@@ -1,8 +1,41 @@
-import content_types
+import content_types as _CONTENT_TYPES
 import libtorrent as libtorrent
 from pydantic import BaseModel
 
 SUBTITLE_EXTENSIONS = {".srt", ".ass", ".ssa", ".vtt", ".sub"}
+
+# PA09/b: a content_types EXTENSION_TO_CONTENT_TYPE kulcsai pont nélkül, kisbetűsek;
+# a videó MIME-típusok kiterjesztéshalmaza, O(1) lekérdezéshez. A common/ rétegben él,
+# hogy a modules/ és a relay is innen importálhasson (ne fordított függőség legyen).
+VIDEO_EXTENSIONS: frozenset[str] = frozenset(
+    extension
+    for extension, content_type in _CONTENT_TYPES.EXTENSION_TO_CONTENT_TYPE.items()
+    if content_type.startswith("video/")
+)
+
+
+def sanitize_filename_for_content_type(filename: str) -> str:
+    """
+    Replaces characters in the filename that could be misinterpreted by the
+    content_types module's built-in URL parsing logic (like URL fragments or query params).
+    """
+    unsafe_chars = ["#", "?", " "]
+    safe_filename = filename
+    for char in unsafe_chars:
+        safe_filename = safe_filename.replace(char, "_")
+    return safe_filename
+
+
+def has_video_extension(filename: str) -> bool:
+    """
+    PA09/b: O(1) kiterjesztés-alapú videó-ellenőrzés, a #/?/space sanitizációs
+    szemantikával; a content_types.get_content_type helyett fájlonként.
+    """
+    safe_filename = sanitize_filename_for_content_type(filename)
+    dot = safe_filename.rfind(".")
+    if dot < 0:
+        return False
+    return safe_filename[dot + 1 :].lower() in VIDEO_EXTENSIONS
 
 
 def is_subtitle_file(filename: str) -> bool:
@@ -52,8 +85,6 @@ def parse_torrent_info(torrent: bytes | libtorrent.torrent_info) -> TorrentInfo:
         start_piece_index = offset // piece_size
         end_piece_index = (offset + size - 1) // piece_size
 
-        content_type = content_types.get_content_type(file_path)
-
         files.append(
             TorrentFileInfo(
                 name=name,
@@ -63,7 +94,7 @@ def parse_torrent_info(torrent: bytes | libtorrent.torrent_info) -> TorrentInfo:
                 offset=offset,
                 start_piece_index=start_piece_index,
                 end_piece_index=end_piece_index,
-                is_video=content_type is not None and content_type.startswith("video/"),
+                is_video=has_video_extension(file_path),
                 is_subtitle=is_subtitle_file(file_path),
             )
         )

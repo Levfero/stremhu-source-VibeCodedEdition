@@ -118,7 +118,7 @@ def movie_sources(count: int):
     return out
 
 
-def build_db(path: Path):
+def build_db(path: Path, cut: bool = False):
     engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
     with Session(engine) as db:
@@ -130,6 +130,10 @@ def build_db(path: Path):
         db.flush()
         user = UserModel(username="bench", api_key=API_KEY, role_id="user")
         user.id = "bench-user"
+        # PA09/a gate: a vágás-igényes módban a smart filter be van kapcsolva, és egy
+        # a szintetikus minőségekhez illő kizárás valós streameket vág a formázás előtt.
+        if cut:
+            user.enable_smart_filter = True
         db.add(user)
         db.flush()
         for order, pref in enumerate(DEFAULT_PREFERENCES):
@@ -142,7 +146,10 @@ def build_db(path: Path):
             for a_order, a in enumerate(attrs):
                 db.add(PreferenceDefinitionAttributeModel(definition_id=definition.id, attribute_id=a.id, order=a_order))
             db.add(UserPreferenceDefinitionModel(user_id=user.id, definition_id=definition.id, order=order))
-        for a_id in [a.id for a in DEFAULT_ATTRIBUTES if a.id in ("cam", "ts", "telesync", "sd")][:2]:
+        excluded = [a.id for a in DEFAULT_ATTRIBUTES if a.id in ("cam", "ts", "telesync", "sd")][:2]
+        if cut and any(a.id == "720p" for a in DEFAULT_ATTRIBUTES):
+            excluded.append("720p")
+        for a_id in excluded:
             db.add(AttributeExclusionModel(user_id=user.id, attribute_id=a_id))
         db.commit()
     return engine
@@ -252,7 +259,7 @@ async def one_request(engine, sources, series, ticker_interval: float):
 
 async def run(args) -> dict:
     tmp = Path(tempfile.mkdtemp(prefix="stremhu-pa-bench-"))
-    engine = build_db(tmp / "bench.db")
+    engine = build_db(tmp / "bench.db", cut=args.cut)
     cases = {
         "movie": (movie_sources(args.torrents), lambda ep: None),
         "series": (series_sources(args.torrents), lambda ep: SeriesInfo(season=2, episode=ep)),
@@ -292,7 +299,7 @@ async def run(args) -> dict:
     digests = {case: hashlib.sha256(json.dumps(fp, sort_keys=True, default=str).encode()).hexdigest()
                for case, fp in fingerprints.items()}
     report = {"torrents": args.torrents, "reps": args.reps, "ticker_interval_s": args.ticker_interval,
-              "stream_profile": HAS_STREAM_PROFILE,
+              "stream_profile": HAS_STREAM_PROFILE, "cut": args.cut,
               "python": sys.version.split()[0], "platform": sys.platform, "results": results,
               "fingerprint_sha256": digests}
     if args.full_fingerprints:
@@ -305,6 +312,8 @@ def main() -> None:
     parser.add_argument("--torrents", type=int, default=300, help="movie/series torrents; anime gets a third")
     parser.add_argument("--reps", type=int, default=7)
     parser.add_argument("--cases", nargs="*", choices=["movie", "series", "anime"])
+    parser.add_argument("--cut", action="store_true",
+                        help="PA09/a gate: smart filter be + 720p kizárás, hogy streamek tényleg vagjanak")
     parser.add_argument("--ticker-interval", type=float, default=0.001, help="seconds; 0 disables the loop ticker")
     parser.add_argument("--json", type=Path)
     parser.add_argument("--full-fingerprints", action="store_true", help="also store the full output fingerprints")

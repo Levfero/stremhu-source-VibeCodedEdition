@@ -1,8 +1,10 @@
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, PrivateAttr
 from pydantic.alias_generators import to_camel
 
 from app.common.schemas.internal import SeriesInfo
@@ -20,6 +22,26 @@ from app.modules.torrent_streams.utils.resolver_helpers import (
 from app.modules.torrent_streams.utils.stream_file_resolver import StreamFileResolver
 
 
+@dataclass(slots=True)
+class StreamSignSpec:
+    """PA09/a: a lusta aláírás bemenete; slots, hogy ne legyen dict a példányonként.
+    A playback_id lusta: az ensure_urls() állítja elő, és utána a spec lekerül."""
+
+    indexer_id: str
+    torrent_id: str
+    file_index: int
+    app_url: str
+    api_key: str
+    imdb_id: str | None = None
+    series_info: Any = None
+    playback_id: str | None = None
+
+
+@dataclass(slots=True)
+class SubSignSpec(StreamSignSpec):
+    encoded_name: str = ""
+
+
 class TorrentStreamSubtitle(BaseModel):
     model_config = ConfigDict(
         validate_by_name=True,
@@ -33,6 +55,33 @@ class TorrentStreamSubtitle(BaseModel):
     url: str
     lang: str
     label: str | None = None
+
+    # PA09/a: a felirat-URL lusta aláírása; a spec a slots dataclassban él, nincs
+    # __init__-csomagolás és nincs kulcs-os dict a példányonként.
+    _sub_sign: SubSignSpec | None = PrivateAttr(default=None)
+
+    def ensure_url(self) -> None:
+        """Aláírja a felirat-URL-t, ha még nem történt meg (a szűrés után hívjuk)."""
+        if self.url or self._sub_sign is None:
+            return
+        spec = self._sub_sign
+        if spec.playback_id is None:
+            spec.playback_id = str(uuid.uuid4())
+        sub_stream_token = generate_stream_token(
+            StreamToken(
+                indexer_id=spec.indexer_id,
+                torrent_id=spec.torrent_id,
+                file_index=self.file_index,
+                playback_id=spec.playback_id,
+                imdb_id=spec.imdb_id,
+                series_info=spec.series_info,
+            )
+        )
+        self.url = (
+            f"{spec.app_url}/api/{spec.api_key}/subtitles/"
+            f"{sub_stream_token}/{spec.encoded_name}"
+        )
+        self._sub_sign = None
 
 
 
@@ -59,6 +108,53 @@ class TorrentStream(BaseModel):
     is_last_used: bool = False
     extra_indexer_names: list[str] = []
     combined_seeders: int | None = None
+
+    # PA09/a: a lejátszási URL lusta aláírása; a spec a slots dataclassban él, nincs
+    # __init__-csomagolás és nincs kulcs-os dict a példányonként.
+    _sign: StreamSignSpec | None = PrivateAttr(default=None)
+
+    def ensure_play_url(self) -> None:
+        """Aláírja a lejátszási URL-t, ha még nem történt meg (a szűrés után hívjuk)."""
+        if self.play_url or self._sign is None:
+            return
+        spec = self._sign
+        if spec.playback_id is None:
+            spec.playback_id = str(uuid.uuid4())
+        stream_token = generate_stream_token(
+            StreamToken(
+                indexer_id=spec.indexer_id,
+                torrent_id=spec.torrent_id,
+                file_index=spec.file_index,
+                playback_id=spec.playback_id,
+                imdb_id=spec.imdb_id,
+                series_info=spec.series_info,
+            )
+        )
+        self.play_url = f"{spec.app_url}/api/{spec.api_key}/stream/{stream_token}"
+        self._sign = None
+
+    def ensure_urls(self) -> None:
+        """A stream és a feliratai URL-jeinek lusta aláírása egyetlen hívással; a
+        playback_id-t megosztja stream és feliratok között."""
+        pid: str | None = None
+        if self._sign is not None:
+            if self._sign.playback_id is None:
+                self._sign.playback_id = str(uuid.uuid4())
+            pid = self._sign.playback_id
+        self.ensure_play_url()
+        for subtitle in self.subtitles or []:
+            if subtitle._sub_sign is not None and subtitle._sub_sign.playback_id is None:
+                subtitle._sub_sign.playback_id = pid
+            subtitle.ensure_url()
+
+    def copy_play_url_from(self, other: "TorrentStream") -> None:
+        """
+        A deduplikáció átveszi a primary play_url-jét anélkül, hogy a másolt stream
+        aláírná: a spec és az esetleg már aláírt URL is átkerül. A file_index a specben
+        él, így nem csúszhat el a primary file_indexétől.
+        """
+        self.play_url = other.play_url
+        self._sign = other._sign
 
     @classmethod
     def from_torrent_id(
@@ -225,7 +321,6 @@ class TorrentStream(BaseModel):
         indexer_id = indexer_torrent.indexer_account.indexer_id
         torrent_id = torrent_file.torrent_id
         file_index = torrent_file_info.index
-        playback_id = str(uuid.uuid4())
 
         matched_subs = resolver.resolve_subtitles(torrent_file_info)
         subtitles: list[TorrentStreamSubtitle] = []
@@ -234,17 +329,6 @@ class TorrentStream(BaseModel):
             # Csak magyar feliratokat támogatunk
             if lang != "hun":
                 continue
-
-            sub_stream_token = generate_stream_token(
-                StreamToken(
-                    indexer_id=indexer_id,
-                    torrent_id=torrent_id,
-                    file_index=sub_file.index,
-                    playback_id=playback_id,
-                    imdb_id=indexer_torrent.imdb_id,
-                    series_info=series,
-                )
-            )
 
             # Univerzális feliratformátum: az ASS/SSA feliratokat VTT-re alakítva szolgáltatjuk ki,
             # így egyetlen, univerzálisan lejátszható feliratpéldány jelenik meg Nuvioban és Stremioban
@@ -256,28 +340,26 @@ class TorrentStream(BaseModel):
             )
             encoded_name = quote(target_name)
 
-            subtitles.append(
-                TorrentStreamSubtitle(
-                    id=f"{torrent_id}-{sub_file.index}",
-                    file_name=target_name,
-                    file_index=sub_file.index,
-                    file_size=sub_file.size,
-                    url=f"{app_url}/api/{api_key}/subtitles/{sub_stream_token}/{encoded_name}",
-                    lang=lang,
-                    label=label,
-                )
+            subtitle = TorrentStreamSubtitle(
+                id=f"{torrent_id}-{sub_file.index}",
+                file_name=target_name,
+                file_index=sub_file.index,
+                file_size=sub_file.size,
+                url="",
+                lang=lang,
+                label=label,
             )
-
-        stream_token = generate_stream_token(
-            StreamToken(
+            subtitle._sub_sign = SubSignSpec(
                 indexer_id=indexer_id,
                 torrent_id=torrent_id,
-                file_index=file_index,
-                playback_id=playback_id,
+                file_index=sub_file.index,
+                app_url=app_url,
+                api_key=api_key,
                 imdb_id=indexer_torrent.imdb_id,
                 series_info=series,
+                encoded_name=encoded_name,
             )
-        )
+            subtitles.append(subtitle)
 
         indexer_name = indexer_torrent.indexer_account.indexer_definition.name
         real_info_hash = (
@@ -286,7 +368,7 @@ class TorrentStream(BaseModel):
             else getattr(torrent_file, "info_hash", "")
         )
 
-        return TorrentStream(
+        stream = TorrentStream(
             indexer_account=indexer_torrent.indexer_account,
             torrent_id=torrent_id,
             info_hash=real_info_hash,
@@ -299,10 +381,20 @@ class TorrentStream(BaseModel):
             file_name=torrent_file_info.name,
             file_size=torrent_file_info.size,
             file_index=file_index,
-            play_url=f"{app_url}/api/{api_key}/stream/{stream_token}",
+            play_url="",
             subtitles=subtitles if subtitles else None,
             has_hungarian_sub=bool(subtitles),
             is_persisted_torrent=False,
             extra_indexer_names=[indexer_name] if indexer_name else [],
             combined_seeders=indexer_torrent.seeders,
         )
+        stream._sign = StreamSignSpec(
+            indexer_id=indexer_id,
+            torrent_id=torrent_id,
+            file_index=file_index,
+            app_url=app_url,
+            api_key=api_key,
+            imdb_id=indexer_torrent.imdb_id,
+            series_info=series,
+        )
+        return stream

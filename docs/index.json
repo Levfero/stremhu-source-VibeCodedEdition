@@ -1922,6 +1922,40 @@
       ]
     },
     {
+      "path": "docs/feature/pa09-lazy-token-is-video.md",
+      "doc_id": "feature-pa09-lazy-token-is-video",
+      "title": "PA09 — lusta tokenaláírás és O(1) videó-ellenőrzés",
+      "kind": "feature-overview",
+      "status": "implemented-branch",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "PA09",
+        "performance",
+        "token",
+        "is_video",
+        "content_types",
+        "stream-list"
+      ],
+      "source_commit": null,
+      "baseline": "origin/main@8ebef10a (PR #37); A/B Docker: stremhu-source:pa-a vs stremhu-source:pa-b",
+      "verification": "Docker Desktop A/B, rotált A,B,B,A, 5 ismétlés, 3 eset, cold/next_episode, normál/--cut; ujjlenyomat azonos; Ruff, basedpyright, pytest",
+      "structure_reviewed": "2026-12-15",
+      "related_docs": [
+        "docs/feature/main-audit.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/modules/torrent_streams/schemas.py",
+        "server/app/modules/torrent_streams/utils/resolver_helpers.py",
+        "server/app/common/torrent_info.py",
+        "server/app/modules/relay/entities.py",
+        "scripts/benchmark_pa_stream_list.py"
+      ]
+    },
+    {
       "path": "docs/feature/main-audit.md",
       "doc_id": "feature-main-audit",
       "title": "Main teljesítményaudit — streamlista-feloldás és event loop",

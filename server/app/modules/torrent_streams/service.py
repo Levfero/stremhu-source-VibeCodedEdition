@@ -418,6 +418,13 @@ class TorrentStreamsService:
         else:
             sorted_torrent_streams = deduplicated_torrent_streams
 
+        # PA09/a: a szűrés/dedup/smart filter után, a hívó felé csak aláírt stream megy;
+        # a levágott streameket nem írjuk alá. Az aláírás HMAC-CPU-munka, ezért a
+        # kooperatív időszelettel adjuk át a loopot (PA01 invariáns).
+        for torrent_stream in sorted_torrent_streams:
+            torrent_stream.ensure_urls()
+            await cooperative.checkpoint()
+
         return sorted_torrent_streams, list(dict.fromkeys(indexer_errors))
 
     async def find_by_torrent_id(
@@ -936,7 +943,7 @@ class TorrentStreamsService:
                     primary.is_persisted_torrent = True
                     if stream.is_last_used:
                         primary.is_last_used = True
-                    primary.play_url = stream.play_url
+                    primary.copy_play_url_from(stream)
                     primary.indexer_account = stream.indexer_account
                     primary.torrent_id = stream.torrent_id
                     primary.file_index = stream.file_index
@@ -947,7 +954,7 @@ class TorrentStreamsService:
                 elif stream.is_last_used and not primary.is_last_used:
                     primary.is_last_used = True
                     if not primary.is_persisted_torrent:
-                        primary.play_url = stream.play_url
+                        primary.copy_play_url_from(stream)
                         primary.indexer_account = stream.indexer_account
                         primary.torrent_id = stream.torrent_id
                         primary.file_index = stream.file_index

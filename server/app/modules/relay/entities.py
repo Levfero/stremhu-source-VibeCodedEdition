@@ -12,7 +12,6 @@ import anyio
 if TYPE_CHECKING:
     from app.modules.relay.service import RelayService
 
-import content_types
 import libtorrent as libtorrent
 from fastapi import Request
 
@@ -22,7 +21,7 @@ from app.common.constants import (
     PRIO_0,
 )
 from app.common.logger import logger
-from app.common.torrent_info import TorrentFileInfo, TorrentInfo
+from app.common.torrent_info import TorrentFileInfo, TorrentInfo, has_video_extension
 from app.config import config
 from app.modules.relay.schemas import cache_total_size
 from app.modules.torrent_streams.utils.resolver_helpers import detect_subtitle_language
@@ -440,8 +439,7 @@ class File:
         self.start_piece_index = file_info.offset // torrent.piece_size
         self.end_piece_index = (file_info.offset + self.size - 1) // torrent.piece_size
 
-        content_type = content_types.get_content_type(self.name)
-        self.is_video = content_type.startswith("video/") if content_type else False
+        self.is_video = has_video_extension(self.name)
         self.is_subtitle = getattr(file_info, "is_subtitle", False)
         self._matched_subtitle_pieces: list[int] | None = None
 

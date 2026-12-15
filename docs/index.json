@@ -1922,6 +1922,81 @@
       ]
     },
     {
+      "path": "docs/feature/pa09-lazy-token-is-video.md",
+      "doc_id": "feature-pa09-lazy-token-is-video",
+      "title": "PA09 — lusta tokenaláírás és O(1) videó-ellenőrzés",
+      "kind": "feature-reference",
+      "status": "implemented-branch",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "PA09",
+        "performance",
+        "token",
+        "is_video",
+        "content_types",
+        "stream-list",
+        "cooperative"
+      ],
+      "source_commit": "5e87f31c",
+      "baseline": "origin/main@8ebef10a (PR- és teljesítménybaseline A); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)",
+      "verification": "5e87f31c: Ruff tiszta; basedpyright 0 hiba; pytest 1005 passed / 64 snapshot; Docker Desktop A/B (stremhu-source:pa-a vs stremhu-source:pa-b, --network none, 2 CPU / 2 GiB, rotált A,B,B,A, 5 ismétlés, 3 eset, cold/next_episode, normál + --cut), ujjlenyomat minden futásban azonos; offline Docker smoke (health 200, register 201, manifest 401, docker stop exit 0); 2026-12-15",
+      "structure_reviewed": "2026-12-15",
+      "related_docs": [
+        "docs/feature/main-audit.md",
+        "docs/feature/README.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/modules/torrent_streams/schemas.py",
+        "server/app/modules/torrent_streams/service.py",
+        "server/app/modules/torrent_streams/utils/resolver_helpers.py",
+        "server/app/common/torrent_info.py",
+        "server/app/modules/relay/entities.py",
+        "scripts/benchmark_pa_stream_list.py",
+        "server/tests/test_pa09_lazy_signing.py"
+      ],
+      "sections": [
+        {
+          "title": "Cél és összefoglaló",
+          "anchor": "doc-cel",
+          "level": 2
+        },
+        {
+          "title": "Változtatások",
+          "anchor": "doc-valtozasok",
+          "level": 2
+        },
+        {
+          "title": "Diffmátrix",
+          "anchor": "doc-diffmatrix",
+          "level": 2
+        },
+        {
+          "title": "Érintett modulok és kritikus invariánsok",
+          "anchor": "doc-invariansok",
+          "level": 2
+        },
+        {
+          "title": "Mérés (Docker Desktop A/B)",
+          "anchor": "doc-meres",
+          "level": 2
+        },
+        {
+          "title": "Tesztek és ellenőrzés",
+          "anchor": "doc-tesztek",
+          "level": 2
+        },
+        {
+          "title": "Korlátok és visszaállás",
+          "anchor": "doc-korlatok",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/main-audit.md",
       "doc_id": "feature-main-audit",
       "title": "Main teljesítményaudit — streamlista-feloldás és event loop",

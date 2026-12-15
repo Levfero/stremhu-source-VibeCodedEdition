@@ -22,8 +22,8 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 > - A PA01–PA06 a `main`-ben van (`249bde35`, #26, benne a #27):
 >   - PA01–PA04: javítva és mérve (`b9271843`);
 >   - PA05 és PA06: javítva és mérve (`d1e8b97d`); a PA06 a javítás előtt reprodukálva.
-> - A PA10 javítva és mérve a `perf/catalog-search-cooperative` ágon (`45d24602`), a `main`-be még nincs beolvasztva.
-> - A PA07–PA09 mérve, de nem módosítva.
+> - A PA10 javítva, mérve és beolvasztva a `main`-be (`b542e73c`, #28); az eredményfájlok a [`main-audit/results/`](main-audit/results/) könyvtárban találhatók (`pa10-*`).
+> - A PA07–PA08 mérve, elvetve; a PA09 a `perf/pa09-lazy-token-is-video` ágon implementálva és mérve ([részletek](pa09-lazy-token-is-video.md)).
 
 **Kapcsolódó:** [Streamgyorsítás (SP01–SP10)](stream-performance.md) · [Stabilitási munkacsomag (CR01–CR19)](stability-and-optimization.md)
 
@@ -220,6 +220,8 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
 <!-- doc-anchor:pa09 -->
 <a id="pa09"></a>
 ### PA09 — Kisebb tételek (mérve, nem módosítva)
+
+- **Branch-állapot (2026-12-15):** a `perf/pa09-lazy-token-is-video` ágon implementálva és mérve (lusta tokenaláírás a service-határon + O(1) videó-ellenőrzés); részletek és mérési eredmények a [PA09 feature-referenciában](pa09-lazy-token-is-video.md). A `main`-be még nincs beolvasztva.
 
 - Az `is_video` (`content_types`) fájlonként fut, a feloldás kb. 4%-a.
 - A tokenaláírás (itsdangerous, HMAC) a feloldás kb. 5–8%-a.
@@ -432,7 +434,7 @@ sequenceDiagram
 
 - **Szerveren nem mérve.** A felhasználó szerverének régebbi laptop-CPU-ján a B blokkjai várhatóan 2–3× hosszabbak; ez hipotézis. A C kimaradása időkeret-alapú, így ott is kb. 5 ms és egy forrás feloldási ideje marad.
 - **Hideg kérésen a CPU-munka nem lett kevesebb,** csak szét van osztva. A hideg streamlista falióraideje lényegében változatlan, a nyereség a loop válaszkészsége és a következő epizód.
-- **Nyitott tétel nincs.** A [PA10](#pa10) a `perf/catalog-search-cooperative` ágon javítva; a sorozat-metaadat kérésenkénti fájllista-elemzése szándékosan maradt szinkron.
+- **Nyitott tétel nincs.** A [PA10](#pa10) javítva és beolvasztva a `main`-be (`b542e73c`, #28); a sorozat-metaadat kérésenkénti fájllista-elemzése szándékosan maradt szinkron.
 - **A preferencialista** (`preferences.get_list`) továbbra is a teljes attribútumlistát tölti be, bár a szűrés csak a `multiple`/`strict_exclusion` jelzőket használja. Ez egy utasítás, kb. 1 ms, munkaszálon; a szemantika (csak kiválasztható attribútumú preferenciák) miatt nem módosult.
 - **Upstream:** a javítás elve átvihető, de a fork bővebb feloldója miatt nem egy az egyben.
 

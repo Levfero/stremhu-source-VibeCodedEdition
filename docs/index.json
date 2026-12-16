@@ -1926,7 +1926,7 @@
       "doc_id": "feature-next-episode-prefetch",
       "title": "Okos, azonos torrenten belüli következő-epizód előtöltés",
       "kind": "feature-reference",
-      "status": "implemented-behind-flag",
+      "status": "active",
       "audience": [
         "developer",
         "ai-agent"
@@ -2003,7 +2003,7 @@
       "doc_id": "feature-relay-seed-retention",
       "title": "Relay seed-megtartás: aktív lejátszás alatti seed-kapcsolatok és hideg visszatérés helyreállítása",
       "kind": "feature-reference",
-      "status": "implemented-behind-flag",
+      "status": "active",
       "audience": ["developer", "ai-agent"],
       "tags": ["relay", "libtorrent", "seed", "H&R", "TODO-01", "peer-retention", "fastresume"],
       "source_commit": "9c045836",

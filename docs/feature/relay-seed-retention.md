@@ -18,7 +18,7 @@ source_paths: ["server/app/config.py", "server/app/modules/relay/service.py", "s
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md) · [Feature-katalógus](README.md)
 
-> **Státusz:** Alapértelmezetten bekapcsolva a `feat/default-prefetch-and-retention` ágon (`origin/main@49d54923` alapon, éles/klienses próbakörre). A `RELAY_PEER_RETENTION` alapértéke **`true`** (`false`-szal azonnal kikapcsolható).
+> **Státusz:** Aktív és alapértelmezetten bekapcsolva a `main`-ben (#40, alapérték #41). A `RELAY_PEER_RETENTION` alapértéke **`true`** (`false`-szal azonnal kikapcsolható).
 
 **Kapcsolódó:** [Következő-epizód előtöltés](next-episode-prefetch.md) · [Streamgyorsítás](stream-performance.md) · [Feature-katalógus](README.md) · [AI-index](../AI-INDEX.md)
 

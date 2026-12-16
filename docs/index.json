@@ -2029,7 +2029,7 @@
       "doc_id": "feature-pa09-lazy-token-is-video",
       "title": "PA09 — lusta tokenaláírás és O(1) videó-ellenőrzés",
       "kind": "feature-reference",
-      "status": "implemented-branch",
+      "status": "implemented",
       "audience": [
         "developer",
         "ai-agent"

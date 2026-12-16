@@ -18,7 +18,7 @@ source_paths: ["server/app/config.py", "server/app/modules/relay/entities.py", "
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md) · [Feature-katalógus](README.md)
 
-> **Státusz:** Alapértelmezetten bekapcsolva a `feat/default-prefetch-and-retention` ágon (`origin/main@49d54923` alapon, éles/klienses próbakörre). A `NEXT_EPISODE_PREFETCH` alapértéke **`true`** (`false`-szal azonnal kikapcsolható).
+> **Státusz:** Aktív és alapértelmezetten bekapcsolva a `main`-ben (#39, alapérték #41, 30 s grace + TODO-03/05 #43). A `NEXT_EPISODE_PREFETCH` alapértéke **`true`** (`false`-szal azonnal kikapcsolható).
 
 **Kapcsolódó:** [Relay seed-megtartás](relay-seed-retention.md) · [Streamgyorsítás](stream-performance.md) · [Feature-katalógus](README.md) · [AI-index](../AI-INDEX.md)
 

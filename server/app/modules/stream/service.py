@@ -211,6 +211,14 @@ class StreamService:
                 headers={"Retry-After": "5", "Cache-Control": "no-store"},
             )
 
+        if (
+            config.relay_peer_retention
+            and not file.has_byte(parsed_range_header.start_byte)
+            and not file.torrent.has_active_streams
+        ):
+            async with torrent_locks(f"{indexer_id}:{torrent_id}"):
+                await self._relay_service.recover_stalled_peer_list(torrent_with_relay.info_hash)
+
         return parsed_range_header, file
 
     async def save_playback_history(

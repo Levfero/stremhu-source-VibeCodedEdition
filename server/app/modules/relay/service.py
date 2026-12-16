@@ -2,8 +2,10 @@ import asyncio
 import contextlib
 import socket
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import cast
 
 import libtorrent as libtorrent
 from fastapi import HTTPException
@@ -129,6 +131,13 @@ class RelayService:
         self._torrents: dict[libtorrent.sha1_hash, Torrent] = {}
         self._loop = asyncio.get_running_loop()
         self.priority_update_queue: asyncio.Queue[str] = asyncio.Queue()
+        # TODO-01 (relay-seed-retention): aktív lejátszás alatt megtartott seed-kapcsolatok;
+        # az idle-teardown egy korlátos task, a close_native() lezárja.
+        self._retention_touched_hashes: set[libtorrent.sha1_hash] = set()
+        self._retention_idle_task: asyncio.Task[None] | None = None
+        self._retention_active = False
+        self._removed_waiters: dict[libtorrent.sha1_hash, asyncio.Future[bool]] = {}
+        self._peer_recover_cooldown: dict[libtorrent.sha1_hash, float] = {}
 
         self._piece_fetch_tasks: dict[tuple[str, int], asyncio.Task[bytes]] = {}
         self._pending_piece_reads: dict[tuple[str, int], asyncio.Future[bytes]] = {}
@@ -218,6 +227,7 @@ class RelayService:
                 sha1_hash = self._parse_info_hash(info_hash)
                 if torrent := self._torrents.get(sha1_hash):
                     await owned_to_thread(torrent.priority_manager)
+            self.update_peer_retention()
 
     def update_settings(
         self,
@@ -342,6 +352,147 @@ class RelayService:
                 raise
             torrent._last_applied_limit = target
             torrent._last_applied_handle = handle
+
+    def _retention_settings(self, active: bool) -> "libtorrent.settings_pack":
+        return {"close_redundant_connections": not active, "seeding_outgoing_connections": not active}
+
+    def update_peer_retention(self) -> None:
+        """TODO-01 Layer 1: aktív stream alatt tartsa a seed-kapcsolatokat, idle-ban álljon vissza.
+
+        Csak a tranziciókor hívja a libtorrent-beállítást; a VPN fail-closed és a lezárt
+        session mellett no-op. Az idle-teardown egy korlátos task, nem tick-enkénti munka.
+        """
+        if not config.relay_peer_retention or getattr(self, "_closed", False) or getattr(self, "_network_policy", None) is None:
+            return
+        active = any(torrent.has_active_streams for torrent in list(self._torrents.values()))
+        if active:
+            lock = getattr(self, "_connection_policy_lock", None)
+            with lock if lock is not None else contextlib.nullcontext():
+                for sha1, torrent in list(self._torrents.items()):
+                    if torrent.has_active_streams:
+                        self._retention_touched_hashes.add(sha1)
+            idle_task = getattr(self, "_retention_idle_task", None)
+            if idle_task is not None and not idle_task.done():
+                idle_task.cancel()
+            self._retention_idle_task = None
+            if not getattr(self, "_retention_active", False):
+                self._libtorrent_session.apply_settings(self._retention_settings(True))
+                self._retention_active = True
+        elif getattr(self, "_retention_active", False):
+            idle_task = getattr(self, "_retention_idle_task", None)
+            if idle_task is None or idle_task.done():
+                self._retention_idle_task = self._loop.create_task(self._retention_idle_teardown())
+
+    async def _retention_idle_teardown(self) -> None:
+        await asyncio.sleep(config.relay_peer_retention_grace_seconds)
+        if getattr(self, "_closed", False) or getattr(self, "_network_policy", None) is None:
+            return
+        if any(torrent.has_active_streams for torrent in list(self._torrents.values())):
+            return
+        self._libtorrent_session.apply_settings(self._retention_settings(False))
+        self._retention_active = False
+        for sha1 in list(getattr(self, "_retention_touched_hashes", ())):
+            torrent = self._torrents.get(sha1)
+            if torrent is None or torrent.has_active_streams:
+                continue
+            handle = torrent.torrent_handle
+            if not handle.is_valid():
+                continue
+            status = handle.status()
+            if not status.is_finished or status.num_connections <= 0:
+                continue
+            handle.pause()
+            try:
+                await asyncio.sleep(0.2)
+            finally:
+                if handle.is_valid() and not getattr(self, "_closed", False):
+                    handle.resume()
+        self._retention_touched_hashes.clear()
+
+    async def recover_stalled_peer_list(self, info_hash: str) -> bool:
+        """TODO-01 Layer 2: a `connect_candidates == 0` holtállapot fastresume-újratöltése.
+
+        A 4-feltételes ujjlenyomat mellett Future-alapú, 2 s-os resume-rögzítéssel; ha a
+        rögzítés nem sikerül, a torrentet SOHA nem távolítja el. Az alert.params-t nem
+        tartjuk meg: a resume bájtokat azonnal szerializáljuk (process_alerts mintája).
+        """
+        sha1 = self._parse_info_hash(info_hash)
+        if not getattr(self, "_accepting", True) or getattr(self, "_closed", False):
+            return False
+        if hasattr(self, "_network_policy") and self._network_policy is None:
+            return False
+        torrent = self._torrents.get(sha1)
+        if torrent is None or torrent.has_active_streams:
+            return False
+        handle = torrent.torrent_handle
+        if not handle.is_valid():
+            return False
+        status = handle.status()
+        if not (
+            status.is_finished
+            and status.num_peers == 0
+            and status.list_peers > 0
+            and status.connect_candidates == 0
+        ):
+            return False
+        now = time.monotonic()
+        last = self._peer_recover_cooldown.get(sha1)
+        if last is not None and now - last < 60.0:
+            return False
+        self._peer_recover_cooldown[sha1] = now
+        ti = handle.torrent_file()
+        captured: list[bytes] = []
+
+        def _capture(capture_hash: str, data: bytes) -> bool:
+            if capture_hash.lower() == str(sha1).lower():
+                captured.append(data)
+            return True
+
+        self.on_save_resume.append(_capture)
+        try:
+            future = self._request_resume(handle)
+            try:
+                accepted = await asyncio.wait_for(future, timeout=2.0)
+            except Exception:  # noqa: BLE001 - fail-safe
+                return False
+            if not accepted or not captured:
+                return False
+            stripped = cast(dict, libtorrent.bdecode(captured[0]))
+            for key in (b"peers", b"peers6", b"banned_peers", b"banned_peers6"):
+                stripped.pop(key, None)
+            resume_bytes = libtorrent.bencode(stripped)
+            removed = self._removed_waiters.setdefault(
+                sha1, asyncio.get_running_loop().create_future()
+            )
+            self._libtorrent_session.remove_torrent(handle)
+            removed_ok = True
+            try:
+                await asyncio.wait_for(removed, timeout=2.0)
+            except asyncio.TimeoutError:
+                removed_ok = False
+            finally:
+                self._removed_waiters.pop(sha1, None)
+            atp = libtorrent.read_resume_data(resume_bytes)
+        finally:
+            if _capture in self.on_save_resume:
+                self.on_save_resume.remove(_capture)
+        if getattr(self, "_closed", False) or not getattr(self, "_accepting", True):
+            return False
+        if not removed_ok and handle.is_valid():
+            return False
+        atp.ti = ti
+        atp.save_path = str(config.downloads_dir.absolute())
+        atp.storage_mode = libtorrent.storage_mode_t.storage_mode_sparse
+        atp.flags &= ~(libtorrent.torrent_flags.auto_managed | libtorrent.torrent_flags.paused)
+        new_handle = self._libtorrent_session.add_torrent(atp)
+        new_handle.unset_flags(libtorrent.torrent_flags.disable_pex)
+        torrent.torrent_handle = new_handle
+        torrent._last_applied_limit = None
+        torrent._last_applied_handle = None
+        torrent._active_deadlines = {}
+        new_handle.prioritize_pieces([torrent._current_piece_priority] * torrent.piece_count)
+        self.apply_torrent_connection_policy(torrent)
+        return True
 
     def get_torrents(self) -> list[RelayTorrent]:
         torrent_handlers = self._get_torrents()
@@ -598,6 +749,8 @@ class RelayService:
 
         with self._connection_policy_lock:
             self._torrents.pop(info_hash, None)
+        self._retention_touched_hashes.discard(info_hash)
+        self._peer_recover_cooldown.pop(info_hash, None)
         self._loop.call_soon_threadsafe(self.cancel_piece_requests, str(info_hash))
 
         self._libtorrent_session.remove_torrent(
@@ -665,6 +818,11 @@ class RelayService:
     async def _release_native(self) -> None:
         self.stop_admission()
         self._closed = True
+        idle_task = getattr(self, "_retention_idle_task", None)
+        if idle_task is not None and not idle_task.done():
+            idle_task.cancel()
+            await asyncio.gather(idle_task, return_exceptions=True)
+        self._retention_idle_task = None
         alert_task = getattr(self, "_alert_task", None)
         if alert_task is not None:
             if not alert_task.done():
@@ -744,6 +902,12 @@ class RelayService:
                         logger.error(
                             "Resume snapshot alert failed: kind=%s", type(alert).__name__
                         )
+
+                    case libtorrent.torrent_removed_alert():
+                        removed_hash = getattr(alert, "info_hash", None) or alert.handle.info_hash()
+                        if future := getattr(self, "_removed_waiters", {}).get(removed_hash):
+                            if not future.done():
+                                future.set_result(True)
 
                     case libtorrent.piece_finished_alert():
                         info_hash = str(alert.handle.info_hash())

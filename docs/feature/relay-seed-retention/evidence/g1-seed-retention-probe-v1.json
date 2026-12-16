@@ -1,0 +1,1426 @@
+{
+ "id": "g1-seed-retention-probe-v1",
+ "is_measurement": false,
+ "kind": "G1 functional probe (TODO-01 Stage 1); not gate data",
+ "native_version": "2.1.3.0",
+ "piece_size": 4194304,
+ "episodes": 2,
+ "episode_bytes": 134217728,
+ "pieces_per_file": 32,
+ "seed": {
+  "peers": 8,
+  "addresses": [
+   "127.0.0.1:6900",
+   "127.0.0.2:6900",
+   "127.0.0.3:6900",
+   "127.0.0.4:6900",
+   "127.0.0.5:6900",
+   "127.0.0.6:6900",
+   "127.0.0.7:6900",
+   "127.0.0.8:6900"
+  ],
+  "listen": "127.0.0.99:0",
+  "rate_bytes_per_s_per_peer": 4000000.0,
+  "latency_s": 0.02,
+  "tracker_interval": 10,
+  "process": "one child process per peer, fresh per arm"
+ },
+ "window_pieces": 4,
+ "play_interval_s": 0.35,
+ "arms": {
+  "BASE": {
+   "seconds": 36.993,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 7,
+    "torrent_finished_alert": 3,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 37,
+    "peer_disconnected_alert": 37,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 7,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7100/announce)[127.0.0.99:45841-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7100/announce)[127.0.0.99:45841-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 21,
+    "handshakes_per_peer": [
+     3,
+     4,
+     4,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2549.666069542,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2549.666362756
+    },
+    "bytes_sent": 150093824,
+    "peak_connections": 2,
+    "tracker_announces": 3,
+    "errors": []
+   }
+  },
+  "R-A_anchor_deadline": {
+   "seconds": 37.058,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 155189248,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 155189248,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 155189248,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 7,
+    "torrent_finished_alert": 3,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 34,
+    "peer_disconnected_alert": 34,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 155189248,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 7,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.05,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7101/announce)[127.0.0.99:36273-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7101/announce)[127.0.0.99:36273-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 18,
+    "handshakes_per_peer": [
+     2,
+     2,
+     3,
+     2,
+     2,
+     3,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2587.084967232,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2587.085262921
+    },
+    "bytes_sent": 155238400,
+    "peak_connections": 2,
+    "tracker_announces": 3,
+    "errors": []
+   }
+  },
+  "R-B_min_reconnect_time_1": {
+   "seconds": 37.036,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 35,
+    "peer_disconnected_alert": 35,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7102/announce)[127.0.0.99:43805-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7102/announce)[127.0.0.99:43805-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {
+    "min_reconnect_time": 1
+   },
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 19,
+    "handshakes_per_peer": [
+     2,
+     3,
+     4,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2624.465478594,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2624.465781767
+    },
+    "bytes_sent": 165462016,
+    "peak_connections": 2,
+    "tracker_announces": 4,
+    "errors": []
+   }
+  },
+  "R-C_reconnect_on_disconnect": {
+   "seconds": 37.025,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 3,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 3,
+    "peer_connect_alert": 33,
+    "peer_disconnected_alert": 33,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7103/announce)[127.0.0.99:33557-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7103/announce)[127.0.0.99:33557-v1] received peers: 8"
+    },
+    {
+     "t": 11.68,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7103/announce)[127.0.0.99:33557-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 1,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 17,
+    "handshakes_per_peer": [
+     2,
+     2,
+     3,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2661.830492427,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2661.830706008
+    },
+    "bytes_sent": 163594240,
+    "peak_connections": 2,
+    "tracker_announces": 5,
+    "errors": []
+   }
+  },
+  "R-D_close_redundant_off_CONTROL": {
+   "seconds": 22.022,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": 0.604,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 2,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 8,
+      "num_seeds": 8,
+      "num_connections": 8,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 8,
+      "num_seeds": 8,
+      "num_connections": 8,
+      "total_wanted": 150994944,
+      "total_wanted_done": 150994944,
+      "connect_candidates": 0,
+      "pieces": 36
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 8,
+      "num_seeds": 8,
+      "num_connections": 8,
+      "total_wanted": 150994944,
+      "total_wanted_done": 150994944,
+      "connect_candidates": 0,
+      "pieces": 36
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 9,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "torrent_finished_alert": 4,
+    "cache_flushed_alert": 4,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 35,
+    "peer_disconnected_alert": 21,
+    "piece_finished_alert": 37
+   },
+   "final": {
+    "is_finished": true,
+    "is_seeding": false,
+    "num_peers": 8,
+    "num_seeds": 8,
+    "num_connections": 8,
+    "total_wanted": 150994944,
+    "total_wanted_done": 150994944,
+    "connect_candidates": 0,
+    "pieces": 36
+   },
+   "peers_at_end": [
+    {
+     "ip": "('127.0.0.2', 6940)",
+     "flags": 25634,
+     "connection_type": 1,
+     "progress": 1.0
+    },
+    {
+     "ip": "('127.0.0.5', 6940)",
+     "flags": 25634,
+     "connection_type": 1,
+     "progress": 1.0
+    },
+    {
+     "ip": "('127.0.0.7', 6940)",
+     "flags": 25634,
+     "connection_type": 1,
+     "progress": 1.0
+    },
+    {
+     "ip": "('127.0.0.8', 6940)",
+     "flags": 25634,
+     "connection_type": 1,
+     "progress": 1.0
+    },
+    {
+     "ip": "('127.0.0.4', 6940)",
+     "flags": 25634,
+     "connection_type": 1,
+     "progress": 1.0
+    },
+    {
+     "ip": "('127.0.0.6', 6940)",
+     "flags": 25634,
+     "connection_type": 1,
+     "progress": 1.0
+    },
+    {
+     "ip": "('127.0.0.1', 6940)",
+     "flags": 25632,
+     "connection_type": 1,
+     "progress": 1.0
+    },
+    {
+     "ip": "('127.0.0.3', 6940)",
+     "flags": 25632,
+     "connection_type": 1,
+     "progress": 1.0
+    }
+   ],
+   "redundant_disconnects": 0,
+   "disconnect_codes": [
+    79,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7104/announce)[127.0.0.99:39801-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7104/announce)[127.0.0.99:39801-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 6,
+    "final_connections": 6
+   },
+   "session_overrides": {
+    "close_redundant_connections": false
+   },
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 19,
+    "handshakes_per_peer": [
+     3,
+     2,
+     4,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2699.181721394,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2699.182101044
+    },
+    "bytes_sent": 175554560,
+    "peak_connections": 2,
+    "tracker_announces": 4,
+    "errors": []
+   }
+  },
+  "R-E_background_prio1_CONTROL": {
+   "seconds": 22.059,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": 0.0,
+   "ep2_had_32_before_jump": true,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": true,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 268435456,
+      "total_wanted_done": 268435456,
+      "connect_candidates": 0,
+      "pieces": 64
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": true,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 268435456,
+      "total_wanted_done": 268435456,
+      "connect_candidates": 0,
+      "pieces": 64
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": true,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 268435456,
+      "total_wanted_done": 268435456,
+      "connect_candidates": 0,
+      "pieces": 64
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 6,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 3,
+    "tracker_reply_alert": 3,
+    "peer_connect_alert": 37,
+    "peer_disconnected_alert": 37,
+    "piece_finished_alert": 65,
+    "torrent_finished_alert": 2,
+    "cache_flushed_alert": 2,
+    "unwanted_block_alert": 1
+   },
+   "final": {
+    "is_finished": true,
+    "is_seeding": true,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 268435456,
+    "total_wanted_done": 268435456,
+    "connect_candidates": 0,
+    "pieces": 64
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 7,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7105/announce)[127.0.0.99:36059-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7105/announce)[127.0.0.99:36059-v1] received peers: 8"
+    },
+    {
+     "t": 13.044,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7105/announce)[127.0.0.99:36059-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 1,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 21,
+    "handshakes_per_peer": [
+     2,
+     4,
+     4,
+     2,
+     3,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2721.610809778,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2721.611081813
+    },
+    "bytes_sent": 271925248,
+    "peak_connections": 2,
+    "tracker_announces": 5,
+    "errors": []
+   }
+  },
+  "R-F10_max_failcount_10": {
+   "seconds": 37.046,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 7,
+    "torrent_finished_alert": 3,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 37,
+    "peer_disconnected_alert": 37,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 7,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.05,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7106/announce)[127.0.0.99:40577-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7106/announce)[127.0.0.99:40577-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {
+    "max_failcount": 10
+   },
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 21,
+    "handshakes_per_peer": [
+     3,
+     4,
+     4,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2743.981615345,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2743.98199536
+    },
+    "bytes_sent": 150192128,
+    "peak_connections": 2,
+    "tracker_announces": 3,
+    "errors": []
+   }
+  },
+  "R-F0_max_failcount_0": {
+   "seconds": 37.033,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 0,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 0,
+      "connect_candidates": 0,
+      "pieces": 0
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 0,
+      "connect_candidates": 0,
+      "pieces": 0
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 0,
+      "connect_candidates": 0,
+      "pieces": 0
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 0,
+      "connect_candidates": 0,
+      "pieces": 0
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 5,
+    "torrent_finished_alert": 2,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "cache_flushed_alert": 2,
+    "tracker_reply_alert": 2,
+    "piece_finished_alert": 1
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 0,
+    "connect_candidates": 0,
+    "pieces": 0
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 0,
+   "disconnect_codes": [],
+   "disconnect_texts": [],
+   "tracker_replies": [
+    {
+     "t": 0.05,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7107/announce)[127.0.0.99:45983-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7107/announce)[127.0.0.99:45983-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {
+    "max_failcount": 0
+   },
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 0,
+    "handshakes_per_peer": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "first_handshake_monotonic": {},
+    "bytes_sent": 0,
+    "peak_connections": 0,
+    "tracker_announces": 3,
+    "errors": []
+   }
+  },
+  "R-G_active_stream_recovery": {
+   "seconds": 37.026,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 13,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 13,
+    "peer_connect_alert": 35,
+    "peer_disconnected_alert": 35,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.05,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 0.805,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 17.81,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 19.775,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 21.792,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 23.808,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 25.774,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 27.791,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 29.808,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 31.78,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    },
+    {
+     "t": 33.799,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7108/announce)[127.0.0.99:44421-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 11,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 19,
+    "handshakes_per_peer": [
+     3,
+     2,
+     4,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 2818.707676671,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 2818.707977787
+    },
+    "bytes_sent": 157073408,
+    "peak_connections": 2,
+    "tracker_announces": 15,
+    "errors": []
+   }
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+  "tool_image": "stremhu-source:relay-retention-test",
+  "images": {
+    "C0": "stremhu-source:relay-retention-test",
+    "C1": "stremhu-source:relay-retention-test"
+  },
+  "reps": 3,
+  "client": "next-episode",
+  "tracker_interval": 10,
+  "episode_files": 2,
+  "episode_sizes": [134217728, 134217728],
+  "torrent_name": "Show.mkv",
+  "total_size": 268435456,
+  "profiles": {
+    "fast": {"peers": 8, "profiles": [{"rate_bytes_per_s": 1000000, "latency_s": 0.02, "jitter_s": 0.01}]}
+  },
+  "cells": [{"name": "fast-4m", "profile": "fast", "piece_size": 4194304}],
+  "client_args": ["--bitrate-mbit", "22", "--buffer-s", "8"],
+  "app_env": {
+    "C0": {"RELAY_PEER_RETENTION": "true", "NEXT_EPISODE_PREFETCH": "false"},
+    "C1": {"RELAY_PEER_RETENTION": "true", "NEXT_EPISODE_PREFETCH": "true"}
+  }
+}

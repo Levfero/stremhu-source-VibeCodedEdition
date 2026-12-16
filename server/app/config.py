@@ -159,6 +159,10 @@ class Config(BaseSettings):
     relay_readahead_max_pieces: int = Field(default=128, ge=4)
     # A határidők darabméret-független lépésköze: ennyi bájt/s-os letöltést feltételez.
     relay_readahead_assumed_rate_bytes: int = Field(default=8_000_000, gt=0)
+    # TODO-01 (relay-seed-retention): aktív lejátszás alatt a libtorrent ne dobja a 100%-seed
+    # kapcsolatokat; inaktív (idle) torrentre a stock viselkedés visszaáll. Alapérték false.
+    relay_peer_retention: bool = False
+    relay_peer_retention_grace_seconds: float = Field(default=60.0, gt=0)
     # Next-episode prefetch (feature/next-episode-prefetch): ugyanaz a torrent, csak head + perem +
     # feliratdarabok. Alapérték false a mérési kapu PASS-áig; NEXT_EPISODE_PREFETCH=true kapcsolja.
     next_episode_prefetch: bool = False

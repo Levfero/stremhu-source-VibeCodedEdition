@@ -295,7 +295,7 @@ def run_one(plan: dict, label: str, image: str, cell: dict, rep: int, order: int
                         keep = False
             (shared / "tracebacks.txt").write_text("\n".join(blocks), encoding="utf-8")
     except Exception as error:
-        record["failed"] = f"{type(error).__name__}: {str(error)[:300]}"
+        record["failed"] = f"{type(error).__name__}: {str(error)[:1000]}"
     finally:
         if sampler is not None:
             sampler.halt.set()

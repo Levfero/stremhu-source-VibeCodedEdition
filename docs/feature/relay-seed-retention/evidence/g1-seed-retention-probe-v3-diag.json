@@ -1,0 +1,1453 @@
+{
+ "id": "g1-seed-retention-probe-v1",
+ "is_measurement": false,
+ "kind": "G1 functional probe (TODO-01 Stage 1); not gate data",
+ "native_version": "2.1.3.0",
+ "piece_size": 4194304,
+ "episodes": 2,
+ "episode_bytes": 134217728,
+ "pieces_per_file": 32,
+ "seed": {
+  "peers": 8,
+  "addresses": [
+   "127.0.0.1:6900",
+   "127.0.0.2:6900",
+   "127.0.0.3:6900",
+   "127.0.0.4:6900",
+   "127.0.0.5:6900",
+   "127.0.0.6:6900",
+   "127.0.0.7:6900",
+   "127.0.0.8:6900"
+  ],
+  "listen": "127.0.0.99:0",
+  "rate_bytes_per_s_per_peer": 4000000.0,
+  "latency_s": 0.02,
+  "tracker_interval": 10,
+  "process": "one child process per peer, fresh per arm"
+ },
+ "window_pieces": 4,
+ "play_interval_s": 0.35,
+ "arms": {
+  "BASE_diag": {
+   "seconds": 37.017,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "finished",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 7,
+    "torrent_finished_alert": 3,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 33,
+    "peer_disconnected_alert": 33,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "state": "downloading",
+    "list_peers": 8,
+    "list_seeds": 8,
+    "num_complete": -1,
+    "num_incomplete": -1,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "disc_timeline": [
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.3:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.2:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.1:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.5:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.8:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.4:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.7:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.6:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.3:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.2:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.1:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.5:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.8:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.4:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.6:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.7:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.507,
+     "message": "18207c peer 127.0.0.2:6900 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.3:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.2:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.1:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.5:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.8:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.4:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.6:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.507,
+     "message": "674ee2 peer 127.0.0.7:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 10.618,
+     "message": "18207c peer 127.0.0.5:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.619,
+     "message": "18207c peer 127.0.0.1:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.619,
+     "message": "18207c peer 127.0.0.4:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.619,
+     "message": "18207c peer 127.0.0.6:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.619,
+     "message": "18207c peer 127.0.0.8:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    }
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7100/announce)[127.0.0.99:39919-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7100/announce)[127.0.0.99:39919-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 17,
+    "handshakes_per_peer": [
+     2,
+     3,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 3721.946601604,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 3721.946908176
+    },
+    "bytes_sent": 163266560,
+    "peak_connections": 2,
+    "tracker_announces": 3,
+    "errors": []
+   }
+  },
+  "F0_unique_peer_id": {
+   "seconds": 37.031,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "finished",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 32,
+    "peer_disconnected_alert": 32,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "state": "downloading",
+    "list_peers": 8,
+    "list_seeds": 8,
+    "num_complete": -1,
+    "num_incomplete": -1,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "disc_timeline": [
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.3:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.2:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.1:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.5:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.8:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.4:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.6:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.7:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.3:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.2:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.1:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.5:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.8:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.4:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.6:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.7:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.3:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.2:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.1:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.5:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.8:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.4:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.6:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.7:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 10.762,
+     "message": "18207c peer 127.0.0.5:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.762,
+     "message": "18207c peer 127.0.0.8:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.762,
+     "message": "18207c peer 127.0.0.3:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.762,
+     "message": "18207c peer 127.0.0.4:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.762,
+     "message": "18207c peer 127.0.0.6:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.762,
+     "message": "18207c peer 127.0.0.7:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    }
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7101/announce)[127.0.0.99:42967-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7101/announce)[127.0.0.99:42967-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 16,
+    "handshakes_per_peer": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 3759.311552367,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 3759.311839927
+    },
+    "bytes_sent": 167067648,
+    "peak_connections": 2,
+    "tracker_announces": 4,
+    "errors": []
+   }
+  },
+  "R-J_pause_resume": {
+   "seconds": 37.037,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "finished",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 3,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 3,
+    "peer_connect_alert": 33,
+    "peer_disconnected_alert": 33,
+    "piece_finished_alert": 33,
+    "torrent_resumed_alert": 1,
+    "torrent_paused_alert": 1
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "state": "downloading",
+    "list_peers": 8,
+    "list_seeds": 8,
+    "num_complete": -1,
+    "num_incomplete": -1,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "disc_timeline": [
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.2:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.3:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.5:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.1:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.8:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.6:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.4:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.7:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.3:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.2:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.1:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.5:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.8:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.4:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "674ee2 peer 127.0.0.6:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "674ee2 peer 127.0.0.7:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.504,
+     "message": "18207c peer 127.0.0.3:6920 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.3:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.2:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.1:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.5:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.8:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.4:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.6:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.7:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 10.712,
+     "message": "18207c peer 127.0.0.5:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.712,
+     "message": "18207c peer 127.0.0.1:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.712,
+     "message": "18207c peer 127.0.0.2:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.712,
+     "message": "18207c peer 127.0.0.4:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 10.712,
+     "message": "18207c peer 127.0.0.6:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    }
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7102/announce)[127.0.0.99:42047-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7102/announce)[127.0.0.99:42047-v1] received peers: 8"
+    },
+    {
+     "t": 18.105,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7102/announce)[127.0.0.99:42047-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 17,
+    "handshakes_per_peer": [
+     2,
+     2,
+     3,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 3796.671428637,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 3796.671723147
+    },
+    "bytes_sent": 163479552,
+    "peak_connections": 2,
+    "tracker_announces": 4,
+    "errors": []
+   }
+  },
+  "R-K_connect_peer": {
+   "seconds": 37.002,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "finished",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 7,
+    "torrent_finished_alert": 3,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_connect_alert": 37,
+    "peer_disconnected_alert": 37,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "state": "downloading",
+    "list_peers": 8,
+    "list_seeds": 8,
+    "num_complete": -1,
+    "num_incomplete": -1,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 7,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "disc_timeline": [
+    {
+     "t": 0.05,
+     "message": "18207c peer 127.0.0.3:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.2:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.1:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.5:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.8:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.4:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.6:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.7:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.3:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.2:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.1:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.8:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.5:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.4:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.6:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "674ee2 peer 127.0.0.7:6930 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.504,
+     "message": "18207c peer 127.0.0.3:6930 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.504,
+     "message": "18207c peer 127.0.0.2:6930 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.504,
+     "message": "18207c peer 127.0.0.5:6930 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.3:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.1:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.2:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.5:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.8:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.4:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.6:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.504,
+     "message": "674ee2 peer 127.0.0.7:6930 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 5.533,
+     "message": "18207c peer 127.0.0.2:6930 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 5.533,
+     "message": "18207c peer 127.0.0.3:6930 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 10.511,
+     "message": "18207c peer 127.0.0.3:6930 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    }
+   ],
+   "tracker_replies": [
+    {
+     "t": 0.05,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7103/announce)[127.0.0.99:35273-v1] received peers: 8"
+    },
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7103/announce)[127.0.0.99:35273-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 21,
+    "handshakes_per_peer": [
+     2,
+     4,
+     4,
+     2,
+     3,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 3834.043376881,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 3834.043674943
+    },
+    "bytes_sent": 150110208,
+    "peak_connections": 2,
+    "tracker_announces": 3,
+    "errors": []
+   }
+  }
+ }
+}

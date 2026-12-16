@@ -104,20 +104,33 @@ async def main() -> None:
         if args.chunk_mib:
             delivered = 0
             chunk = args.chunk_mib * 1024 * 1024
+            first_marks = None
             while True:
                 headers = {"Range": f"bytes={delivered}-{delivered + chunk - 1}"} if delivered else {"Range": f"bytes=0-{chunk - 1}"}
-                marks = await read_range(client, url_a, headers, pace_bps=pace)
+                try:
+                    marks = await read_range(client, url_a, headers, pace_bps=pace)
+                except Exception as exc:  # noqa: BLE001 - chunked gate must survive one bad chunk
+                    result["errors"].append(f"{type(exc).__name__}: {str(exc)[:200]}")
+                    break
+                if first_marks is None:
+                    first_marks = marks
                 if size is None and marks.get("content_range"):
                     size = int(marks["content_range"].rsplit("/", 1)[1])
-                delivered += marks.get("bytes", 0)
-                # A chunkolt mód is 100%-ig olvas: az 80%-os megállás 0 s prefetch-ablakot hagyna.
-                if marks.get("bytes", 0) == 0 or (size and delivered >= size):
+                got = marks.get("bytes", 0)
+                if got and size is not None and got < chunk and delivered + got < size:
+                    result["errors"].append(f"short read {got} < {chunk}")
+                delivered += got
+                if got == 0 or (size and delivered >= size) or delivered > 4 * 1024 * 1024 * 1024:
                     break
             result["phase1_chunked_bytes"] = delivered
             result["file_size"] = size
+            result["t_start_monotonic"] = t1
             result["start"] = {
-                "bytes_received": delivered, "ttfb_s": None, "time_to_start_s": None,
-                "stalls": 0, "stall_s": 0.0,
+                "bytes_received": delivered,
+                "ttfb_s": round(first_marks["first_byte"] - t1, 3) if first_marks and first_marks.get("first_byte") else None,
+                "time_to_start_s": round(first_marks["first_byte"] - t1, 3) if first_marks and first_marks.get("first_byte") else None,
+                "stalls": 0,
+                "stall_s": 0.0,
             }
         else:
             # Valódi lejátszó-puffer modell: full speed amíg a buffer tele, utána playback-óra.
@@ -161,10 +174,16 @@ async def main() -> None:
             # Phase 2: BOUNDED ep-2 read + tail probe FULL socket speed (no pacing floor).
             t2 = time.monotonic()
             ep2_bytes = args.ep2_mib * 1024 * 1024
-            m2, probe2 = await asyncio.gather(
-                read_range(client, url_b, {"Range": "bytes=0-"}, limit=ep2_bytes),
-                read_range(client, url_b, {"Range": f"bytes=-{args.tail_mib * 1024 * 1024}"}),
-            )
+            try:
+                m2, probe2 = await asyncio.gather(
+                    read_range(client, url_b, {"Range": "bytes=0-"}, limit=ep2_bytes),
+                    read_range(client, url_b, {"Range": f"bytes=-{args.tail_mib * 1024 * 1024}"}),
+                )
+            except Exception as exc:  # noqa: BLE001 - Phase 2 must not crash the client
+                result["errors"].append(f"{type(exc).__name__}: {str(exc)[:200]}")
+                m2, probe2 = {"bytes": 0}, {"bytes": 0}
+                m2.setdefault("done", time.monotonic())
+                probe2.setdefault("done", time.monotonic())
             result["next_episode"] = {
                 "status": m2.get("status"),
                 "headers_s": round(m2["headers"] - t2, 3) if "headers" in m2 else None,

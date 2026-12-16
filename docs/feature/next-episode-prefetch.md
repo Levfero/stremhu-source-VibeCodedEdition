@@ -9,7 +9,7 @@ source_commit: "f5e49b16"
 baseline: "origin/main@f5e49b16 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)"
 verification: "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1030 passed / 64 snapshot (25 prefetch-teszt); Docker Desktop C0/C1 phase1only bizonyíték (stremhu-source:ne@sha256:a5cd281dc186a36470ff30cc6d3ace2d69982923c90acd6cc4d5a634a4912518: C0 0 ep-2 darab, C1/0 pontosan 32-34 + 63); continuous/chunked kapu blokkolva külön origin/main libtorrent seed-bontási viselkedés miatt; 2026-12-15"
 structure_reviewed: "2026-12-15"
-related_docs: ["docs/feature/stream-performance.md", "docs/feature/README.md", "docs/AI-INDEX.md"]
+related_docs: ["docs/feature/relay-seed-retention.md", "docs/feature/stream-performance.md", "docs/feature/README.md", "docs/AI-INDEX.md"]
 source_paths: ["server/app/config.py", "server/app/modules/relay/entities.py", "server/app/modules/stream/router.py", "server/app/modules/torrent_streams/utils/next_episode_resolver.py", "server/tests/test_next_episode_prefetch.py", "scripts/benchmark_sp_next_episode.py"]
 ---
 
@@ -20,7 +20,7 @@ source_paths: ["server/app/config.py", "server/app/modules/relay/entities.py", "
 
 > **Státusz:** Implementálva kapcsoló mögött a `feature/next-episode-prefetch` ágon (`origin/main@f5e49b16` alapon). A `NEXT_EPISODE_PREFETCH` alapértéke **`false`** a teljes C0/C1 mérési kapu lezárásáig és valós klienses próbakörig.
 
-**Kapcsolódó:** [Streamgyorsítás](stream-performance.md) · [Feature-katalógus](README.md) · [AI-index](../AI-INDEX.md)
+**Kapcsolódó:** [Relay seed-megtartás](relay-seed-retention.md) · [Streamgyorsítás](stream-performance.md) · [Feature-katalógus](README.md) · [AI-index](../AI-INDEX.md)
 
 <details>
 <summary>Fejezetek / közvetlen ugrás</summary>
@@ -172,6 +172,7 @@ Paraméterek: `--phase1-only --bitrate-mbit 22 --buffer-s 8`, `fast` profil (`8 
 - **`continuous` ([`ne_results_continuous.jsonl`](next-episode-prefetch/evidence/ne_results_continuous.jsonl)):** már a `C0` (`NEXT_EPISODE_PREFETCH=false`, `a8d789`) rep-0 futás is elbukott (`samples = 92`, ~160 s): Phase 1 lefutott (`134 217 728` B), majd Phase 2-ben `get_piece_data(32)` elérte a 120 s-os `relay_piece_timeout_seconds` korlátot, a stream 0 bájtnál bezárult → `RemoteProtocolError: received 0 bytes, expected 134217728`.
 - **`chunked` ([`ne_results_chunked.jsonl`](next-episode-prefetch/evidence/ne_results_chunked.jsonl)):** a `C0` rep-0 futás (`82cf0d`) már Phase 1 legelején (`samples = 1`, ~1,5 s) `httpx` hibával elszállt (a chunked tesztkliens saját indulási hibája, külön vizsgálandó a kapu újraindításakor).
 - **Következmény:** a `NEXT_EPISODE_PREFETCH` alapértéke **`false`** marad mindaddig, amíg a külön ágon javítandó seed-bontási viselkedés után a teljes `continuous` és `chunked` C0/C1 kapu át nem megy.
+- **Blokkoló feloldva (`fix/relay-seed-retention`):** a [relay seed-megtartás referencia](relay-seed-retention.md#doc-gate) Stage-2 Docker Desktop A/B kapuja (`RELAY_PEER_RETENTION=true`) `PASS`: a `continuous` és `chunked` futások 0 hibával és 0 tracebackkel lefutottak, a feloldott `prefetch_unblocked` kapun pedig `C1` (`NEXT_EPISODE_PREFETCH=true`) medián Ep-2 indulása **0,035 s** (TTFB **0,016–0,018 s**) lett a `C0` **4,189 s** (TTFB 0,776–2,187 s) értékével szemben. Az alapérték bekapcsolása (TODO-02) valós klienses próbakör után, külön kis PR-ben következik.
 
 <!-- doc-anchor:doc-korlatok -->
 <a id="doc-korlatok"></a>

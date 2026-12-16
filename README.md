@@ -69,6 +69,9 @@
 | **Aktív lejátszás követése** | — | A felirat a ténylegesen lejátszott torrenthez tartozik; nincs második torrentindítás a felirat miatt |
 | **Lejátszás indítása** | A fájl első és utolsó darabja azonnali | Ugyanígy, az upstream határidő-képletével (SP02, mérve gyorsabb indulás); a korábbi 3+3 darabos indulás `RELAY_START_POLICY=legacy` és `RELAY_READAHEAD_POLICY=legacy` értékkel visszaállítható |
 | **Letöltöttség és előzmény jelzése** | Torrentszinten | Fájlszintű `file_progress` (`⚡ Letöltve`, kikapcsolható); félkész vagy sorozat-évadcsomagnál korábban elindított torrentnél **`🕒 Legutóbb használt`** előresorolás közvetlenül a 100%-ban letöltöttek után, lejátszáskori stream-cache frissítéssel és napi 180 napos előzmény-takarítással (`PLAYBACK_HISTORY_RETENTION_DAYS`, [leírás](./docs/feature/last-used-torrent.md)) |
+| **Következő-epizód előtöltés** | — | Szigorúan azonos torrenten belüli, kapcsoló mögötti előtöltés (`NEXT_EPISODE_PREFETCH=false` alapérték): 80% / 4 MiB / 20 s nézés után csak a következő rész elejét (max. 12 MiB / 48 darab), az utolsó peremdarabot és legfeljebb 6 magyar-elsőbbségű feliratdarabot tölt elő; 0 új torrent/H&R, G0 prioritás-visszaállítás és kiéheztetés-védelmi kapu ([leírás](./docs/feature/next-episode-prefetch.md)) |
+| **Relay seed-megtartás és hideg visszatérés** | Alapértelmezett `close_redundant_connections=True` (gyors 100%-seed rajon `PRIO_0` + `is_finished` után 120 s Ep-2 holtállapot) | Kétrétegű, kapcsoló mögötti védelem (`RELAY_PEER_RETENTION=false` alapérték): aktív lejátszás + 60 s grace alatt `close_redundant_connections=False` + `seeding_outgoing_connections=False` (zéró idle H&R szivárgás), utána gyári visszaállítás + `pause/resume` az érintett torrenteken; hideg visszatéréskor 4-feltételes, fail-safe fastresume-újratöltés ([leírás](./docs/feature/relay-seed-retention.md)) |
+| **Streamlista- és erőforrás-optimalizációk** | Szinkron tokenaláírás, teljes BLOB-töltés, lodash bundle | Kooperatív streamlista- és katalógus-feloldás (PA01–PA10), lusta tokenaláírás a service-határon és `O(1)` videó-kiterjesztés ellenőrzés ([PA09](./docs/feature/pa09-lazy-token-is-video.md)), `torrent_bytes` defer, `total_size` cache, statikus Cache-Control és lodash-mentes kliensbundle ([P1/P5/P6/P10](./docs/feature/p1-p5-p6-p10.md)), korlátos prioritás-sor producer-oldali összevonással |
 | **Gyorsítótár** | Rövid tracker-cache | IMDb-keresés 1800 s, szöveges keresés 300 s TTL, generációs stream-cache; tech-info cache 3600 s; lejárt trackerlista azonnal, háttérfrissítéssel, 24 órás kemény határig (SP07) |
 | **Torrent-VPN** | — | Beépített WireGuard (pl. Proton P2P szerver) csak a torrentforgalomhoz: feltöltés és kapcsoló a webes felületen, extra Docker-jogosultság nélkül; kapcsolatvesztéskor a torrentforgalom leáll (kill switch); több szerver automatikus átállással és sebességteszt a felületen; a streamelés és a felület a szokásos hálózaton marad ([útmutató](./docs/vpn-beallitas.md)) |
 | **Napló és diagnosztika** | Csak a konténer kimenete | Admin felületi naplónéző (titokszűrt, memóriabeli, letölthető) és ideiglenes event-loop akadásfigyelő GC-méréssel, újraindítás nélkül; 2 óra után magától kikapcsol ([leírás](./docs/feature/admin-log-viewer.md)) |
@@ -250,6 +253,15 @@ A „/” két független mérési sorozat mediánját választja el. A számok 
 
 A számok a megnevezett szintetikus profilra érvényesek; valós trackeren, valós swarmon és távoli kapcsolaton a nyereség nincs mérve.
 
+**Relay seed-megtartás, következő-epizód előtöltés és PA09:** helyi Docker Desktop A/B kapuk szintetikus 2 × 128 MiB évadcsomagon (`4 MiB` darabok, `22 Mbit/s`, rotált karok) és szintetikus streamlista-fixture-ön (`--network none`).
+
+| Mérés | Profil / kapu | before / C0 | after / C1 | Bizonyíték |
+| :--- | :--- | :--- | :--- | :--- |
+| Ep-1 → Ep-2 váltás (`RELAY_PEER_RETENTION`) | continuous `fast-4m` / `thin-4m` (`Ep-2 time_to_start`) | 120,2 s timeout, `RemoteProtocolError` (4 traceback/futás) | **2,21–2,46 s** / **7,75–7,77 s** (0 hiba, 0 traceback) | [relay-seed-retention](./docs/feature/relay-seed-retention.md#doc-gate) |
+| Ep-1 → Ep-2 chunked (`--chunk-mib 2`) | `chunked-fast-4m` (`Ep-2 time_to_start`) | 120,2–120,3 s timeout, `RemoteProtocolError` | **3,91–4,04 s** (0 hiba, 0 traceback) | ugyanott |
+| Ep-1 → Ep-2 előtöltés (`NEXT_EPISODE_PREFETCH` + retention) | `fast-4m` (`Ep-2 time_to_start` / TTFB, 3 ism.) | 3,56–5,32 s (medián 4,19 s) / 0,78–2,19 s | **0,033–0,039 s (medián 0,035 s) / 0,016–0,018 s** (0 traceback) | [prefetch_unblocked](./docs/feature/relay-seed-retention/evidence/rr_results_prefetch_unblocked.jsonl) |
+| Lusta tokenaláírás + O(1) videó-ellenőrzés (PA09) | `--cut` (smart filter + kizárás): film hideg / sorozat meleg / anime hideg | 49,1 / 106,3 / 388,8 ms | **42,4 / 86,1 / 349,6 ms** (loop-stall 6–10 ms, azonos SHA-256) | [pa09-lazy-token-is-video](./docs/feature/pa09-lazy-token-is-video.md) |
+
 **Korábbi funkcionális/cache mérés (történeti kontextus):** a fork korábbi állapotában (a CR01–CR19 munka előtt) élő trackereken futtatott A/B/C összevetés a meleg gyorsítótárból kiszolgált streamválaszra ~3 ms-ot mért, az upstream ~3,3 s-os átlagához képest; a hideg indítás átlaga 3 754 ms (A) és 3 877 ms között volt. Ez nem ismételt, előre rögzített kapu, és élő trackerforgalmat használt, ezért csak tájékoztató jellegű.
 
 ---
@@ -268,7 +280,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-14, legutóbb használt forrás + 180 napos előzménytakarítás): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **975 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-12-16, relay seed-megtartás + következő-epizód előtöltés): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1039 passed / 64 snapshot**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -289,6 +301,10 @@ npm run build
 - Beépített torrent-VPN: [felhasználói útmutató](./docs/vpn-beallitas.md), [terv, mérések és kapuk](./docs/feature/vpn-integration/README.md)
 - Admin naplónéző és akadásfigyelő: [docs/feature/admin-log-viewer.md](./docs/feature/admin-log-viewer.md)
 - Legutóbb használt forrás: [docs/feature/last-used-torrent.md](./docs/feature/last-used-torrent.md)
+- P1/P5/P6/P10 optimalizációk: [docs/feature/p1-p5-p6-p10.md](./docs/feature/p1-p5-p6-p10.md)
+- PA09 lusta tokenaláírás és O(1) videó-ellenőrzés: [docs/feature/pa09-lazy-token-is-video.md](./docs/feature/pa09-lazy-token-is-video.md)
+- Következő-epizód előtöltés (azonos torrent): [docs/feature/next-episode-prefetch.md](./docs/feature/next-episode-prefetch.md)
+- Relay seed-megtartás és hideg visszatérés: [docs/feature/relay-seed-retention.md](./docs/feature/relay-seed-retention.md)
 
 ---
 

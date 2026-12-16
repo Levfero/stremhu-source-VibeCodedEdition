@@ -1999,6 +1999,32 @@
       ]
     },
     {
+      "path": "docs/feature/relay-seed-retention.md",
+      "doc_id": "feature-relay-seed-retention",
+      "title": "Relay seed-megtartás: aktív lejátszás alatti seed-kapcsolatok és hideg visszatérés helyreállítása",
+      "kind": "feature-reference",
+      "status": "implemented-behind-flag",
+      "audience": ["developer", "ai-agent"],
+      "tags": ["relay", "libtorrent", "seed", "H&R", "TODO-01", "peer-retention", "fastresume"],
+      "source_commit": "9c045836",
+      "baseline": "origin/main@9c045836 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)",
+      "verification": "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1039 passed / 64 snapshot / 0 failed (9 új teszt); Docker Desktop A/B kapu (continuous 8, chunked 4, prefetch-unblocked 6 futás) PASS; 2026-12-16",
+      "structure_reviewed": "2026-12-16",
+      "related_docs": ["docs/feature/next-episode-prefetch.md", "docs/feature/stream-performance.md", "docs/feature/README.md", "docs/AI-INDEX.md"],
+      "source_paths": ["server/app/config.py", "server/app/modules/relay/service.py", "server/app/modules/stream/service.py", "server/tests/test_relay_peer_retention.py", "scripts/probe_sp_libtorrent_seed_retention.py", "scripts/benchmark_sp_next_episode.py", "scripts/benchmark_sp_playback_controller.py"],
+      "sections": [
+        {"title": "Cél és összefoglaló", "anchor": "doc-cel", "level": 2},
+        {"title": "Mechanizmus és folyamat", "anchor": "doc-mechanizmus", "level": 2},
+        {"title": "Upstream diffmátrix", "anchor": "doc-diffmatrix", "level": 2},
+        {"title": "Érintett modulok és kritikus invariánsok", "anchor": "doc-invariansok", "level": 2},
+        {"title": "Konfiguráció", "anchor": "doc-konfiguracio", "level": 2},
+        {"title": "Stage-1 natív libtorrent-diagnosztika", "anchor": "doc-probe", "level": 2},
+        {"title": "Stage-2 Docker Desktop A/B kapu", "anchor": "doc-gate", "level": 2},
+        {"title": "Tesztek és statikus ellenőrzés", "anchor": "doc-ellenorzes", "level": 2},
+        {"title": "Korlátok és visszaállás", "anchor": "doc-korlatok", "level": 2}
+      ]
+    },
+    {
       "path": "docs/feature/pa09-lazy-token-is-video.md",
       "doc_id": "feature-pa09-lazy-token-is-video",
       "title": "PA09 — lusta tokenaláírás és O(1) videó-ellenőrzés",

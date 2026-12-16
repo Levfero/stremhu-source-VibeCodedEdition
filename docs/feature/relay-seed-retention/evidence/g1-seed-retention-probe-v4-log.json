@@ -1,0 +1,4139 @@
+{
+ "id": "g1-seed-retention-probe-v1",
+ "is_measurement": false,
+ "kind": "G1 functional probe (TODO-01 Stage 1); not gate data",
+ "native_version": "2.1.3.0",
+ "piece_size": 4194304,
+ "episodes": 2,
+ "episode_bytes": 134217728,
+ "pieces_per_file": 32,
+ "seed": {
+  "peers": 8,
+  "addresses": [
+   "127.0.0.1:6900",
+   "127.0.0.2:6900",
+   "127.0.0.3:6900",
+   "127.0.0.4:6900",
+   "127.0.0.5:6900",
+   "127.0.0.6:6900",
+   "127.0.0.7:6900",
+   "127.0.0.8:6900"
+  ],
+  "listen": "127.0.0.99:0",
+  "rate_bytes_per_s_per_peer": 4000000.0,
+  "latency_s": 0.02,
+  "tracker_interval": 10,
+  "process": "one child process per peer, fresh per arm"
+ },
+ "window_pieces": 4,
+ "play_interval_s": 0.35,
+ "arms": {
+  "F0_unique_peer_id": {
+   "seconds": 37.672,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "finished",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "log_alert": 34,
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "torrent_log_alert": 210,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_log_alert": 108711,
+    "peer_connect_alert": 32,
+    "peer_disconnected_alert": 32,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "state": "downloading",
+    "flags": 8,
+    "list_peers": 8,
+    "list_seeds": 8,
+    "num_complete": -1,
+    "num_incomplete": -1,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "disc_timeline": [
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.2:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.3:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.1:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.5:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.8:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.4:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.6:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.7:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.3:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.2:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.1:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.5:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.8:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.4:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.6:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.054,
+     "message": "674ee2 peer 127.0.0.7:6900 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.515,
+     "message": "674ee2 peer 127.0.0.3:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.515,
+     "message": "674ee2 peer 127.0.0.2:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.516,
+     "message": "674ee2 peer 127.0.0.1:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.516,
+     "message": "674ee2 peer 127.0.0.5:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.516,
+     "message": "674ee2 peer 127.0.0.8:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.516,
+     "message": "674ee2 peer 127.0.0.4:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.516,
+     "message": "674ee2 peer 127.0.0.6:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.517,
+     "message": "674ee2 peer 127.0.0.7:6900 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 11.371,
+     "message": "18207c peer 127.0.0.2:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.371,
+     "message": "18207c peer 127.0.0.1:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.371,
+     "message": "18207c peer 127.0.0.4:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.371,
+     "message": "18207c peer 127.0.0.6:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.371,
+     "message": "18207c peer 127.0.0.3:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.371,
+     "message": "18207c peer 127.0.0.5:6900 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    }
+   ],
+   "internal_logs": [
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <== PIECE [ piece: 27 s: 3bc000 l: 4000 ds: 2421588 qs: 430 q: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** PIECE_PICKER [ dlq: 16 rqq: 0 target: 1 req: -15 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <== PIECE [ piece: 29 s: e8000 l: 4000 ds: 1972885 qs: 350 q: 198 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** FILE_ASYNC_WRITE [ piece: 29 s: e8000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** PIECE_PICKER [ dlq: 197 rqq: 0 target: 1 req: -196 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ASYNC_READ [ max: 32800 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <== PIECE [ piece: 28 s: 254000 l: 4000 ds: 1245593 qs: 221 q: 86 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** FILE_ASYNC_WRITE [ piece: 28 s: 254000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** PIECE_PICKER [ dlq: 85 rqq: 0 target: 1 req: -84 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 <== PIECE [ piece: 29 s: 3f0000 l: 4000 ds: 1975053 qs: 350 q: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 *** FILE_ASYNC_WRITE [ piece: 29 s: 3f0000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 *** REQUEST_TIME [ 18 +- 5 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 <<< ASYNC_READ [ max: 20408 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 ==> REQUEST [ piece: 28 s: 2e8000 l: 4000 ds: 1975053B/s dqs: 350 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <== PIECE [ piece: 27 s: 3c0000 l: 4000 ds: 2421588 qs: 430 q: 16 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** PIECE_PICKER [ dlq: 15 rqq: 0 target: 1 req: -14 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 <== PIECE [ piece: 28 s: 258000 l: 4000 ds: 1599260 qs: 284 q: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 *** FILE_ASYNC_WRITE [ piece: 28 s: 258000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 *** REQUEST_TIME [ 16 +- 6 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 <<< ASYNC_READ [ max: 19008 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 ==> REQUEST [ piece: 27 s: 3d0000 l: 4000 ds: 1599260B/s dqs: 284 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <== PIECE [ piece: 29 s: ec000 l: 4000 ds: 1972885 qs: 350 q: 197 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** FILE_ASYNC_WRITE [ piece: 29 s: ec000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** PIECE_PICKER [ dlq: 196 rqq: 0 target: 1 req: -195 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ASYNC_READ [ max: 32800 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 <== PIECE [ piece: 29 s: f8000 l: 4000 ds: 1584409 qs: 281 q: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 *** FILE_ASYNC_WRITE [ piece: 29 s: f8000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 *** REQUEST_TIME [ 17 +- 7 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 <<< ASYNC_READ [ max: 32800 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 ==> REQUEST [ piece: 27 s: 3c8000 l: 4000 ds: 1584409B/s dqs: 281 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <== PIECE [ piece: 28 s: 258000 l: 4000 ds: 1245593 qs: 221 q: 85 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** PIECE_PICKER [ dlq: 84 rqq: 0 target: 1 req: -83 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <== PIECE [ piece: 27 s: 3c4000 l: 4000 ds: 2421588 qs: 430 q: 15 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** FILE_ASYNC_WRITE [ piece: 27 s: 3c4000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** PIECE_PICKER [ dlq: 14 rqq: 0 target: 1 req: -13 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <== PIECE [ piece: 29 s: f0000 l: 4000 ds: 1972885 qs: 350 q: 196 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** FILE_ASYNC_WRITE [ piece: 29 s: f0000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** PIECE_PICKER [ dlq: 195 rqq: 0 target: 1 req: -194 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ASYNC_READ [ max: 32800 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <== PIECE [ piece: 28 s: 25c000 l: 4000 ds: 1245593 qs: 221 q: 84 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** FILE_ASYNC_WRITE [ piece: 28 s: 25c000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** PIECE_PICKER [ dlq: 83 rqq: 0 target: 1 req: -82 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <== PIECE [ piece: 27 s: 3c8000 l: 4000 ds: 2421588 qs: 430 q: 14 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** FILE_ASYNC_WRITE [ piece: 27 s: 3c8000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** PIECE_PICKER [ dlq: 13 rqq: 0 target: 1 req: -12 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <== PIECE [ piece: 29 s: f4000 l: 4000 ds: 1972885 qs: 350 q: 195 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** FILE_ASYNC_WRITE [ piece: 29 s: f4000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** PIECE_PICKER [ dlq: 194 rqq: 0 target: 1 req: -193 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ASYNC_READ [ max: 32800 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <== PIECE [ piece: 28 s: 260000 l: 4000 ds: 1245593 qs: 221 q: 83 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** FILE_ASYNC_WRITE [ piece: 28 s: 260000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** PIECE_PICKER [ dlq: 82 rqq: 0 target: 1 req: -81 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 <== PIECE [ piece: 28 s: 290000 l: 4000 ds: 1761392 qs: 312 q: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 *** FILE_ASYNC_WRITE [ piece: 28 s: 290000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 *** REQUEST_TIME [ 21 +- 3 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 <<< ASYNC_READ [ max: 29520 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 ==> REQUEST [ piece: 28 s: 2e8000 l: 4000 ds: 1761392B/s dqs: 312 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <== PIECE [ piece: 27 s: 3cc000 l: 4000 ds: 2421588 qs: 430 q: 13 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** PIECE_PICKER [ dlq: 12 rqq: 0 target: 1 req: -11 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <== PIECE [ piece: 29 s: f8000 l: 4000 ds: 1972885 qs: 350 q: 194 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 *** PIECE_PICKER [ dlq: 193 rqq: 0 target: 1 req: -192 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< ASYNC_READ [ max: 32800 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <== PIECE [ piece: 28 s: 264000 l: 4000 ds: 1245593 qs: 221 q: 82 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** FILE_ASYNC_WRITE [ piece: 28 s: 264000 l: 4000 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 *** PIECE_PICKER [ dlq: 81 rqq: 0 target: 1 req: -80 endgame: 1 ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.04,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 <== PIECE [ piece: 29 s: 110000 l: 4000 ds: 1158322 qs: 205 q: 1 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 *** FILE_ASYNC_WRITE [ piece: 29 s: 110000 l: 4000 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 *** REQUEST_TIME [ 22 +- 4 ms ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 ==> REQUEST [ piece: 27 s: 3d0000 l: 4000 ds: 1158322B/s dqs: 205 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <== PIECE [ piece: 27 s: 3d0000 l: 4000 ds: 2421588 qs: 430 q: 12 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** FILE_ASYNC_WRITE [ piece: 27 s: 3d0000 l: 4000 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 *** PIECE_PICKER [ dlq: 11 rqq: 0 target: 1 req: -10 endgame: 1 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.041,
+     "type": "torrent_log_alert",
+     "message": "18207c: *** PIECE_FINISHED [ p: 27 | chk: passed | size: 4194304 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "torrent_log_alert",
+     "message": "18207c: PIECE_PASSED (27) (num_have: 27)"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.041,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6900 >>> ASYNC_WRITE [ bytes: 9 ]"
+    }
+   ],
+   "handle_has": {
+    "clear_peers": false,
+    "connect_peer": true
+   },
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7100/announce)[127.0.0.99:33051-v1] received peers: 8"
+    },
+    {
+     "t": 0.052,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7100/announce)[127.0.0.99:33051-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 16,
+    "handshakes_per_peer": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 4506.77720743,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 4506.777713329
+    },
+    "bytes_sent": 171032576,
+    "peak_connections": 2,
+    "tracker_announces": 4,
+    "errors": []
+   }
+  },
+  "R-L_clear_peers": {
+   "seconds": 37.671,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "finished",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "log_alert": 34,
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "torrent_log_alert": 228,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 3,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 3,
+    "peer_log_alert": 105611,
+    "peer_connect_alert": 33,
+    "peer_disconnected_alert": 33,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "state": "downloading",
+    "flags": 8,
+    "list_peers": 8,
+    "list_seeds": 8,
+    "num_complete": -1,
+    "num_incomplete": -1,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "disc_timeline": [
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.3:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.2:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.5:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.1:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.8:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.4:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.6:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.051,
+     "message": "18207c peer 127.0.0.7:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.3:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.2:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.1:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.5:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.8:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.4:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.6:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.7:6910 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.507,
+     "message": "18207c peer 127.0.0.3:6910 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.3:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.2:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.1:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.5:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.8:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.4:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.51,
+     "message": "674ee2 peer 127.0.0.6:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.51,
+     "message": "674ee2 peer 127.0.0.7:6910 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 11.259,
+     "message": "18207c peer 127.0.0.8:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.259,
+     "message": "18207c peer 127.0.0.2:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.259,
+     "message": "18207c peer 127.0.0.6:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.259,
+     "message": "18207c peer 127.0.0.5:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.259,
+     "message": "18207c peer 127.0.0.7:6910 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    }
+   ],
+   "internal_logs": [
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <== PIECE [ piece: 27 s: 3cc000 l: 4000 ds: 1745030 qs: 309 q: 13 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** PIECE_PICKER [ dlq: 12 rqq: 0 target: 1 req: -11 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ASYNC_READ [ max: 21864 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <== PIECE [ piece: 29 s: ec000 l: 4000 ds: 1939678 qs: 344 q: 197 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** FILE_ASYNC_WRITE [ piece: 29 s: ec000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** PIECE_PICKER [ dlq: 196 rqq: 0 target: 1 req: -195 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <== PIECE [ piece: 28 s: 260000 l: 4000 ds: 1538521 qs: 273 q: 104 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** FILE_ASYNC_WRITE [ piece: 28 s: 260000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** PIECE_PICKER [ dlq: 103 rqq: 0 target: 1 req: -102 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 <== PIECE [ piece: 27 s: 3ec000 l: 4000 ds: 2162674 qs: 384 q: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** FILE_ASYNC_WRITE [ piece: 27 s: 3ec000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** REQUEST_TIME [ 18 +- 6 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 <<< ASYNC_READ [ max: 18144 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 ==> REQUEST [ piece: 28 s: 2c8000 l: 4000 ds: 2162674B/s dqs: 384 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 <== PIECE [ piece: 29 s: 150000 l: 4000 ds: 2623766 qs: 466 q: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** FILE_ASYNC_WRITE [ piece: 29 s: 150000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** REQUEST_TIME [ 13 +- 6 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 <<< ASYNC_READ [ max: 20408 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 ==> REQUEST [ piece: 29 s: 118000 l: 4000 ds: 2623766B/s dqs: 466 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <== PIECE [ piece: 27 s: 3d0000 l: 4000 ds: 1745030 qs: 309 q: 12 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** PIECE_PICKER [ dlq: 11 rqq: 0 target: 1 req: -10 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ASYNC_READ [ max: 21864 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <== PIECE [ piece: 29 s: f0000 l: 4000 ds: 1939678 qs: 344 q: 196 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** FILE_ASYNC_WRITE [ piece: 29 s: f0000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** PIECE_PICKER [ dlq: 195 rqq: 0 target: 1 req: -194 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <== PIECE [ piece: 28 s: 264000 l: 4000 ds: 1538521 qs: 273 q: 103 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** FILE_ASYNC_WRITE [ piece: 28 s: 264000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** PIECE_PICKER [ dlq: 102 rqq: 0 target: 1 req: -101 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <== PIECE [ piece: 27 s: 3d4000 l: 4000 ds: 1745030 qs: 309 q: 11 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** PIECE_PICKER [ dlq: 10 rqq: 0 target: 1 req: -9 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ASYNC_READ [ max: 21864 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <== PIECE [ piece: 29 s: f4000 l: 4000 ds: 1939678 qs: 344 q: 195 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** FILE_ASYNC_WRITE [ piece: 29 s: f4000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** PIECE_PICKER [ dlq: 194 rqq: 0 target: 1 req: -193 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <== PIECE [ piece: 28 s: 268000 l: 4000 ds: 1538521 qs: 273 q: 102 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** FILE_ASYNC_WRITE [ piece: 28 s: 268000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** PIECE_PICKER [ dlq: 101 rqq: 0 target: 1 req: -100 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <== PIECE [ piece: 27 s: 3d8000 l: 4000 ds: 1745030 qs: 309 q: 10 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** PIECE_PICKER [ dlq: 9 rqq: 0 target: 1 req: -8 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ASYNC_READ [ max: 21864 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 <== PIECE [ piece: 28 s: 36c000 l: 4000 ds: 1928823 qs: 342 q: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 *** FILE_ASYNC_WRITE [ piece: 28 s: 36c000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 *** REQUEST_TIME [ 22 +- 4 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 ==> REQUEST [ piece: 29 s: 30c000 l: 4000 ds: 1928823B/s dqs: 342 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <== PIECE [ piece: 29 s: f8000 l: 4000 ds: 1939678 qs: 344 q: 194 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** FILE_ASYNC_WRITE [ piece: 29 s: f8000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** REQUEST_TIME [ 5 +- 3 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** PIECE_PICKER [ dlq: 193 rqq: 0 target: 1 req: -192 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <== PIECE [ piece: 28 s: 26c000 l: 4000 ds: 1538521 qs: 273 q: 101 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** PIECE_PICKER [ dlq: 100 rqq: 0 target: 1 req: -99 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 <== PIECE [ piece: 27 s: 3ec000 l: 4000 ds: 575901 qs: 102 q: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 *** REQUEST_TIME [ 22 +- 4 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 ==> REQUEST [ piece: 29 s: 2cc000 l: 4000 ds: 575901B/s dqs: 102 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <== PIECE [ piece: 27 s: 3dc000 l: 4000 ds: 1745030 qs: 309 q: 9 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** PIECE_PICKER [ dlq: 8 rqq: 0 target: 1 req: -7 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< ASYNC_READ [ max: 21864 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 <== PIECE [ piece: 27 s: 3e4000 l: 4000 ds: 902578 qs: 160 q: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** FILE_ASYNC_WRITE [ piece: 27 s: 3e4000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** REQUEST_TIME [ 22 +- 4 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 <<< ASYNC_READ [ max: 23424 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 ==> REQUEST [ piece: 29 s: 2f0000 l: 4000 ds: 902578B/s dqs: 160 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "torrent_log_alert",
+     "message": "18207c: *** PIECE_FINISHED [ p: 27 | chk: passed | size: 4194304 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "torrent_log_alert",
+     "message": "18207c: PIECE_PASSED (27) (num_have: 27)"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 <<< RECEIVED [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 ==> HAVE [ piece: 27 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.3:6910 >>> ASYNC_WRITE [ bytes: 9 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "torrent_log_alert",
+     "message": "18207c: we_have(27) (num_have: 28)"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** UPDATE_INTEREST [ interesting, piece: 28 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** PIECE_PICKER [ dlq: 193 rqq: 0 target: 1 req: -192 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 *** ON_SEND_DATA [ bytes: 9  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6910 >>> WROTE [ 9 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** UPDATE_INTEREST [ interesting, piece: 28 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** PIECE_PICKER [ dlq: 1 rqq: 0 target: 1 req: 0 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 *** ON_SEND_DATA [ bytes: 9  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6910 >>> WROTE [ 9 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** UPDATE_INTEREST [ interesting, piece: 28 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** PIECE_PICKER [ dlq: 1 rqq: 0 target: 1 req: 0 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 *** ON_SEND_DATA [ bytes: 9  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6910 >>> WROTE [ 9 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** UPDATE_INTEREST [ interesting, piece: 28 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** PIECE_PICKER [ dlq: 1 rqq: 0 target: 1 req: 0 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 *** ON_SEND_DATA [ bytes: 9  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6910 >>> WROTE [ 9 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** UPDATE_INTEREST [ interesting, piece: 28 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** PIECE_PICKER [ dlq: 8 rqq: 0 target: 1 req: -7 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 *** ON_SEND_DATA [ bytes: 9  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6910 >>> WROTE [ 9 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** UPDATE_INTEREST [ interesting, piece: 28 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** PIECE_PICKER [ dlq: 100 rqq: 0 target: 1 req: -99 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 *** ON_SEND_DATA [ bytes: 9  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6910 >>> WROTE [ 9 bytes ]"
+    }
+   ],
+   "handle_has": {
+    "clear_peers": false,
+    "connect_peer": true
+   },
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7101/announce)[127.0.0.99:36277-v1] received peers: 8"
+    },
+    {
+     "t": 0.052,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7101/announce)[127.0.0.99:36277-v1] received peers: 8"
+    },
+    {
+     "t": 18.759,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7101/announce)[127.0.0.99:36277-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 17,
+    "handshakes_per_peer": [
+     2,
+     2,
+     3,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 4544.802719905,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 4544.803061049
+    },
+    "bytes_sent": 166723584,
+    "peak_connections": 2,
+    "tracker_announces": 5,
+    "errors": []
+   }
+  },
+  "R-M_clear_and_connect": {
+   "seconds": 37.585,
+   "pieces_walked": 32,
+   "ep2_piece32_wait_s": null,
+   "ep2_had_32_before_jump": false,
+   "is_finished_transitions": 1,
+   "ep2_snapshots": [
+    {
+     "at_s": 0.0,
+     "snap": {
+      "is_finished": true,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 134217728,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "finished",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 1.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 5.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    },
+    {
+     "at_s": 15.0,
+     "snap": {
+      "is_finished": false,
+      "is_seeding": false,
+      "num_peers": 0,
+      "num_seeds": 0,
+      "num_connections": 0,
+      "total_wanted": 150994944,
+      "total_wanted_done": 134217728,
+      "connect_candidates": 0,
+      "state": "downloading",
+      "flags": 8,
+      "list_peers": 8,
+      "list_seeds": 8,
+      "num_complete": -1,
+      "num_incomplete": -1,
+      "pieces": 32
+     }
+    }
+   ],
+   "alert_counts": {
+    "log_alert": 34,
+    "listen_succeeded_alert": 2,
+    "torrent_added_alert": 2,
+    "torrent_log_alert": 214,
+    "add_torrent_alert": 2,
+    "state_changed_alert": 8,
+    "torrent_checked_alert": 2,
+    "tracker_announce_alert": 2,
+    "torrent_finished_alert": 3,
+    "cache_flushed_alert": 3,
+    "tracker_reply_alert": 2,
+    "peer_log_alert": 100153,
+    "peer_connect_alert": 35,
+    "peer_disconnected_alert": 35,
+    "piece_finished_alert": 33
+   },
+   "final": {
+    "is_finished": false,
+    "is_seeding": false,
+    "num_peers": 0,
+    "num_seeds": 0,
+    "num_connections": 0,
+    "total_wanted": 150994944,
+    "total_wanted_done": 134217728,
+    "connect_candidates": 0,
+    "state": "downloading",
+    "flags": 8,
+    "list_peers": 8,
+    "list_seeds": 8,
+    "num_complete": -1,
+    "num_incomplete": -1,
+    "pieces": 32
+   },
+   "peers_at_end": [],
+   "redundant_disconnects": 8,
+   "disconnect_codes": [
+    37,
+    79,
+    98,
+    104
+   ],
+   "disconnect_texts": [
+    "Connection reset by peer",
+    "duplicate peer-id",
+    "torrent finished",
+    "upload to upload connection"
+   ],
+   "disc_timeline": [
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.3:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.2:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.1:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.5:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.8:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.4:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.6:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.052,
+     "message": "18207c peer 127.0.0.7:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.3:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.2:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.5:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.1:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.8:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.4:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.6:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.053,
+     "message": "674ee2 peer 127.0.0.7:6920 disconnecting (uTP) [connect] [system]: Connection reset by peer (reason: 0)",
+     "code": 104,
+     "text": "Connection reset by peer"
+    },
+    {
+     "t": 0.508,
+     "message": "18207c peer 127.0.0.3:6920 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.508,
+     "message": "18207c peer 127.0.0.5:6920 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 0.508,
+     "message": "674ee2 peer 127.0.0.3:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.2:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.1:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.5:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.8:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.4:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.6:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 0.509,
+     "message": "674ee2 peer 127.0.0.7:6920 disconnecting (TCP) [bittorrent] [libtorrent]: upload to upload connection (reason: 0)",
+     "code": 37,
+     "text": "upload to upload connection"
+    },
+    {
+     "t": 5.537,
+     "message": "18207c peer 127.0.0.3:6920 disconnecting (TCP) [bittorrent] [libtorrent]: duplicate peer-id (reason: 0)",
+     "code": 79,
+     "text": "duplicate peer-id"
+    },
+    {
+     "t": 11.26,
+     "message": "18207c peer 127.0.0.8:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.26,
+     "message": "18207c peer 127.0.0.7:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    },
+    {
+     "t": 11.26,
+     "message": "18207c peer 127.0.0.1:6920 disconnecting (TCP) [bittorrent] [libtorrent]: torrent finished (reason: 0)",
+     "code": 98,
+     "text": "torrent finished"
+    }
+   ],
+   "internal_logs": [
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 148000 l: 4000 ds: 1999461 qs: 355 q: 174 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 148000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 173 rqq: 0 target: 1 req: -172 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <== PIECE [ piece: 28 s: 380000 l: 4000 ds: 2344274 qs: 416 q: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 380000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** REQUEST_TIME [ 5 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 ==> REQUEST [ piece: 29 s: 3e0000 l: 4000 ds: 2344274B/s dqs: 416 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2b4000 l: 4000 ds: 2554824 qs: 454 q: 83 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 2b4000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 82 rqq: 0 target: 1 req: -81 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 14c000 l: 4000 ds: 1999461 qs: 355 q: 173 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 14c000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 172 rqq: 0 target: 1 req: -171 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2b8000 l: 4000 ds: 2554824 qs: 454 q: 82 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 81 rqq: 0 target: 1 req: -80 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 150000 l: 4000 ds: 1999461 qs: 355 q: 172 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 150000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 171 rqq: 0 target: 1 req: -170 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2bc000 l: 4000 ds: 2554824 qs: 454 q: 81 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 2bc000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 80 rqq: 0 target: 1 req: -79 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 154000 l: 4000 ds: 1999461 qs: 355 q: 171 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 154000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 170 rqq: 0 target: 1 req: -169 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2c0000 l: 4000 ds: 2554824 qs: 454 q: 80 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 2c0000 l: 4000 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 79 rqq: 0 target: 1 req: -78 endgame: 1 ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.035,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 158000 l: 4000 ds: 1999461 qs: 355 q: 170 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 158000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 169 rqq: 0 target: 1 req: -168 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2c4000 l: 4000 ds: 2554824 qs: 454 q: 79 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 2c4000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 78 rqq: 0 target: 1 req: -77 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 <== PIECE [ piece: 28 s: 2fc000 l: 4000 ds: 1362229 qs: 241 q: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 2fc000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 *** REQUEST_TIME [ 24 +- 5 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 <<< ASYNC_READ [ max: 17304 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 ==> REQUEST [ piece: 29 s: 320000 l: 4000 ds: 1362229B/s dqs: 241 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.1:6920 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 15c000 l: 4000 ds: 1999461 qs: 355 q: 169 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 15c000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 168 rqq: 0 target: 1 req: -167 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <== PIECE [ piece: 29 s: 3e0000 l: 4000 ds: 2344274 qs: 416 q: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 3e0000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** REQUEST_TIME [ 6 +- 2 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 ==> REQUEST [ piece: 29 s: 28c000 l: 4000 ds: 2344274B/s dqs: 416 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.7:6920 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2c8000 l: 4000 ds: 2554824 qs: 454 q: 78 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 2c8000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 77 rqq: 0 target: 1 req: -76 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 160000 l: 4000 ds: 1999461 qs: 355 q: 168 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 160000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 167 rqq: 0 target: 1 req: -166 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 <== PIECE [ piece: 28 s: 398000 l: 4000 ds: 2038245 qs: 362 q: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 398000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 *** REQUEST_TIME [ 22 +- 5 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 <<< ASYNC_READ [ max: 22728 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 ==> REQUEST [ piece: 28 s: 364000 l: 4000 ds: 2038245B/s dqs: 362 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.2:6920 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2cc000 l: 4000 ds: 2554824 qs: 454 q: 77 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 2cc000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 76 rqq: 0 target: 1 req: -75 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 164000 l: 4000 ds: 1999461 qs: 355 q: 167 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 164000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 166 rqq: 0 target: 1 req: -165 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2d0000 l: 4000 ds: 2554824 qs: 454 q: 76 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 75 rqq: 0 target: 1 req: -74 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <== PIECE [ piece: 29 s: 168000 l: 4000 ds: 1999461 qs: 355 q: 166 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 168000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 *** PIECE_PICKER [ dlq: 165 rqq: 0 target: 1 req: -164 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.6:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <== PIECE [ piece: 28 s: 2d4000 l: 4000 ds: 2554824 qs: 454 q: 75 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** REQUEST_TIME [ 4 +- 1 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 *** PIECE_PICKER [ dlq: 74 rqq: 0 target: 1 req: -73 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.8:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 <== PIECE [ piece: 29 s: 278000 l: 4000 ds: 1660364 qs: 294 q: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 *** FILE_ASYNC_WRITE [ piece: 29 s: 278000 l: 4000 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 *** REQUEST_TIME [ 23 +- 4 ms ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 <<< ASYNC_READ [ max: 26832 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 ==> REQUEST [ piece: 29 s: 328000 l: 4000 ds: 1660364B/s dqs: 294 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 <<< ON_RECEIVE_DATA [ bytes: 16397  ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 <<< READ [ 16397 bytes ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 <== PIECE [ piece: 28 s: 324000 l: 4000 ds: 939365 qs: 166 q: 1 ]"
+    },
+    {
+     "t": 10.036,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 *** FILE_ASYNC_WRITE [ piece: 28 s: 324000 l: 4000 ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 *** REQUEST_TIME [ 21 +- 6 ms ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 *** PIECE_PICKER [ dlq: 0 rqq: 0 target: 1 req: 1 endgame: 1 ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 *** PIECE_PICKER [ prefer_contiguous: 0 picked: 1 ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 <<< ASYNC_READ [ max: 26240 bytes ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 >>> CORKED_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 ==> REQUEST [ piece: 29 s: 1f0000 l: 4000 ds: 939365B/s dqs: 166 rqs: 1 blk: single ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 >>> ASYNC_WRITE [ bytes: 17 ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 *** ON_SEND_DATA [ bytes: 17  ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.4:6920 >>> WROTE [ 17 bytes ]"
+    },
+    {
+     "t": 10.037,
+     "type": "peer_log_alert",
+     "message": "18207c peer 127.0.0.5:6920 *** ON_SEND_DATA [ bytes: 17  ]"
+    }
+   ],
+   "handle_has": {
+    "clear_peers": false,
+    "connect_peer": true
+   },
+   "tracker_replies": [
+    {
+     "t": 0.051,
+     "num_peers": 8,
+     "message": "18207c (http://127.0.0.1:7102/announce)[127.0.0.99:33995-v1] received peers: 8"
+    },
+    {
+     "t": 0.052,
+     "num_peers": 8,
+     "message": "674ee2 (http://127.0.0.1:7102/announce)[127.0.0.99:33995-v1] received peers: 8"
+    }
+   ],
+   "tracker_errors": [],
+   "recovery_calls": 0,
+   "idle_torrent": {
+    "seeding": true,
+    "peak_connections": 0,
+    "final_connections": 0
+   },
+   "session_overrides": {},
+   "background_priority": 0,
+   "seed_stats": {
+    "peers_with_stats": 8,
+    "handshakes_total": 19,
+    "handshakes_per_peer": [
+     2,
+     2,
+     4,
+     2,
+     3,
+     2,
+     2,
+     2
+    ],
+    "first_handshake_monotonic": {
+     "18207c28d46c715c37e42807878a772e9a2dd3eb": 4582.814959955,
+     "674ee2c80e970100ab5fbb38fa0fd9baf9258dc0": 4582.815408983
+    },
+    "bytes_sent": 159875072,
+    "peak_connections": 2,
+    "tracker_announces": 4,
+    "errors": []
+   }
+  }
+ }
+}

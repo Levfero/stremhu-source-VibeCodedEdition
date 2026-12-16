@@ -2,7 +2,7 @@
 doc_id: "feature-relay-seed-retention"
 title: "Relay seed-megtartás: aktív lejátszás alatti seed-kapcsolatok és hideg visszatérés helyreállítása"
 kind: "feature-reference"
-status: "implemented-behind-flag"
+status: "active"
 audience: ["developer", "ai-agent"]
 tags: ["relay", "libtorrent", "seed", "H&R", "TODO-01", "peer-retention", "fastresume"]
 source_commit: "9c045836"
@@ -18,7 +18,7 @@ source_paths: ["server/app/config.py", "server/app/modules/relay/service.py", "s
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md) · [Feature-katalógus](README.md)
 
-> **Státusz:** Implementálva kapcsoló mögött a `fix/relay-seed-retention` ágon (`origin/main@9c045836` alapon). A `RELAY_PEER_RETENTION` alapértéke **`false`** a valós klienses / éles próbakör lezárásáig.
+> **Státusz:** Alapértelmezetten bekapcsolva a `feat/default-prefetch-and-retention` ágon (`origin/main@49d54923` alapon, éles/klienses próbakörre). A `RELAY_PEER_RETENTION` alapértéke **`true`** (`false`-szal azonnal kikapcsolható).
 
 **Kapcsolódó:** [Következő-epizód előtöltés](next-episode-prefetch.md) · [Streamgyorsítás](stream-performance.md) · [Feature-katalógus](README.md) · [AI-index](../AI-INDEX.md)
 
@@ -128,7 +128,7 @@ Az upstream funkcióeredet-baseline (`s4pp1/stremhu-source@8c99c7d`) helyben ell
 
 | Környezeti változó | Alapérték | Jelentés |
 |---|---|---|
-| `RELAY_PEER_RETENTION` | **`false`** | Layer 1 (aktív lejátszás alatti seed-megtartás + idle-visszaállítás) és Layer 2 (hideg visszatérés fastresume-helyreállítás) főkapcsolója |
+| `RELAY_PEER_RETENTION` | **`true`** | Layer 1 (aktív lejátszás alatti seed-megtartás + idle-visszaállítás) és Layer 2 (hideg visszatérés fastresume-helyreállítás) főkapcsolója (`false` kikapcsolja) |
 | `RELAY_PEER_RETENTION_GRACE_SECONDS` | `60.0` | Kegyidő (másodperc, `> 0`) az utolsó aktív stream lezárása után, mielőtt a session visszaáll gyári `True / True` módba és lezárja az érintett finished torrentek seed-kapcsolatait |
 
 <!-- doc-anchor:doc-probe -->
@@ -227,4 +227,4 @@ A teljes backend ellenőrzési lánc lefutott a `server/` könyvtárból helyi, 
 - **Hideg visszatérés (Layer 2) újracsatlakozási ideje:** a fastresume-újratöltés maga ~50 ms, a tényleges újracsatlakozás azonban a tracker válaszidejétől és a swarmtól függ; per-torrent 60 s cooldown védi a trackert az ismételt `event=stopped`/`started` kérésektől.
 - **Aktív lejátszás közbeni ideiglenes kimenő seed-korlát:** amíg legalább egy aktív stream fut (+ 60 s grace), a `seeding_outgoing_connections = False` miatt az üresjáratú seedelő torrentek csak bejövő leecher-kapcsolatokat fogadnak; a kegyidő lejártával azonnal visszaáll a gyári `seeding_outgoing_connections = True` (NAT mögötti kimenő H&R seedelés is zavartalan).
 - **Szintetikus mérés:** a teljes kapu lokális Docker Desktopon, szintetikus swarmmal és szintetikus trackerrel futott; valós tracker- és többklienses próbakör még hátravan (TODO-07), ezt követően külön kis PR-ben dönthető el a `RELAY_PEER_RETENTION` és a `NEXT_EPISODE_PREFETCH` alapértékének bekapcsolása.
-- **Visszaállás:** `RELAY_PEER_RETENTION=false` (alapérték) azonnali, teljes kikapcsolást ad; nincs adatbázis-migráció vagy séma-változás, a branch commitja egy lépésben visszavonható.
+- **Visszaállás:** `RELAY_PEER_RETENTION=false` azonnali, teljes kikapcsolást ad; nincs adatbázis-migráció vagy séma-változás, a branch commitja egy lépésben visszavonható.

@@ -2,7 +2,7 @@
 doc_id: "feature-next-episode-prefetch"
 title: "Okos, azonos torrenten belüli következő-epizód előtöltés"
 kind: "feature-reference"
-status: "implemented-behind-flag"
+status: "active"
 audience: ["developer", "ai-agent"]
 tags: ["prefetch", "relay", "playback", "next-episode", "H&R", "G0", "SP"]
 source_commit: "f5e49b16"
@@ -18,7 +18,7 @@ source_paths: ["server/app/config.py", "server/app/modules/relay/entities.py", "
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md) · [Feature-katalógus](README.md)
 
-> **Státusz:** Implementálva kapcsoló mögött a `feature/next-episode-prefetch` ágon (`origin/main@f5e49b16` alapon). A `NEXT_EPISODE_PREFETCH` alapértéke **`false`** a teljes C0/C1 mérési kapu lezárásáig és valós klienses próbakörig.
+> **Státusz:** Alapértelmezetten bekapcsolva a `feat/default-prefetch-and-retention` ágon (`origin/main@49d54923` alapon, éles/klienses próbakörre). A `NEXT_EPISODE_PREFETCH` alapértéke **`true`** (`false`-szal azonnal kikapcsolható).
 
 **Kapcsolódó:** [Relay seed-megtartás](relay-seed-retention.md) · [Streamgyorsítás](stream-performance.md) · [Feature-katalógus](README.md) · [AI-index](../AI-INDEX.md)
 
@@ -117,7 +117,7 @@ Minden beállítás opcionális és a `server/app/config.py`-ban él (migráció
 
 | Környezeti változó | Alapérték | Korlátok | Jelentés |
 |---|---|---|---|
-| `NEXT_EPISODE_PREFETCH` | **`false`** | `bool` | Főkapcsoló; `false` mellett a funkció teljesen inaktív |
+| `NEXT_EPISODE_PREFETCH` | **`true`** | `bool` | Főkapcsoló; `false` mellett a funkció teljesen inaktív |
 | `NEXT_EPISODE_PREFETCH_THRESHOLD` | `0.8` | `0.5 – 0.95` | Nézési arány, amelytől az előtöltés elindulhat |
 | `NEXT_EPISODE_PREFETCH_HEAD_BYTES` | `12 MiB` | `> 0` | Előtölthető eleji bájtkeret |
 | `NEXT_EPISODE_PREFETCH_MAX_PIECES` | `48` | `>= 4` | Előtölthető eleji darabszám felső korlátja |
@@ -181,4 +181,4 @@ Paraméterek: `--phase1-only --bitrate-mbit 22 --buffer-s 8`, `fast` profil (`8 
 - **Ismert, PR-en kívüli `origin/main` blokkoló (`PRIO_0` + `is_finished` seed-bontás):** élő `/proc/net/tcp` vizsgálat igazolta egy `C0` (`NEXT_EPISODE_PREFETCH=false`) futás közben, hogy gyors 100%-seed rajon a 4 darabos `upstream` ablak idő előtti befejezésekor a libtorrent `is_finished = True` állapotba vált és `close_redundant_connections = True` miatt bontja a seedeket (`0 ESTABLISHED`, `20 TIME_WAIT` a `6900`-as porton). Ez az `origin/main`-en is fennálló libtorrent-viselkedés külön diagnosztikai próbát és célzott, seedelést nem sértő javítást igényel (globális `close_redundant_connections = False` a 300-as kapcsolati keret védelme miatt nem megengedett).
 - **Szintetikus mérés:** valós trackerekkel és valódi kliensekkel (Stremio, Nuvio, Android TV, Kodi, VLC) történő próbakör még hátravan.
 - **v1 hatókör-korlátok:** az évadközi átlépés (`S01E13 → S02E01`) no-op; az anime alternatív `+1` heurisztika nem-folytonos számozásnál no-op-ra esik vissza; az `ep+1` streamlista-/metaadat-előmelegítés és a `SeriesInfo`-alapú almappás (`Subs/02.ass`) felirat-illesztés későbbi bővítésként nyitva marad.
-- **Visszaállás:** `NEXT_EPISODE_PREFETCH=false` (alapérték) azonnali kikapcsolás; nincs adatbázis-migráció vagy perzisztált állapot, a branch commitja tisztán visszavonható.
+- **Visszaállás:** `NEXT_EPISODE_PREFETCH=false` azonnali kikapcsolás; nincs adatbázis-migráció vagy perzisztált állapot, a branch commitja tisztán visszavonható.

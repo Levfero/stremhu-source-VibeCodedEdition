@@ -7,7 +7,7 @@ from typing import Any, cast
 
 import libtorrent
 
-from app.config import config
+from app.config import Config, config
 from app.modules.relay.service import RelayService
 
 
@@ -259,3 +259,17 @@ def test_active_stream_applies_retention_once(monkeypatch) -> None:
         "seeding_outgoing_connections": False,
     }
     assert b"x" in service._retention_touched_hashes
+
+
+def test_default_flags_enabled_and_env_override_disables(monkeypatch) -> None:
+    monkeypatch.delenv("RELAY_PEER_RETENTION", raising=False)
+    monkeypatch.delenv("NEXT_EPISODE_PREFETCH", raising=False)
+    default_cfg = Config(_env_file=None)  # type: ignore[call-arg]
+    assert default_cfg.relay_peer_retention is True
+    assert default_cfg.next_episode_prefetch is True
+
+    monkeypatch.setenv("RELAY_PEER_RETENTION", "false")
+    monkeypatch.setenv("NEXT_EPISODE_PREFETCH", "false")
+    disabled_cfg = Config(_env_file=None)  # type: ignore[call-arg]
+    assert disabled_cfg.relay_peer_retention is False
+    assert disabled_cfg.next_episode_prefetch is False

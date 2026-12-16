@@ -491,3 +491,106 @@ def test_episode_with_menu_title_is_resolved():
     ).resolve()
     assert resolved is not None
     assert resolved.name == "Show - S01E06 - The Menu.mkv"
+
+
+def test_multiseason_pack_alternate_episodes_does_not_pick_wrong_season():
+    # Valós Family Guy többévados pakk regresszió: S02E01 (alternate_episodes=[8]) nem
+    # választhatja ki a nagyobb Season 4/08.avi vagy S06E08/S07E08/S08E08 fájlokat.
+    files = [
+        make_file("Family Guy/Season 1/07.avi", 0, size=1600),
+        make_file("Family Guy/Season 2/01.avi", 1, size=1590),
+        make_file("Family Guy/Season 3/08.avi", 2, size=1950),
+        make_file("Family Guy/Season 4/08.avi", 3, size=1965),
+        make_file("Family Guy/Season 5/08.avi", 4, size=1749),
+        make_file("Family Guy/Season 6/TV_Family_Guy_S6E8.avi", 5, size=1437),
+        make_file("Family Guy/Season 7/family.guy.s07e08.pdtv.xvid-tvtime.avi", 6, size=1747),
+        make_file("Family Guy/Season 8/Family Guy s08e08.avi", 7, size=1756),
+    ]
+    t_pack = TorrentInfo(
+        info_hash="hash_fg_multiseason",
+        name="Family Guy",
+        size=20000,
+        piece_size=1000,
+        files=files,
+    )
+    resolver = StreamFileResolver(
+        t_pack,
+        series=SeriesInfo(season=2, episode=1, alternate_episodes=[8]),
+    )
+    matches = resolver.resolve_matches()
+    assert [m.path for m in matches] == ["Family Guy/Season 2/01.avi"]
+    resolved = resolver.resolve()
+    assert resolved is not None
+    assert resolved.path == "Family Guy/Season 2/01.avi"
+
+    # Explicit S01E08 fájlnév sem illeszkedhet S02E01 (alt=[8])-re, még ha nincs is 2. évad.
+    t_s1_only = TorrentInfo(
+        info_hash="hash_s1_explicit",
+        name="Show Pack",
+        size=4000,
+        piece_size=1000,
+        files=[
+            make_file("Show Pack/Show.S01E08.1080p.mkv", 0, size=2000),
+            make_file("Show Pack/Show.S01E09.1080p.mkv", 1, size=2000),
+        ],
+    )
+    assert (
+        StreamFileResolver(
+            t_s1_only,
+            series=SeriesInfo(season=2, episode=1, alternate_episodes=[8]),
+        ).resolve()
+        is None
+    )
+
+
+def test_direct_season_episode_match_beats_larger_absolute_fallback():
+    # Ha létezik közvetlen (Season 2, Ep 1) találat, az megelőzi a nagyobb Season 1/08.avi-t.
+    t_pack = TorrentInfo(
+        info_hash="hash_direct_beats_alt",
+        name="Family Guy",
+        size=10000,
+        piece_size=1000,
+        files=[
+            make_file("Family Guy/Season 1/08.avi", 0, size=3000),
+            make_file("Family Guy/Season 2/01.avi", 1, size=1500),
+        ],
+    )
+    resolved = StreamFileResolver(
+        t_pack,
+        series=SeriesInfo(season=2, episode=1, alternate_episodes=[8]),
+    ).resolve()
+    assert resolved is not None
+    assert resolved.path == "Family Guy/Season 2/01.avi"
+
+
+def test_subtitle_stem_match_does_not_cross_season_folders():
+    s4_vid = make_file("Family Guy/Season 4/08.avi", 0, size=2000)
+    s5_vid = make_file("Family Guy/Season 5/08.avi", 1, size=2000)
+    s5_sub = make_file("Family Guy/Season 5/08.srt", 2, size=50, is_video=False)
+    s4_sub = make_file("Family Guy/Season 4/Subs/08.hun.srt", 3, size=50, is_video=False)
+
+    t_only_s5_sub = TorrentInfo(
+        info_hash="hash_sub_cross_season_1",
+        name="Family Guy",
+        size=5000,
+        piece_size=1000,
+        files=[s4_vid, s5_vid, s5_sub],
+    )
+    assert (
+        StreamFileResolver(
+            t_only_s5_sub, series=SeriesInfo(season=4, episode=8)
+        ).resolve_subtitles(s4_vid)
+        == []
+    )
+
+    t_both_subs = TorrentInfo(
+        info_hash="hash_sub_cross_season_2",
+        name="Family Guy",
+        size=5000,
+        piece_size=1000,
+        files=[s4_vid, s5_vid, s5_sub, s4_sub],
+    )
+    subs = StreamFileResolver(
+        t_both_subs, series=SeriesInfo(season=4, episode=8)
+    ).resolve_subtitles(s4_vid)
+    assert [s.path for s in subs] == ["Family Guy/Season 4/Subs/08.hun.srt"]

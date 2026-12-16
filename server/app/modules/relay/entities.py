@@ -30,6 +30,7 @@ from app.config import config
 from app.modules.relay.schemas import cache_total_size
 from app.modules.torrent_streams.utils.next_episode_resolver import (
     resolve_next_episode_file,
+    resolve_next_episode_series,
 )
 from app.modules.torrent_streams.utils.resolver_helpers import detect_subtitle_language
 from app.modules.torrent_streams.utils.stream_file_resolver import StreamFileResolver
@@ -49,6 +50,7 @@ class NextEpisodePrefetchPlan:
     playback_id: str
     file_index: int
     pieces: tuple[int, ...]
+    source_file_index: int | None = None
 
 
 @dataclass
@@ -107,6 +109,7 @@ class Torrent:
         self._prefetch_plan: NextEpisodePrefetchPlan | None = None
         self._prefetch_pieces: set[int] = set()
         self._prefetch_attempted: dict[tuple[str, int], None] = {}
+        self._prefetch_grace_until: float | None = None
 
         self.files: dict[int, File] = {}
 
@@ -120,6 +123,20 @@ class Torrent:
     def has_active_streams(self) -> bool:
         return any(file.has_active_streams for file in self.files.values())
 
+    @property
+    def is_prefetch_active(self) -> bool:
+        return getattr(self, "_prefetch_plan", None) is not None
+
+    def _schedule_prefetch_grace_wakeup(self, delay_seconds: float) -> None:
+        schedule = getattr(self.service, "schedule_prefetch_grace_wakeup", None)
+        if schedule is not None:
+            schedule(self.info_hash, delay_seconds)
+
+    def _cancel_prefetch_grace_wakeup(self) -> None:
+        cancel = getattr(self.service, "cancel_prefetch_grace_wakeup", None)
+        if cancel is not None:
+            cancel(self.info_hash)
+
     def _update_prioritize_pieces(self, priority: int) -> None:
         priorities = self.torrent_handle.piece_priorities()
         self.torrent_handle.prioritize_pieces([priority] * len(priorities))
@@ -127,13 +144,63 @@ class Torrent:
 
     def priority_manager(self):
         try:
-            if not self.has_active_streams and self._prefetch_plan is not None:
-                # Valódi lecsatlakozás: a terv nem élhet tovább (3. jegyzet); a
-                # be nem fejezett darabokat a lejjebb lévő reset-visszaállítás hozza vissza.
-                with self._prefetch_lock:
-                    self._prefetch_plan = None
+            has_streams = self.has_active_streams
+            if self._prefetch_plan is not None:
+                if has_streams:
+                    clear_wakeup = False
+                    with self._prefetch_lock:
+                        if getattr(self, "_prefetch_grace_until", None) is not None:
+                            self._prefetch_grace_until = None
+                            clear_wakeup = True
+                        plan = self._prefetch_plan
+                        if (
+                            plan is not None
+                            and plan.source_file_index is not None
+                            and not (
+                                (src := self.files.get(plan.source_file_index)) is not None
+                                and src.has_active_streams
+                            )
+                            and not (
+                                (dst := self.files.get(plan.file_index)) is not None
+                                and dst.has_active_streams
+                            )
+                        ):
+                            # Másik, idegen epizódra váltott a lejátszó: az elavult terv törlődik.
+                            self._prefetch_plan = None
+                            self._prefetch_grace_until = None
+                            clear_wakeup = True
+                    if clear_wakeup:
+                        self._cancel_prefetch_grace_wakeup()
+                else:
+                    grace_seconds = config.next_episode_prefetch_grace_seconds
+                    if grace_seconds <= 0.0:
+                        with self._prefetch_lock:
+                            self._prefetch_plan = None
+                            self._prefetch_grace_until = None
+                        self._cancel_prefetch_grace_wakeup()
+                    else:
+                        now = time.monotonic()
+                        arm_delay: float | None = None
+                        cancel_wakeup = False
+                        with self._prefetch_lock:
+                            if self._prefetch_plan is not None:
+                                grace_until = getattr(self, "_prefetch_grace_until", None)
+                                if grace_until is None:
+                                    # LAN-os EOF-pufferelés / Range-szünet: a már fixen lekorlátozott
+                                    # terv legfeljebb grace_seconds ideig fejezheti be a darabjait.
+                                    self._prefetch_grace_until = now + grace_seconds
+                                    arm_delay = grace_seconds
+                                elif now >= grace_until:
+                                    self._prefetch_plan = None
+                                    self._prefetch_grace_until = None
+                                    cancel_wakeup = True
+                        if arm_delay is not None:
+                            self._schedule_prefetch_grace_wakeup(arm_delay)
+                        elif cancel_wakeup:
+                            self._cancel_prefetch_grace_wakeup()
 
-            if self.has_active_streams and self._current_piece_priority != PRIO_0:
+            plan_was_active = self._prefetch_plan is not None
+            if (has_streams or plan_was_active) and self._current_piece_priority != PRIO_0:
                 self._update_prioritize_pieces(PRIO_0)
 
             self.service.apply_torrent_connection_policy(self)
@@ -162,10 +229,15 @@ class Torrent:
                 self._active_deadlines[piece_index] = deadline
 
             if (
-                not self.has_active_streams
+                not has_streams
+                and self._prefetch_plan is None
                 and self._current_piece_priority != self._default_piece_priority
             ):
                 self._update_prioritize_pieces(self._default_piece_priority)
+
+            if plan_was_active and self._prefetch_plan is None:
+                # Ha a get_deadlines() most zárta le a befejezett tervet, azonnal álljon vissza a keret.
+                self.service.apply_torrent_connection_policy(self)
 
             if self._prefetch_plan is None and self._prefetch_pieces:
                 # A tervnek nincs több életterülete: a visszaállítás megtörtént, töröljük a tulajdonjogat.
@@ -258,11 +330,16 @@ class Torrent:
             return
         # A névfeldolgozáson és a feliratos darabokon NE tartsuk a zárat (5. jegyzet).
         next_file = resolve_next_episode_file(self.torrent_info, file.file_info, series_info, imdb_id)
-        subtitle_pieces = (
-            self.files[next_file.index].get_matched_subtitle_pieces()
-            if next_file is not None and next_file.index in self.files
-            else set()
-        )
+        if next_file is not None and next_file.index in self.files:
+            next_series = resolve_next_episode_series(
+                self.torrent_info, next_file, series_info, imdb_id
+            )
+            subtitle_pieces = self.files[next_file.index].get_matched_subtitle_pieces(
+                series_info=next_series,
+                imdb_id=imdb_id,
+            )
+        else:
+            subtitle_pieces = set()
         with self._prefetch_lock:
             self._prefetch_attempted[key] = None
             self._cap_prefetch_attempted()
@@ -276,18 +353,27 @@ class Torrent:
                 config.next_episode_prefetch_max_pieces,
             )
             # 4. jegyzet: a head-tartomány soha ne lógjon át a következő fájl végén.
-            pieces = set(range(
-                next_file.start_piece_index,
-                min(next_file.start_piece_index + head_pieces, next_file.end_piece_index + 1),
-            ))
-            pieces.add(next_file.end_piece_index)
-            pieces.update(subtitle_pieces)
+            head_end = min(next_file.start_piece_index + head_pieces, next_file.end_piece_index + 1)
+            # Indításkritikus prioritási sorrend: első darab -> utolsó peremdarab (MKV Cues / MP4 moov)
+            # -> párosított feliratdarabok -> a maradék head darabok sorban.
+            ordered_pieces = tuple(
+                dict.fromkeys(
+                    (
+                        next_file.start_piece_index,
+                        next_file.end_piece_index,
+                        *sorted(subtitle_pieces),
+                        *range(next_file.start_piece_index + 1, head_end),
+                    )
+                )
+            )
             self._prefetch_plan = NextEpisodePrefetchPlan(
                 playback_id=playback_id,
                 file_index=next_file.index,
-                pieces=tuple(sorted(pieces)),
+                pieces=ordered_pieces,
+                source_file_index=file.file_info.index,
             )
             self._prefetch_pieces = set(self._prefetch_plan.pieces)
+            self._prefetch_grace_until = None
         self.service.trigger_priority_update(self.info_hash)
 
     def get_deadlines(self) -> dict[int, int]:
@@ -339,12 +425,16 @@ class Torrent:
                 with self._prefetch_lock:
                     if self._prefetch_plan is plan:
                         self._prefetch_plan = None
+                        self._prefetch_grace_until = None
+                self._cancel_prefetch_grace_wakeup()
             else:
                 if have is not None and all(have[piece] for piece in plan.pieces):
                     # 5. jegyzet: a befejezett terv nem blokkol egy másik nézőt ugyanazon a packon.
                     with self._prefetch_lock:
                         if self._prefetch_plan is plan:
                             self._prefetch_plan = None
+                            self._prefetch_grace_until = None
+                    self._cancel_prefetch_grace_wakeup()
                 elif have is not None:
                     # Csak az azonnali lejátszási pufferre nézünk (a meglévő have bitfielden),
                     # MINDEN aktális streamre, nem darabonkénti natív hívással (Fix 2 + 5. jegyzet).
@@ -619,7 +709,23 @@ class Torrent:
         file: File,
         target_deadlines: dict[int, int],
     ) -> None:
-        for piece_index in file.get_matched_subtitle_pieces():
+        series_info: SeriesInfo | None = None
+        imdb_id: str | None = None
+        for stream in list(file.streams.values()):
+            if getattr(stream, "is_destroying", False):
+                continue
+            stream_series = getattr(stream, "series_info", None)
+            stream_imdb = getattr(stream, "imdb_id", None)
+            if stream_series is not None:
+                series_info = stream_series
+                imdb_id = stream_imdb
+                break
+            if imdb_id is None and stream_imdb is not None:
+                imdb_id = stream_imdb
+        for piece_index in file.get_matched_subtitle_pieces(
+            series_info=series_info,
+            imdb_id=imdb_id,
+        ):
             if not self.torrent_handle.have_piece(piece_index):
                 if (
                     piece_index not in target_deadlines
@@ -646,6 +752,7 @@ class File:
         self.is_video = has_video_extension(self.name)
         self.is_subtitle = getattr(file_info, "is_subtitle", False)
         self._matched_subtitle_pieces: list[int] | None = None
+        self._matched_subtitle_cache: dict[tuple[object, ...], list[int]] = {}
 
         self.streams: dict[str, Stream] = {}
 
@@ -654,21 +761,48 @@ class File:
         piece_index = (self.offset + max(0, position)) // self.torrent.piece_size
         return bool(self.torrent.torrent_handle.have_piece(piece_index))
 
-    def get_matched_subtitle_pieces(self) -> list[int]:
-        if self._matched_subtitle_pieces is not None:
-            return self._matched_subtitle_pieces
+    @staticmethod
+    def _subtitle_cache_key(
+        series_info: SeriesInfo | None,
+        imdb_id: str | None,
+    ) -> tuple[object, ...]:
+        if series_info is None:
+            return (None, imdb_id)
+        return (
+            series_info.season,
+            series_info.episode,
+            tuple(series_info.alternate_episodes),
+            tuple(series_info.alternate_seasons),
+            imdb_id,
+        )
+
+    def get_matched_subtitle_pieces(
+        self,
+        series_info: SeriesInfo | None = None,
+        imdb_id: str | None = None,
+    ) -> list[int]:
+        cache_key = self._subtitle_cache_key(series_info, imdb_id)
+        cache: dict[tuple[object, ...], list[int]] = self.__dict__.setdefault(
+            "_matched_subtitle_cache", {}
+        )
+        if cache_key in cache:
+            return cache[cache_key]
 
         if (
             not self.is_video
             or not hasattr(self.torrent, "torrent_info")
             or not self.torrent.piece_size
         ):
-            self._matched_subtitle_pieces = []
-            return self._matched_subtitle_pieces
+            result: list[int] = []
+            cache[cache_key] = result
+            self._matched_subtitle_pieces = result
+            return result
 
         try:
             matched_subs = StreamFileResolver(
-                self.torrent.torrent_info
+                self.torrent.torrent_info,
+                series=series_info,
+                imdb_id=imdb_id,
             ).resolve_subtitles(self.file_info)
 
             # Magyar feliratok előre sorolása a darabok (piece-ek) előtöltésénél
@@ -695,11 +829,15 @@ class File:
                         break
                 if len(pieces) >= 6:
                     break
-            self._matched_subtitle_pieces = sorted(pieces)
+            result = sorted(pieces)
         except Exception:
-            self._matched_subtitle_pieces = []
+            result = []
 
-        return self._matched_subtitle_pieces
+        if len(cache) >= 4:
+            cache.pop(next(iter(cache)), None)
+        cache[cache_key] = result
+        self._matched_subtitle_pieces = result
+        return result
 
     @property
     def has_active_streams(self) -> bool:

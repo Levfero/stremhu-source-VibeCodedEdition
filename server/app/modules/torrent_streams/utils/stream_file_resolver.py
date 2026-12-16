@@ -54,6 +54,7 @@ class StreamFileResolver:
         self.target_episodes: set[int] = set()
         self.alt_episodes_set: set[int] = set()
         self.alt_seasons_set: set[int] = set()
+        self._is_multiseason_folder_pack: bool = False
         if self.series:
             self.target_seasons.add(self.series.season)
             if self.series.alternate_seasons:
@@ -115,7 +116,7 @@ class StreamFileResolver:
         self,
         node: FolderNode | FileNode,
         inherited_season: int | None,
-    ) -> list[TorrentFileInfo]:
+    ) -> list[tuple[int, TorrentFileInfo]]:
         if self.series is None:
             return []
 
@@ -134,13 +135,14 @@ class StreamFileResolver:
             if seasons and len(seasons) == 1:
                 file_season = seasons[0]
 
-            if self._is_episode_match(
+            priority = self._episode_match_priority(
                 file_info=node.file_info,
                 file_season=file_season,
                 seasons=seasons,
                 episodes=episodes,
-            ):
-                return [node.file_info]
+            )
+            if priority > 0:
+                return [(priority, node.file_info)]
             return []
 
         elif isinstance(node, FolderNode):
@@ -176,7 +178,7 @@ class StreamFileResolver:
                     return []
 
             # Először megnézzük, hogy az almappákban/fájlokban van-e közvetlen találat
-            matches: list[TorrentFileInfo] = []
+            matches: list[tuple[int, TorrentFileInfo]] = []
             for child in node.children.values():
                 matches.extend(
                     self._traverse_tree(
@@ -204,9 +206,68 @@ class StreamFileResolver:
                     or (episodes[0] == self.series.episode and folder_season_ok)
                 )
             ):
-                return self._get_all_files_in_folder(node)
+                folder_priority = 2 if episodes[0] == self.series.episode and folder_season_ok else 1
+                return [(folder_priority, f) for f in self._get_all_files_in_folder(node)]
 
             return []
+
+    def _episode_match_priority(
+        self,
+        file_info: TorrentFileInfo,
+        file_season: int | None,
+        seasons: list[int],
+        episodes: list[int],
+    ) -> int:
+        """Találati prioritás: 0 = nincs egyezés, 1 = abszolút fallback, 2 = közvetlen évad+epizód."""
+        if not self.series or not episodes:
+            return 0
+
+        # 1. Relatív epizód közvetlen egyezése a megfelelő évadban (pl. S02E01 vagy Season 2 mappában "01.mkv")
+        if self.series.episode in episodes:
+            if file_season is not None:
+                if file_season in self.target_seasons:
+                    return 2
+            elif seasons:
+                if any(s in self.target_seasons for s in seasons):
+                    return 2
+            else:
+                # Nincs megadva évad sehol (pl. "Anime - 02.mkv") -> csak akkor egyezhet,
+                # ha az 1. évadot keressük!
+                if self.series.season == 1 or 1 in self.target_seasons:
+                    return 2
+
+        # 3. Alternatív évad és epizód párok egyezése (pl. One Piece S21E01 amikor S1E892 a kérés)
+        if self.alt_seasons_set and self.alt_episodes_set:
+            if any(e in self.alt_episodes_set for e in episodes):
+                if file_season is not None:
+                    if file_season in self.alt_seasons_set:
+                        return 2
+                elif seasons:
+                    if any(s in self.alt_seasons_set for s in seasons):
+                        return 2
+                else:
+                    if 1 in self.alt_seasons_set:
+                        return 2
+
+        # 2. Abszolút epizódszámozás egyezése (pl. anime: Ep 39 vagy flat pakkban Ep 13 ami S02E01)
+        # Csak akkor engedjük, ha nincsenek alternatív évadpárok (azokat a 3. pont kezeli).
+        # Ha a fájlnévben explicit évad szerepel (pl. S06E08, S07E08, S01E08), vagy a fájl a
+        # célévad későbbi mappájában van (Noragami S02/13), vagy több külön évadmappából álló
+        # pakk (pl. Family Guy Season 1..8) későbbi évadmappájában van, ott a számozás relatív!
+        if (
+            not self.alt_seasons_set
+            and self.alt_episodes_set
+            and any(alt in self.alt_episodes_set for alt in episodes)
+        ):
+            if seasons and any(s > 0 for s in seasons):
+                return 0
+            if file_season is not None and file_season > 1 and (
+                file_season in self.target_seasons or self._is_multiseason_folder_pack
+            ):
+                return 0
+            return 1
+
+        return 0
 
     def _is_episode_match(
         self,
@@ -215,62 +276,23 @@ class StreamFileResolver:
         seasons: list[int],
         episodes: list[int],
     ) -> bool:
-        if not self.series or not episodes:
-            return False
+        return (
+            self._episode_match_priority(
+                file_info=file_info,
+                file_season=file_season,
+                seasons=seasons,
+                episodes=episodes,
+            )
+            > 0
+        )
 
-        # 1. Relatív epizód közvetlen egyezése a megfelelő évadban (pl. S02E01 vagy Season 2 mappában "01.mkv")
-        if self.series.episode in episodes:
-            if file_season is not None:
-                if file_season in self.target_seasons:
-                    return True
-            elif seasons:
-                if any(s in self.target_seasons for s in seasons):
-                    return True
-            else:
-                # Nincs megadva évad sehol (pl. "Anime - 02.mkv") -> csak akkor egyezhet,
-                # ha az 1. évadot keressük!
-                if self.series.season == 1 or 1 in self.target_seasons:
-                    return True
-
-        # 2. Abszolút epizódszámozás egyezése (pl. anime: Ep 39 vagy flat pakkban Ep 13 ami S02E01)
-        # Csak akkor engedjük, ha nincsenek alternatív évadpárok (azokat a 3. pont kezeli)
-        # És ha a fájl egyértelműen egy későbbi évad (évad > 1) mappájában van, ott a számozás relatív,
-        # ezért a fájl 13. része nem lehet az 1. rész!
-        if (
-            not self.alt_seasons_set
-            and self.alt_episodes_set
-            and any(alt in self.alt_episodes_set for alt in episodes)
-        ):
-            if (
-                file_season is not None
-                and file_season > 1
-                and file_season in self.target_seasons
-            ):
-                return False
-            return True
-
-        # 3. Alternatív évad és epizód párok egyezése (pl. One Piece S21E01 amikor S1E892 a kérés)
-        if self.alt_seasons_set and self.alt_episodes_set:
-            if any(e in self.alt_episodes_set for e in episodes):
-                if file_season is not None:
-                    if file_season in self.alt_seasons_set:
-                        return True
-                elif seasons:
-                    if any(s in self.alt_seasons_set for s in seasons):
-                        return True
-                else:
-                    if 1 in self.alt_seasons_set:
-                        return True
-
-        return False
-
-    def resolve(self) -> TorrentFileInfo | None:
+    def resolve_matches(self) -> list[TorrentFileInfo]:
         if not self.valid_files:
-            return None
+            return []
 
         # Filmek esetén: csak visszaadjuk a legnagyobbat
         if not self.series:
-            return self._get_largest_video_file(self.valid_files)
+            return [self._get_largest_video_file(self.valid_files)]
 
         # Torrent root feldolgozása (gyökér kontextus) egyszer
         torrent_seasons, torrent_episodes = SeriesParser(self.torrent_info.name).parse(
@@ -293,7 +315,7 @@ class StreamFileResolver:
             if not season_allowed and 0 in self.target_seasons and not torrent_episodes:
                 season_allowed = True
             if not season_allowed:
-                return None
+                return []
 
         # Early optimization: Ha a torrent címe maga egyetlen konkrét epizódot jelöl és egyetlen fájl
         if (
@@ -321,28 +343,49 @@ class StreamFileResolver:
                     is_alt_pair_match = True
 
             if is_absolute_match or is_relative_match or is_alt_pair_match:
-                return self._get_largest_video_file(self.valid_files)
+                return [self._get_largest_video_file(self.valid_files)]
             else:
-                return None
+                return []
 
         # Fa felépítése
+        folder_seasons = {
+            fs
+            for f in self.valid_files
+            if (fs := self._extract_folder_season(f.path)) is not None and fs > 0
+        }
+        self._is_multiseason_folder_pack = len(folder_seasons) >= 2
+
         root_node = self._build_tree()
 
         inherited_season = torrent_seasons[0] if len(torrent_seasons) == 1 else None
 
-        exact_matches: list[TorrentFileInfo] = []
+        raw_matches: list[tuple[int, TorrentFileInfo]] = []
 
         for child in root_node.children.values():
-            exact_matches.extend(
+            raw_matches.extend(
                 self._traverse_tree(
                     child,
                     inherited_season,
                 )
             )
 
-        if exact_matches:
-            return self._get_largest_video_file(exact_matches)
+        if not raw_matches:
+            return []
 
+        # A közvetlen (évad, epizód) egyezések (2) mindig megelőzik az abszolút fallback (1) találatokat.
+        best_priority = max(prio for prio, _ in raw_matches)
+        deduped: list[TorrentFileInfo] = []
+        seen: set[int] = set()
+        for prio, match in raw_matches:
+            if prio == best_priority and match.index not in seen:
+                seen.add(match.index)
+                deduped.append(match)
+        return deduped
+
+    def resolve(self) -> TorrentFileInfo | None:
+        matches = self.resolve_matches()
+        if matches:
+            return self._get_largest_video_file(matches)
         return None
 
     def resolve_subtitles(
@@ -376,11 +419,20 @@ class StreamFileResolver:
         # 2. eset: Több fájlos torrent (pakk) - a feliratokat a konkrét videófájlhoz illesztjük
         video_stem = target_video_file.name.rsplit(".", 1)[0].lower()
         clean_video_stem = _CLEAN_STEM_REGEX.sub("", video_stem).strip()
+        video_folder_season = self._extract_folder_season(target_video_file.path)
 
         matched: list[TorrentFileInfo] = []
 
         # 2/a. Név/stem egyezés (pl. video.mkv -> video.ass, video.hun.ass, video [HunSub].ass)
         for sub in subtitle_files:
+            sub_folder_season = self._extract_folder_season(sub.path)
+            if (
+                video_folder_season is not None
+                and sub_folder_season is not None
+                and sub_folder_season != video_folder_season
+            ):
+                continue
+
             sub_stem = sub.name.rsplit(".", 1)[0].lower()
             clean_sub_stem = _CLEAN_STEM_REGEX.sub("", sub_stem).strip()
 
@@ -465,6 +517,21 @@ class StreamFileResolver:
                         matched.append(sub)
 
         return self._deduplicate_subtitles(matched)
+
+    @staticmethod
+    def _extract_folder_season(path: str) -> int | None:
+        folder_season: int | None = None
+        for part in path.split("/")[:-1]:
+            if is_extra_folder(part):
+                return 0
+            p_seas, _ = SeriesParser(part).parse(allow_standalone_episode=False)
+            if p_seas and len(p_seas) == 1:
+                folder_season = p_seas[0]
+            elif not p_seas:
+                lead_match = re.match(r"^0*([1-9]\d?)[ ._\-]+", part.strip())
+                if lead_match:
+                    folder_season = int(lead_match.group(1))
+        return folder_season
 
     @staticmethod
     def _deduplicate_subtitles(subtitles: list[TorrentFileInfo]) -> list[TorrentFileInfo]:

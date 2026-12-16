@@ -10,7 +10,7 @@ baseline: "origin/main@f5e49b16 (PR-baseline); s4pp1/stremhu-source@8c99c7d (ups
 verification: "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1030 passed / 64 snapshot (25 prefetch-teszt); Docker Desktop C0/C1 phase1only bizonyíték (stremhu-source:ne@sha256:a5cd281dc186a36470ff30cc6d3ace2d69982923c90acd6cc4d5a634a4912518: C0 0 ep-2 darab, C1/0 pontosan 32-34 + 63); continuous/chunked kapu blokkolva külön origin/main libtorrent seed-bontási viselkedés miatt; 2026-12-15"
 structure_reviewed: "2026-12-15"
 related_docs: ["docs/feature/relay-seed-retention.md", "docs/feature/stream-performance.md", "docs/feature/README.md", "docs/AI-INDEX.md"]
-source_paths: ["server/app/config.py", "server/app/modules/relay/entities.py", "server/app/modules/stream/router.py", "server/app/modules/torrent_streams/utils/next_episode_resolver.py", "server/tests/test_next_episode_prefetch.py", "scripts/benchmark_sp_next_episode.py"]
+source_paths: ["server/app/config.py", "server/app/modules/relay/entities.py", "server/app/modules/relay/service.py", "server/app/modules/stream/router.py", "server/app/modules/torrent_streams/utils/next_episode_resolver.py", "server/tests/test_next_episode_prefetch.py", "scripts/benchmark_sp_next_episode.py"]
 ---
 
 # Okos, azonos torrenten belüli következő-epizód előtöltés
@@ -67,10 +67,10 @@ flowchart TD
 
 - **Playback-szintű nyomkövetés (`Torrent.note_watch_progress`):** a `Stream._stream_inner` minden darab után (és darab közbeni lecsatlakozásnál is, ha `yielded_bytes > 0`) átadja a ténylegesen kiszolgált fájloffszetet és bájtszámot. Az állapot `(playback_id, file_index)` kulcson él (max. 64 bejegyzés, 6 órás TTL-takarítással), így a több rövid Range-kéréssel dolgozó (chunkolt) lejátszók haladása is összeadódik.
 - **Hamis indítás elleni védelem:** a fájlvég közeli kis próbák (`<= 2 MiB` a fájlvégtől számított 2 MiB-on belül) figyelmen kívül maradnak, amíg a valódi nézés nem ért a fájlvég közelébe — akkor is, ha a próba érkezik legelső kérésként. A `HEAD` kérések eleve nem hoznak létre `Stream`-et. Félúton folytatott lejátszásnál (resume/seek) a kumulatív bájt- és időfeltétel teljesülése után folytatódik az előrehaladás.
-- **Epizódfeloldás (`next_episode_resolver.resolve_next_episode_file`):** a meglévő `StreamFileResolver`-re épül (`SeriesParser` 16 384-es LRU, mappa-évad öröklés, `Extras`/`OVA` kizárás, anime alternatív epizódszámok `+1` eltolással). Szigorú őrök: csak sorozatnál (`series.episode is not None`), legalább 2 nem-sample videófájl esetén, és csak akkor ad találatot, ha `resolved.index != current_file.index`. Epizódonként legfeljebb egyszer fut le (`(playback_id, file_index)` FIFO-szótár, max. 256 kulcs).
-- **Korlátos darabkészlet (`NextEpisodePrefetchPlan`):** a következő fájl első `min(ceil(head_bytes / piece_size), max_pieces)` darabja (`next_file.end_piece_index`-ig vágva, így rövid epizódon sem fut túl), plusz az utolsó darabja (`end_piece_index`), plusz a `get_matched_subtitle_pieces()` magyar-elsőbbségű (≤ 6 darab, ≤ 2 MiB/fájl) feliratdarabjai.
+- **Epizódfeloldás (`next_episode_resolver.resolve_next_episode_target` / `resolve_next_episode_file`):** a meglévő `StreamFileResolver`-re épül (`SeriesParser` 16 384-es LRU, mappa-évad öröklés, `Extras`/`OVA` kizárás, anime alternatív epizódszámok `+1` eltolással). Először ugyanazon évad következő részét (`E+1`) keresi; ha az nem létezik (`None`), `season >= 1`, az aktuális évadban nincs magasabb sorszámú epizód (hiányzó rész ne okozzon évadugrást!), és ugyanabban a torrentben **pontosan egy** egyértelmű `S+1, E01` találat van, akkor évadközi átlépéssel (TODO-05) azt adja vissza (kétértelműség, 1-évados évadjelzés nélküli pakk vagy önmagára mutató többepizódos fájl esetén `None`). Epizódonként legfeljebb egyszer fut le (`(playback_id, file_index)` FIFO-szótár, max. 256 kulcs).
+- **Korlátos darabkészlet, almappás felirat-illesztés és indításkritikus sorrend (`NextEpisodePrefetchPlan`, `File.get_matched_subtitle_pieces`):** a következő fájl első `min(ceil(head_bytes / piece_size), max_pieces)` darabja (`next_file.end_piece_index`-ig vágva, így rövid epizódon sem fut túl), plusz az utolsó darabja (`end_piece_index`), plusz a `get_matched_subtitle_pieces(series_info=..., imdb_id=...)` magyar-elsőbbségű (≤ 6 darab, ≤ 2 MiB/fájl) feliratdarabjai. A `series_info` és `imdb_id` átadásával (TODO-03, kulcsozott cache-sel) mind normál lejátszáskor, mind előtöltéskor és évadváltáskor előtöltődnek az almappás / csak epizódszámos feliratok is (pl. `Subs/02.ass`, `Season 02/Subs/01.ass`). A terv darabjainak határidő-sorrendje indításkritikus: **első darab → utolsó peremdarab (MKV Cues / MP4 `moov`) → feliratdarabok → a maradék head darabok**, így lassabb rajon is a konténerfejléc, az index és a felirat érkezik meg először.
 - **Kiéheztetés-védelmi kapu és határidő-sorrend (`Torrent.get_deadlines`):** a meglévő `have` bitfielden ellenőrzi **minden** aktív, nem leállított stream azonnali lejátszási pufferét (`[current, min(end, current + critical_piece_count - 1)]`). Csak akkor ad hozzá előtöltési határidőket, ha mindegyik megvan, és azok `max(target_deadlines) + 2000` ms-től 1000 ms-os lépésekkel indulnak — vagyis szigorúan alacsonyabb prioritásúak, mint bármely aktív stream ablakdarabja. Ha minden tervdarab megérkezett, a terv automatikusan törlődik.
-- **G0 prioritás-visszaállítás és lecsatlakozás (`Torrent.priority_manager`):** ha a lejátszás leáll (`not self.has_active_streams`), a terv törlődik (a chunkolt lejátszók egymást követő kéréseit a `Stream.destroy()` 0,25 s-os kegyideje megvédi). A reset-ciklus az alapértelmezett `upstream` policy alatt is visszaállítja a be nem fejezett előtöltési darabokat `_current_piece_priority`-ra (`PRIO_0`), megakadályozva a G0 prioritás-szivárgást.
+- **Korlátos befejezési türelmi ablak és G0 prioritás-visszaállítás (`Torrent.priority_manager`, `RelayService`):** ha a lejátszó LAN-os előrepuffereléssel (pl. Nuvio/MPV) a 80% átlépése után 1–2 mp alatt EOF-ig olvassa a már lemezen lévő fájlt és lezárja a HTTP-kapcsolatot (`not self.has_active_streams`), a már fixen lekorlátozott előtöltési terv legfeljebb `NEXT_EPISODE_PREFETCH_GRACE_SECONDS` (alapérték `30 s`, `0` = azonnali törlés) befejezési ablakot kap. Amint minden tervdarab megvan, a terv azonnal lezár és törli az ébresztő időzítőt; ha a 30 s lejár vagy a lejátszó másik (idegen) epizódra vált, a terv törlődik és a reset-ciklus az alapértelmezett `upstream` policy alatt is visszaállítja a be nem fejezett előtöltési darabokat `_current_piece_priority`-ra (`PRIO_0`), megakadályozva a G0 prioritás-szivárgást. Az aktív türelmi ablak alatt a `RelayService` kapcsolati kerete és `relay_peer_retention` védelme is nyitva tartja a rajt, majd a terv lezárásakor azonnal visszaáll.
 - **Szálbiztonság:** a `_prefetch_lock` csak a rövid állapotátmeneteket védi (a névfeloldás és a feliratdarab-keresés a záron kívül fut, utána újraellenőrzéssel); a worker szálon a streamek `list(...)` pillanatképpel iterálódnak.
 
 <!-- doc-anchor:doc-diffmatrix -->
@@ -123,6 +123,7 @@ Minden beállítás opcionális és a `server/app/config.py`-ban él (migráció
 | `NEXT_EPISODE_PREFETCH_MAX_PIECES` | `48` | `>= 4` | Előtölthető eleji darabszám felső korlátja |
 | `NEXT_EPISODE_PREFETCH_MIN_BYTES` | `4 MiB` | `> 0` | Minimálisan kiszolgált bájt (próbák és rövid tekerések kiszűrése) |
 | `NEXT_EPISODE_PREFETCH_MIN_SECONDS` | `20.0` | `> 0` | Minimálisan eltelt másodperc az első darabtól |
+| `NEXT_EPISODE_PREFETCH_GRACE_SECONDS` | `30.0` | `>= 0` | Korlátos befejezési türelmi ablak lecsatlakozás / LAN-os EOF-pufferelés után (`0` = azonnali törlés) |
 
 <!-- doc-anchor:doc-ellenorzes -->
 <a id="doc-ellenorzes"></a>
@@ -130,15 +131,18 @@ Minden beállítás opcionális és a `server/app/config.py`-ban él (migráció
 
 - **Ruff (`ruff check .`):** `All checks passed!`
 - **basedpyright:** `0 errors, 0 warnings, 0 notes`
-- **Teljes pytest (`pytest tests`):** **1030 passed / 64 snapshot**, 0 hiba (ebből 25 célzott teszt a [`server/tests/test_next_episode_prefetch.py`](../../server/tests/test_next_episode_prefetch.py) fájlban).
+- **Teljes pytest (`pytest tests`):** **1050 passed / 64 snapshot**, 0 hiba (ebből 35 célzott teszt a [`server/tests/test_next_episode_prefetch.py`](../../server/tests/test_next_episode_prefetch.py) fájlban).
 
-A 25 célzott teszt lefedi:
+A 35 célzott teszt lefedi:
 - valós async `Stream._stream_inner` folyamatos `bytes=0-` lejátszást és darab közbeni lecsatlakozást (`yielded_bytes`);
 - chunkolt Range-kérések `(playback_id, file_index)` szintű halmozását és back-to-back kegyidőt;
 - elsőként és másodikként érkező tail-probe szűrését, valamint félúton folytatott (resume) nézést;
 - rövid következő fájl `end_piece_index` korlátozását (`IndexError` elleni védelem);
 - többstreames kiéheztetés-védelmi kaput a `have` bitfielden (0 darabonkénti natív `have_piece` hívás);
-- lecsatlakozáskori törlést + G0 prioritás-visszaállítást `upstream` policy alatt;
+- lecsatlakozáskori `grace=0` azonnali törlést, korlátos `30 s` befejezési türelmi ablakot (befejezéskori azonnali takarítással és lejáratkori G0 prioritás-visszaállítással), azonos fájl folytatását és idegen fájlra váltáskori törlést, valamint a `RelayService` ébresztő időzítőjét és `relay_peer_retention` védelmét;
+- indításkritikus darab-sorrendet (`start → tail edge → felirat → maradék head`);
+- almappás / epizódszámos feliratok (`Subs/01.ass`, `Subs/02.ass`) `SeriesInfo`-alapú előtöltését normál lejátszásnál (cache-frissítéssel) és prefetchkor (TODO-03);
+- évadközi átlépést többévados egybe-pakkban (`S01E13 → S02E01`, számozott évadmappák, `Season 02/Subs/01.ass` előtöltés) és szigorú no-op őröket (hiányzó köztes rész, évadjelzés nélküli 1-évados pakk, kétértelmű 2 találat, `S00` különkiadás, többepizódos fájl — TODO-05);
 - kész terv automatikus törlését és maratonnézéskor (Ep 1 → 2 → 3) az epizódonként egyszeri kiváltást;
 - `resolve_next_episode_file` őröket és `imdb_id` továbbítást (mappa-évad, `Extras/` kizárás, anime `+1`, többepizódos fájl, film/egyfájlos no-op);
 - feliratdarabok bevonását, TTL-takarítást, zéró `add_torrent` spy-t, párhuzamos szálstresszt és kikapcsolt no-op viselkedést.
@@ -180,5 +184,5 @@ Paraméterek: `--phase1-only --bitrate-mbit 22 --buffer-s 8`, `fast` profil (`8 
 
 - **Ismert, PR-en kívüli `origin/main` blokkoló (`PRIO_0` + `is_finished` seed-bontás):** élő `/proc/net/tcp` vizsgálat igazolta egy `C0` (`NEXT_EPISODE_PREFETCH=false`) futás közben, hogy gyors 100%-seed rajon a 4 darabos `upstream` ablak idő előtti befejezésekor a libtorrent `is_finished = True` állapotba vált és `close_redundant_connections = True` miatt bontja a seedeket (`0 ESTABLISHED`, `20 TIME_WAIT` a `6900`-as porton). Ez az `origin/main`-en is fennálló libtorrent-viselkedés külön diagnosztikai próbát és célzott, seedelést nem sértő javítást igényel (globális `close_redundant_connections = False` a 300-as kapcsolati keret védelme miatt nem megengedett).
 - **Szintetikus mérés:** valós trackerekkel és valódi kliensekkel (Stremio, Nuvio, Android TV, Kodi, VLC) történő próbakör még hátravan.
-- **v1 hatókör-korlátok:** az évadközi átlépés (`S01E13 → S02E01`) no-op; az anime alternatív `+1` heurisztika nem-folytonos számozásnál no-op-ra esik vissza; az `ep+1` streamlista-/metaadat-előmelegítés és a `SeriesInfo`-alapú almappás (`Subs/02.ass`) felirat-illesztés későbbi bővítésként nyitva marad.
+- **Hatókör-korlátok:** az anime alternatív `+1` heurisztika nem-folytonos számozásnál no-op-ra esik vissza; az `ep+1` streamlista-/metaadat-előmelegítés továbbra sem része a funkciónak (a 30 perces SWR tracker-cache miatt a fájlszintű előtöltés a fő szűk keresztmetszet). Évadközi átlépés (TODO-05) kizárólag többévados egybe-pakkban, hiányzó köztes rész nélkül és pontosan egy egyértelmű `S+1, E01` találatnál fut.
 - **Visszaállás:** `NEXT_EPISODE_PREFETCH=false` azonnali kikapcsolás; nincs adatbázis-migráció vagy perzisztált állapot, a branch commitja tisztán visszavonható.

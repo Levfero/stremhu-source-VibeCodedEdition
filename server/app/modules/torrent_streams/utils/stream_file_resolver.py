@@ -264,13 +264,13 @@ class StreamFileResolver:
 
         return False
 
-    def resolve(self) -> TorrentFileInfo | None:
+    def resolve_matches(self) -> list[TorrentFileInfo]:
         if not self.valid_files:
-            return None
+            return []
 
         # Filmek esetén: csak visszaadjuk a legnagyobbat
         if not self.series:
-            return self._get_largest_video_file(self.valid_files)
+            return [self._get_largest_video_file(self.valid_files)]
 
         # Torrent root feldolgozása (gyökér kontextus) egyszer
         torrent_seasons, torrent_episodes = SeriesParser(self.torrent_info.name).parse(
@@ -293,7 +293,7 @@ class StreamFileResolver:
             if not season_allowed and 0 in self.target_seasons and not torrent_episodes:
                 season_allowed = True
             if not season_allowed:
-                return None
+                return []
 
         # Early optimization: Ha a torrent címe maga egyetlen konkrét epizódot jelöl és egyetlen fájl
         if (
@@ -321,9 +321,9 @@ class StreamFileResolver:
                     is_alt_pair_match = True
 
             if is_absolute_match or is_relative_match or is_alt_pair_match:
-                return self._get_largest_video_file(self.valid_files)
+                return [self._get_largest_video_file(self.valid_files)]
             else:
-                return None
+                return []
 
         # Fa felépítése
         root_node = self._build_tree()
@@ -340,9 +340,18 @@ class StreamFileResolver:
                 )
             )
 
-        if exact_matches:
-            return self._get_largest_video_file(exact_matches)
+        deduped: list[TorrentFileInfo] = []
+        seen: set[int] = set()
+        for match in exact_matches:
+            if match.index not in seen:
+                seen.add(match.index)
+                deduped.append(match)
+        return deduped
 
+    def resolve(self) -> TorrentFileInfo | None:
+        matches = self.resolve_matches()
+        if matches:
+            return self._get_largest_video_file(matches)
         return None
 
     def resolve_subtitles(

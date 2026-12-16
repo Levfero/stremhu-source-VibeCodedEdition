@@ -172,6 +172,8 @@ class Config(BaseSettings):
     next_episode_prefetch_max_pieces: int = Field(default=48, ge=4)
     next_episode_prefetch_min_bytes: int = Field(default=4 * 1024 * 1024, gt=0)
     next_episode_prefetch_min_seconds: float = Field(default=20.0, gt=0)
+    # Korlátos befejezési türelmi ablak lecsatlakozás / LAN-os EOF-pufferelés után (0 = azonnali törlés).
+    next_episode_prefetch_grace_seconds: float = Field(default=30.0, ge=0.0)
     # Felirat: ASS->VTT konverzióra és memóriába gyűjtésre engedett max. forrásméret
     subtitle_max_source_bytes: int = Field(default=8 * 1024 * 1024, gt=0)
     # Feliratcache összesített bájtkerete (folyamaton belüli memória)

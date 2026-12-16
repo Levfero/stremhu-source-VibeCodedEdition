@@ -15,7 +15,12 @@ import pytest
 
 from app.common.constants import PRIO_0
 from app.common.schemas.internal import SeriesInfo
-from app.common.torrent_info import TorrentFileInfo, TorrentInfo
+from app.common.torrent_info import (
+    TorrentFileInfo,
+    TorrentInfo,
+    has_video_extension,
+    is_subtitle_file,
+)
 from app.config import config
 from app.modules.relay.entities import (
     _WATCH_PROGRESS_TTL_SECONDS,
@@ -27,6 +32,7 @@ from app.modules.relay.entities import (
 from app.modules.relay.service import RelayService
 from app.modules.torrent_streams.utils.next_episode_resolver import (
     resolve_next_episode_file,
+    resolve_next_episode_target,
 )
 
 MIB = 1024 * 1024
@@ -73,25 +79,40 @@ class FakeHandle:
 class FakeService:
     def __init__(self) -> None:
         self.updates = 0
+        self.policy_calls = 0
+        self.scheduled_wakeups: list[tuple[str, float]] = []
+        self.cancelled_wakeups: list[str] = []
 
     def trigger_priority_update(self, _ih: str) -> None:
         self.updates += 1
 
     def apply_torrent_connection_policy(self, _t: Torrent) -> None:
-        pass
+        self.policy_calls += 1
+
+    def schedule_prefetch_grace_wakeup(self, ih: str, delay_seconds: float) -> None:
+        self.scheduled_wakeups.append((ih, delay_seconds))
+
+    def cancel_prefetch_grace_wakeup(self, ih: str) -> None:
+        self.cancelled_wakeups.append(ih)
 
 
-def make_file(torrent: Torrent, index: int, name: str, size: int, offset: int) -> File:
+def make_file(torrent: Torrent, index: int, path: str, size: int, offset: int) -> File:
+    name = path.rsplit("/", 1)[-1]
     info = TorrentFileInfo(
-        name=name, path=name, index=index, size=size, offset=offset,
+        name=name, path=path, index=index, size=size, offset=offset,
         start_piece_index=offset // torrent.piece_size,
         end_piece_index=(offset + size - 1) // torrent.piece_size,
-        is_video=True, is_subtitle=False,
+        is_video=has_video_extension(name),
+        is_subtitle=is_subtitle_file(name),
     )
     return File(info, torrent)
 
 
-def make_torrent(files: list[tuple[str, int]], piece_size: int = PIECE) -> tuple[Torrent, FakeHandle, FakeService]:
+def make_torrent(
+    files: list[tuple[str, int]],
+    piece_size: int = PIECE,
+    torrent_name: str = "Show",
+) -> tuple[Torrent, FakeHandle, FakeService]:
     handle = FakeHandle(sum(s for _, s in files) // piece_size + 2)
     service = FakeService()
     torrent = object.__new__(Torrent)
@@ -111,6 +132,7 @@ def make_torrent(files: list[tuple[str, int]], piece_size: int = PIECE) -> tuple
     torrent._prefetch_plan = None
     torrent._prefetch_pieces = set()
     torrent._prefetch_attempted = {}
+    torrent._prefetch_grace_until = None
     torrent.files = {}
     offset = 0
     for index, (name, size) in enumerate(files):
@@ -120,7 +142,7 @@ def make_torrent(files: list[tuple[str, int]], piece_size: int = PIECE) -> tuple
     # a note_watch_progress közvetlen hívói így nem futnak bele a 272. soros racedőbbe.
     Stream("s", "p", "u", torrent, torrent.files[0], 0, torrent.files[0].file_info.size - 1)
     torrent.torrent_info = TorrentInfo(
-        info_hash="0" * 40, name="Show", size=offset, piece_size=piece_size,
+        info_hash="0" * 40, name=torrent_name, size=offset, piece_size=piece_size,
         files=[torrent.files[i].file_info for i in sorted(torrent.files)],
     )
     return torrent, handle, service
@@ -134,6 +156,7 @@ def enabled(monkeypatch):
     monkeypatch.setattr(config, "next_episode_prefetch_max_pieces", 48)
     monkeypatch.setattr(config, "next_episode_prefetch_min_bytes", 2 * MIB)
     monkeypatch.setattr(config, "next_episode_prefetch_min_seconds", 20.0)
+    monkeypatch.setattr(config, "next_episode_prefetch_grace_seconds", 30.0)
     monkeypatch.setattr(config, "relay_start_policy", "edges")
     monkeypatch.setattr(config, "relay_readahead_policy", "upstream")
 
@@ -228,7 +251,8 @@ def test_starvation_gate_uses_have_bitfield(enabled):
     assert min(targets[10], targets[11]) > 0
 
 
-def test_disconnect_cancels_and_restores(enabled):
+def test_disconnect_cancels_and_restores(enabled, monkeypatch):
+    monkeypatch.setattr(config, "next_episode_prefetch_grace_seconds", 0.0)
     torrent, handle, _ = make_torrent([("Show - S01E01.mkv", 10 * MIB), ("Show - S01E02.mkv", 10 * MIB)])
     torrent._prefetch_plan = NextEpisodePrefetchPlan("p", 1, (10, 11))
     torrent._prefetch_pieces = {10, 11}
@@ -239,6 +263,183 @@ def test_disconnect_cancels_and_restores(enabled):
     assert torrent._prefetch_plan is None
     assert handle.deadlines.get(10) is None
     assert handle.priority[10] == PRIO_0  # restored, not left at 1
+
+
+def test_disconnect_grace_completes_then_cleans_up(enabled, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("app.modules.relay.entities.time.monotonic", lambda: now[0])
+    torrent, handle, service = make_torrent([("Show - S01E01.mkv", 10 * MIB), ("Show - S01E02.mkv", 10 * MIB)])
+    torrent._default_piece_priority = 1
+    torrent._current_piece_priority = PRIO_0
+    torrent._prefetch_plan = NextEpisodePrefetchPlan("p", 1, (10, 19), source_file_index=0)
+    torrent._prefetch_pieces = {10, 19}
+    torrent.files[0].streams = {}  # LAN EOF buffering closes HTTP stream early
+
+    torrent.priority_manager()
+    assert torrent._prefetch_plan is not None
+    assert torrent._prefetch_grace_until == 1030.0
+    assert service.scheduled_wakeups == [(torrent.info_hash, 30.0)]
+    assert 10 in handle.deadlines and 19 in handle.deadlines
+    assert torrent._current_piece_priority == PRIO_0  # still PRIO_0 during grace
+
+    # Pieces finish inside grace -> immediate cleanup, wakeup cancelled, default priority restored.
+    handle.have.update({10, 19})
+    now[0] = 1004.0
+    policy_before = service.policy_calls
+    torrent.priority_manager()
+    assert torrent._prefetch_plan is None
+    assert torrent._prefetch_grace_until is None
+    assert not torrent._prefetch_pieces
+    assert torrent.info_hash in service.cancelled_wakeups
+    assert torrent._current_piece_priority == 1
+    assert service.policy_calls == policy_before + 2  # initial + post-completion policy drop
+
+
+def test_disconnect_grace_expiry_cancels_and_g0_restores(enabled, monkeypatch):
+    now = [2000.0]
+    monkeypatch.setattr("app.modules.relay.entities.time.monotonic", lambda: now[0])
+    torrent, handle, service = make_torrent([("Show - S01E01.mkv", 10 * MIB), ("Show - S01E02.mkv", 10 * MIB)])
+    torrent._prefetch_plan = NextEpisodePrefetchPlan("p", 1, (10, 19), source_file_index=0)
+    torrent._prefetch_pieces = {10, 19}
+    torrent.files[0].streams = {}
+
+    torrent.priority_manager()
+    assert torrent._prefetch_plan is not None
+    assert 10 in handle.deadlines and 19 in handle.deadlines
+
+    now[0] = 2029.0
+    torrent.priority_manager()
+    assert torrent._prefetch_plan is not None  # still within 30 s grace
+
+    now[0] = 2030.1
+    torrent.priority_manager()
+    assert torrent._prefetch_plan is None
+    assert torrent._prefetch_grace_until is None
+    assert not torrent._prefetch_pieces
+    assert 10 not in handle.deadlines and 19 not in handle.deadlines
+    assert handle.priority[10] == PRIO_0 and handle.priority[19] == PRIO_0  # G0 restore
+    assert torrent.info_hash in service.cancelled_wakeups
+
+
+def test_disconnect_grace_resume_same_file_and_switch_unrelated_file(enabled, monkeypatch):
+    now = [3000.0]
+    monkeypatch.setattr("app.modules.relay.entities.time.monotonic", lambda: now[0])
+    torrent, handle, service = make_torrent([
+        ("Show - S01E01.mkv", 10 * MIB),
+        ("Show - S01E02.mkv", 10 * MIB),
+        ("Show - S01E03.mkv", 10 * MIB),
+    ])
+    torrent._prefetch_plan = NextEpisodePrefetchPlan("p", 1, (10, 19), source_file_index=0)
+    torrent._prefetch_pieces = {10, 19}
+    torrent.files[0].streams = {}
+
+    torrent.priority_manager()
+    assert torrent._prefetch_grace_until == 3030.0
+
+    # Spaced Range chunk resumes on source file 0 -> grace timer disarmed, plan survives.
+    Stream("s-chunk2", "p", "u", torrent, torrent.files[0], 8 * MIB, 9 * MIB)
+    handle.have.add(8)
+    torrent.priority_manager()
+    assert torrent._prefetch_plan is not None
+    assert torrent._prefetch_grace_until is None
+    assert torrent.info_hash in service.cancelled_wakeups
+
+    # Switching to unrelated file 2 cancels stale plan targeting file 1 and G0-restores pieces.
+    torrent.files[0].streams = {}
+    Stream("s-ep3", "p2", "u", torrent, torrent.files[2], 0, 9 * MIB)
+    torrent.priority_manager()
+    assert torrent._prefetch_plan is None
+    assert not torrent._prefetch_pieces
+    assert handle.priority[10] == PRIO_0 and handle.priority[19] == PRIO_0
+
+
+def test_piece_priority_order_start_end_subs_before_middle_head(enabled):
+    torrent, handle, _ = make_torrent([("Show - S01E01.mkv", 10 * MIB), ("Show - S01E02.mkv", 40 * MIB)])
+    torrent.files[1].get_matched_subtitle_pieces = lambda series_info=None, imdb_id=None: [48, 47]  # type: ignore[method-assign]
+    torrent.note_watch_progress(
+        playback_id="p", file=torrent.files[0], series_info=SERIES, imdb_id=None,
+        range_start_byte=0, delivered_bytes=2 * MIB, now=1000.0,
+    )
+    torrent.note_watch_progress(
+        playback_id="p", file=torrent.files[0], series_info=SERIES, imdb_id=None,
+        range_start_byte=2 * MIB, delivered_bytes=7 * MIB, now=1030.0,
+    )
+    plan = torrent._prefetch_plan
+    assert plan is not None
+    # Start (10) -> tail edge (49) -> sorted subtitles (47, 48) -> remaining head (11, 12, 13)
+    assert plan.pieces == (10, 49, 47, 48, 11, 12, 13)
+    assert plan.source_file_index == 0
+    handle.have.add(0)
+    deadlines = torrent.get_deadlines()
+    assert deadlines[10] < deadlines[49] < deadlines[47] < deadlines[48] < deadlines[11] < deadlines[12] < deadlines[13]
+
+
+def test_relay_service_grace_wakeup_and_retention_guard(enabled, monkeypatch):
+    monkeypatch.setattr(config, "relay_peer_retention", True)
+    monkeypatch.setattr(config, "relay_peer_retention_grace_seconds", 0.05)
+
+    async def scenario() -> None:
+        loop = asyncio.get_running_loop()
+        svc = object.__new__(RelayService)
+        svc._loop = loop
+        svc._accepting = True
+        svc._closed = False
+        svc._network_policy = object()  # type: ignore[assignment]
+        svc._connection_policy_lock = threading.RLock()
+        svc._torrent_connections_limit = 20
+        svc._retention_active = False
+        svc._retention_idle_task = None
+        svc._retention_touched_hashes = set()
+        svc.priority_update_queue = asyncio.Queue()
+
+        applied_settings: list[dict[str, object]] = []
+        svc._libtorrent_session = cast(
+            Any,
+            SimpleNamespace(apply_settings=lambda pack: applied_settings.append(dict(pack))),
+        )
+
+        torrent, handle, _ = make_torrent([("Show - S01E01.mkv", 10 * MIB), ("Show - S01E02.mkv", 10 * MIB)])
+        limits: list[int] = []
+        handle.is_valid = lambda: True  # type: ignore[attr-defined]
+        handle.set_max_connections = lambda n: limits.append(n)  # type: ignore[method-assign]
+        torrent._last_applied_limit = None
+        torrent._last_applied_handle = None
+        torrent.files[0].streams = {}
+        torrent._prefetch_plan = NextEpisodePrefetchPlan("p", 1, (10, 11), source_file_index=0)
+
+        sha1 = svc._parse_info_hash(torrent.info_hash)
+        svc._torrents = {sha1: torrent}
+
+        # Active prefetch grace keeps 50-conn cap and retention ON even with 0 streams.
+        svc.apply_torrent_connection_policy(torrent)
+        assert limits == [50]
+        svc.update_peer_retention()
+        assert svc._retention_active is True
+        assert applied_settings == [{"close_redundant_connections": False, "seeding_outgoing_connections": False}]
+
+        # Wakeup timer fires priority update after delay.
+        svc.schedule_prefetch_grace_wakeup(torrent.info_hash, 0.02)
+        enqueued = await asyncio.wait_for(svc.priority_update_queue.get(), timeout=1.0)
+        assert enqueued == torrent.info_hash
+
+        # Clearing plan drops connection cap back to 20 and allows retention idle teardown.
+        torrent._prefetch_plan = None
+        svc.apply_torrent_connection_policy(torrent)
+        assert limits == [50, 20]
+        svc.update_peer_retention()
+        assert svc._retention_idle_task is not None
+        svc._retention_idle_task.cancel()
+        await asyncio.gather(svc._retention_idle_task, return_exceptions=True)
+
+        # Cancel disarms a pending wakeup cleanly.
+        svc.schedule_prefetch_grace_wakeup(torrent.info_hash, 10.0)
+        await asyncio.sleep(0)
+        assert torrent.info_hash in svc._prefetch_grace_handles
+        svc.cancel_prefetch_grace_wakeup(torrent.info_hash)
+        await asyncio.sleep(0)
+        assert torrent.info_hash not in svc._prefetch_grace_handles
+
+    asyncio.run(scenario())
 
 
 def test_chunked_back_to_back_does_not_cancel(enabled):
@@ -519,7 +720,7 @@ def test_multi_stream_starvation_gate(enabled):
 
 def test_subtitle_pieces_in_plan(enabled):
     torrent, _, _ = make_torrent([("Show - S01E01.mkv", 100 * MIB), ("Show - S01E02.mkv", 100 * MIB)])
-    torrent.files[1].get_matched_subtitle_pieces = lambda: [900, 901, 902, 903, 904, 905, 906, 907]
+    torrent.files[1].get_matched_subtitle_pieces = lambda series_info=None, imdb_id=None: [900, 901, 902, 903, 904, 905, 906, 907]  # type: ignore[method-assign]
     torrent.note_watch_progress(
         playback_id="p", file=torrent.files[0], series_info=SERIES, imdb_id=None,
         range_start_byte=0, delivered_bytes=2 * MIB, now=1000.0,
@@ -588,3 +789,172 @@ def test_concurrency_stress(enabled):
     for t in threads:
         t.join()
     assert not errors
+
+
+def test_subfolder_episode_subtitle_pieces_normal_playback_and_cache_upgrade(enabled):
+    torrent, handle, _ = make_torrent([
+        ("Show - S01E01.mkv", 10 * MIB),
+        ("Show - S01E02.mkv", 10 * MIB),
+        ("Subs/01.ass", 64 * 1024),
+        ("Subs/02.ass", 64 * 1024),
+    ])
+    # Első hívás series_info nélkül -> üres lista (nincs stem-egyezés), de a cache
+    # nem ragadhat be üresre, ha később érkezik series_info.
+    assert torrent.files[0].get_matched_subtitle_pieces() == []
+
+    sub1_piece = torrent.files[2].start_piece_index
+    sub2_piece = torrent.files[3].start_piece_index
+    assert sub1_piece == sub2_piece or sub1_piece != sub2_piece
+
+    torrent.files[0].streams = {}
+    Stream(
+        "s1", "p", "u", torrent, torrent.files[0], 0, 9 * MIB,
+        series_info=SeriesInfo(season=1, episode=1),
+    )
+    deadlines = torrent.get_deadlines()
+    assert sub1_piece in deadlines
+    assert deadlines[sub1_piece] == 500
+    assert torrent.files[0].get_matched_subtitle_pieces(series_info=SeriesInfo(season=1, episode=1)) == [sub1_piece]
+
+
+def test_subfolder_episode_subtitle_prefetched_for_next_episode(enabled):
+    # A feliratfájlok külön darabokra essenek (1 MiB darabméret, 1 MiB padding köztük).
+    torrent, _, _ = make_torrent([
+        ("Anime - 01.mkv", 10 * MIB),
+        ("Anime - 02.mkv", 10 * MIB),
+        ("Subs/01.ass", PIECE),
+        ("Subs/02.ass", PIECE),
+    ])
+    sub1_piece = torrent.files[2].start_piece_index
+    sub2_piece = torrent.files[3].start_piece_index
+    assert sub1_piece != sub2_piece
+
+    series_ep1 = SeriesInfo(season=1, episode=1, alternate_episodes=[1])
+    torrent.note_watch_progress(
+        playback_id="p", file=torrent.files[0], series_info=series_ep1, imdb_id=None,
+        range_start_byte=0, delivered_bytes=2 * MIB, now=1000.0,
+    )
+    torrent.note_watch_progress(
+        playback_id="p", file=torrent.files[0], series_info=series_ep1, imdb_id=None,
+        range_start_byte=2 * MIB, delivered_bytes=7 * MIB, now=1030.0,
+    )
+    plan = torrent._prefetch_plan
+    assert plan is not None and plan.file_index == 1
+    assert sub2_piece in plan.pieces
+    assert sub1_piece not in plan.pieces
+
+
+def test_cross_season_transition_in_multi_season_pack_with_subfolder_sub(enabled):
+    torrent, _, _ = make_torrent(
+        [
+            ("Season 01/Show - S01E12.mkv", 10 * MIB),
+            ("Season 01/Show - S01E13.mkv", 10 * MIB),
+            ("Season 02/Show - S02E01.mkv", 10 * MIB),
+            ("Season 02/Subs/01.ass", PIECE),
+        ],
+        torrent_name="Show S01-S02",
+    )
+    s1e13 = SeriesInfo(season=1, episode=13)
+    target = resolve_next_episode_target(torrent.torrent_info, torrent.files[1].file_info, s1e13)
+    assert target is not None
+    next_file, next_series = target
+    assert next_file.index == 2
+    assert next_series.season == 2 and next_series.episode == 1
+
+    # End-to-end prefetch: S01E13 -> S02E01 + Season 02/Subs/01.ass darabja is bekerül!
+    torrent.files[0].streams = {}
+    Stream("s13", "p", "u", torrent, torrent.files[1], 0, 9 * MIB, series_info=s1e13)
+    torrent.note_watch_progress(
+        playback_id="p", file=torrent.files[1], series_info=s1e13, imdb_id=None,
+        range_start_byte=0, delivered_bytes=2 * MIB, now=1000.0,
+    )
+    torrent.note_watch_progress(
+        playback_id="p", file=torrent.files[1], series_info=s1e13, imdb_id=None,
+        range_start_byte=2 * MIB, delivered_bytes=7 * MIB, now=1030.0,
+    )
+    plan = torrent._prefetch_plan
+    assert plan is not None and plan.file_index == 2
+    assert torrent.files[3].start_piece_index in plan.pieces
+
+
+def test_cross_season_numbered_folders():
+    torrent, _, _ = make_torrent(
+        [
+            ("01. Noragami/01.mkv", 10 * MIB),
+            ("01. Noragami/12.mkv", 10 * MIB),
+            ("02. Noragami Aragoto/01.mkv", 10 * MIB),
+        ],
+        torrent_name="Noragami Complete",
+    )
+    nxt = resolve_next_episode_file(
+        torrent.torrent_info, torrent.files[1].file_info, SeriesInfo(season=1, episode=12)
+    )
+    assert nxt is not None and nxt.index == 2
+
+
+def test_cross_season_guards_missing_ep_flat_pack_ambiguity_specials_multiep():
+    # 1. Hiányzó köztes rész (S01E02 hiányzik, de S01E03 létezik) -> NEM ugrik S02E01-re.
+    t_gap, _, _ = make_torrent(
+        [
+            ("Season 01/Show - S01E01.mkv", 10 * MIB),
+            ("Season 01/Show - S01E03.mkv", 10 * MIB),
+            ("Season 02/Show - S02E01.mkv", 10 * MIB),
+        ],
+        torrent_name="Show S01-S02",
+    )
+    assert resolve_next_episode_file(
+        t_gap.torrent_info, t_gap.files[0].file_info, SeriesInfo(season=1, episode=1)
+    ) is None
+
+    # 2. Évadjelzés nélküli 1-évados pakk -> S01E13 után NEM ugrik vissza 01.mkv-ra.
+    t_flat, _, _ = make_torrent(
+        [
+            ("Show - 01.mkv", 10 * MIB),
+            ("Show - 13.mkv", 10 * MIB),
+        ],
+        torrent_name="Show",
+    )
+    assert resolve_next_episode_file(
+        t_flat.torrent_info, t_flat.files[1].file_info, SeriesInfo(season=1, episode=13)
+    ) is None
+
+    # 3. Kétértelmű S02E01 (2 találat) -> no-op.
+    t_ambig, _, _ = make_torrent(
+        [
+            ("Season 01/Show - S01E13.mkv", 10 * MIB),
+            ("Season 02/Show - S02E01.CutA.mkv", 10 * MIB),
+            ("Season 02/Show - S02E01.CutB.mkv", 10 * MIB),
+        ],
+        torrent_name="Show S01-S02",
+    )
+    assert resolve_next_episode_file(
+        t_ambig.torrent_info, t_ambig.files[0].file_info, SeriesInfo(season=1, episode=13)
+    ) is None
+
+    # 4. Különkiadás (S00) -> soha nem lép át S01E01-re.
+    t_spec, _, _ = make_torrent(
+        [
+            ("Specials/Show - S00E02.mkv", 10 * MIB),
+            ("Season 01/Show - S01E01.mkv", 10 * MIB),
+        ],
+        torrent_name="Show Complete",
+    )
+    assert resolve_next_episode_file(
+        t_spec.torrent_info, t_spec.files[0].file_info, SeriesInfo(season=0, episode=2)
+    ) is None
+
+    # 5. Többepizódos fájl (S01E12-E13): E12-nél önmagára egyezik -> None; E13-nál -> S02E01.
+    t_multi, _, _ = make_torrent(
+        [
+            ("Season 01/Show - S01E12-E13.mkv", 20 * MIB),
+            ("Season 02/Show - S02E01.mkv", 10 * MIB),
+        ],
+        torrent_name="Show S01-S02",
+    )
+    assert resolve_next_episode_file(
+        t_multi.torrent_info, t_multi.files[0].file_info, SeriesInfo(season=1, episode=12)
+    ) is None
+    nxt = resolve_next_episode_file(
+        t_multi.torrent_info, t_multi.files[0].file_info, SeriesInfo(season=1, episode=13)
+    )
+    assert nxt is not None and nxt.index == 1

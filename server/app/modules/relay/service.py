@@ -195,6 +195,47 @@ class RelayService:
         # ezért a set itt lazán jön létre. Szándékosan nincs assignálása se az __init__-ben.
         return self.__dict__.setdefault("_priority_pending", set())
 
+    @property
+    def _prefetch_grace_handles(self) -> dict[str, asyncio.TimerHandle]:
+        return self.__dict__.setdefault("_prefetch_grace_handles", {})
+
+    def schedule_prefetch_grace_wakeup(self, info_hash: str, delay_seconds: float) -> None:
+        if not getattr(self, "_accepting", True) or getattr(self, "_closed", False):
+            return
+        loop = getattr(self, "_loop", None)
+        if loop is None or loop.is_closed():
+            return
+        loop.call_soon_threadsafe(self._arm_prefetch_grace_wakeup, info_hash, delay_seconds)
+
+    def _arm_prefetch_grace_wakeup(self, info_hash: str, delay_seconds: float) -> None:
+        if not getattr(self, "_accepting", True) or getattr(self, "_closed", False):
+            return
+        handles = self._prefetch_grace_handles
+        previous = handles.pop(info_hash, None)
+        if previous is not None:
+            previous.cancel()
+        # Kis 0.05 s ráhagyás a monotonic-óra és az event loop timer közti kerekítésre.
+        handles[info_hash] = self._loop.call_later(
+            max(0.0, delay_seconds) + 0.05,
+            self._fire_prefetch_grace_wakeup,
+            info_hash,
+        )
+
+    def _fire_prefetch_grace_wakeup(self, info_hash: str) -> None:
+        self._prefetch_grace_handles.pop(info_hash, None)
+        self.trigger_priority_update(info_hash)
+
+    def cancel_prefetch_grace_wakeup(self, info_hash: str) -> None:
+        loop = getattr(self, "_loop", None)
+        if loop is None or loop.is_closed():
+            return
+        loop.call_soon_threadsafe(self._disarm_prefetch_grace_wakeup, info_hash)
+
+    def _disarm_prefetch_grace_wakeup(self, info_hash: str) -> None:
+        handle = self._prefetch_grace_handles.pop(info_hash, None)
+        if handle is not None:
+            handle.cancel()
+
     def _enqueue_priority(self, info_hash: str) -> None:
         if not getattr(self, "_accepting", True):
             return
@@ -338,7 +379,11 @@ class RelayService:
                     torrent._last_applied_limit = None
                     torrent._last_applied_handle = None
                     return
-                target = max(self._torrent_connections_limit, 50) if torrent.has_active_streams else self._torrent_connections_limit
+                target = (
+                    max(self._torrent_connections_limit, 50)
+                    if (torrent.has_active_streams or getattr(torrent, "is_prefetch_active", False))
+                    else self._torrent_connections_limit
+                )
                 if torrent._last_applied_limit == target and torrent._last_applied_handle is handle:
                     return
                 # A failed native call leaves the actual value unknown. A later
@@ -364,12 +409,15 @@ class RelayService:
         """
         if not config.relay_peer_retention or getattr(self, "_closed", False) or getattr(self, "_network_policy", None) is None:
             return
-        active = any(torrent.has_active_streams for torrent in list(self._torrents.values()))
+        active = any(
+            torrent.has_active_streams or getattr(torrent, "is_prefetch_active", False)
+            for torrent in list(self._torrents.values())
+        )
         if active:
             lock = getattr(self, "_connection_policy_lock", None)
             with lock if lock is not None else contextlib.nullcontext():
                 for sha1, torrent in list(self._torrents.items()):
-                    if torrent.has_active_streams:
+                    if torrent.has_active_streams or getattr(torrent, "is_prefetch_active", False):
                         self._retention_touched_hashes.add(sha1)
             idle_task = getattr(self, "_retention_idle_task", None)
             if idle_task is not None and not idle_task.done():
@@ -387,13 +435,16 @@ class RelayService:
         await asyncio.sleep(config.relay_peer_retention_grace_seconds)
         if getattr(self, "_closed", False) or getattr(self, "_network_policy", None) is None:
             return
-        if any(torrent.has_active_streams for torrent in list(self._torrents.values())):
+        if any(
+            torrent.has_active_streams or getattr(torrent, "is_prefetch_active", False)
+            for torrent in list(self._torrents.values())
+        ):
             return
         self._libtorrent_session.apply_settings(self._retention_settings(False))
         self._retention_active = False
         for sha1 in list(getattr(self, "_retention_touched_hashes", ())):
             torrent = self._torrents.get(sha1)
-            if torrent is None or torrent.has_active_streams:
+            if torrent is None or torrent.has_active_streams or getattr(torrent, "is_prefetch_active", False):
                 continue
             handle = torrent.torrent_handle
             if not handle.is_valid():
@@ -751,6 +802,7 @@ class RelayService:
             self._torrents.pop(info_hash, None)
         self._retention_touched_hashes.discard(info_hash)
         self._peer_recover_cooldown.pop(info_hash, None)
+        self.cancel_prefetch_grace_wakeup(str(info_hash))
         self._loop.call_soon_threadsafe(self.cancel_piece_requests, str(info_hash))
 
         self._libtorrent_session.remove_torrent(
@@ -823,6 +875,9 @@ class RelayService:
             idle_task.cancel()
             await asyncio.gather(idle_task, return_exceptions=True)
         self._retention_idle_task = None
+        for handle in list(self._prefetch_grace_handles.values()):
+            handle.cancel()
+        self._prefetch_grace_handles.clear()
         alert_task = getattr(self, "_alert_task", None)
         if alert_task is not None:
             if not alert_task.done():

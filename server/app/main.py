@@ -313,6 +313,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# CSRF decision (audit CL-09): the session cookie is SameSite=Lax, HttpOnly
+# (Starlette default) and Secure via https_only; cross-site cookie-auth
+# mutations are additionally blocked by the Origin policy in
+# app/common/session_origin.py. Therefore no separate CSRF token is
+# introduced.
 app.add_middleware(
     SessionMiddleware,
     session_cookie="stremhu.source",

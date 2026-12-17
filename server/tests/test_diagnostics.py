@@ -121,7 +121,7 @@ async def test_stall_monitor_names_the_blocking_call_site(caplog):
     finally:
         monitor.stop()
 
-    stalls = [r.getMessage() for r in caplog.records if r.getMessage().startswith("[loop-stall]")]
+    stalls = [r.getMessage() for r in caplog.records if "[loop-stall]" in r.getMessage()]
     assert len(stalls) == 1, stalls
     # Az akadás alatt több minta készül; a leggyakoribb hely a blokkoló hívás
     top_location = stalls[0].split("; ", 1)[1]
@@ -193,7 +193,7 @@ async def test_gc_pauses_are_measured_and_logged_outside_the_collector(caplog):
     finally:
         monitor.stop()
     assert monitor.stats.gc_pauses >= 1
-    assert any(r.getMessage().startswith("[gc] gen2") for r in caplog.records)
+    assert any("[gc] gen2" in r.getMessage() for r in caplog.records)
     assert monitor._on_gc not in gc.callbacks
 
 

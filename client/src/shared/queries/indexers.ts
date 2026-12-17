@@ -21,16 +21,16 @@ import { getUsers } from './users'
 
 export const getIndexers = queryOptions({
   queryKey: ['indexers'],
-  queryFn: async () => {
-    const indexers = await indexersGetList()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const indexers = await indexersGetList({ signal })
     return indexers
   },
 })
 
 export const getIndexerDefinitions = queryOptions({
   queryKey: ['indexer-definitions'],
-  queryFn: async () => {
-    const indexers = await indexersGetDefinitionList()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const indexers = await indexersGetDefinitionList({ signal })
     return indexers
   },
 })

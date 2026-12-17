@@ -109,7 +109,10 @@ describe('Napló és diagnosztika oldal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Csak hiba' }))
 
     await waitFor(() =>
-      expect(getLogsMock).toHaveBeenCalledWith({ min_level: 'ERROR' }),
+      expect(getLogsMock).toHaveBeenCalledWith(
+        { min_level: 'ERROR' },
+        { signal: expect.anything() },
+      ),
     )
     expect(
       screen

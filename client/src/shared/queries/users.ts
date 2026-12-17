@@ -37,8 +37,8 @@ import { getMe } from './me'
 
 export const getUsers = queryOptions({
   queryKey: ['users'],
-  queryFn: async () => {
-    const users = await usersGetList()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const users = await usersGetList({ signal })
     return users
   },
 })
@@ -46,8 +46,8 @@ export const getUsers = queryOptions({
 export const getUser = (userId: string) =>
   queryOptions({
     queryKey: ['users', userId],
-    queryFn: async () => {
-      const user = await usersGet(userId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const user = await usersGet(userId, { signal })
       return user
     },
   })
@@ -127,8 +127,8 @@ export function useUserUpdate() {
 export function getUserAttributes(userId: string) {
   return queryOptions({
     queryKey: ['users', userId, 'attributes'],
-    queryFn: async () => {
-      const response = await usersGetAttributes(userId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await usersGetAttributes(userId, { signal })
       return response
     },
   })
@@ -139,8 +139,8 @@ export function getUserAttributes(userId: string) {
 export const getUserAttributeExclusions = (userId: string) =>
   queryOptions({
     queryKey: ['users', userId, 'attributes', 'exclusions'],
-    queryFn: async () => {
-      const response = await usersGetAttributeExclusions(userId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await usersGetAttributeExclusions(userId, { signal })
       return response
     },
   })
@@ -186,8 +186,8 @@ export function useUserRemoveAttributeFromExclusion(userId: string) {
 export const getUserPreferences = (userId: string) =>
   queryOptions({
     queryKey: ['users', userId, 'preferences'],
-    queryFn: async () => {
-      const response = await usersGetPreferences(userId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await usersGetPreferences(userId, { signal })
       return response
     },
   })
@@ -195,8 +195,10 @@ export const getUserPreferences = (userId: string) =>
 export const getUserPreference = (userId: string, preferenceId: string) =>
   queryOptions({
     queryKey: ['users', userId, 'preferences', preferenceId],
-    queryFn: async () => {
-      const response = await usersGetPreference(userId, preferenceId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await usersGetPreference(userId, preferenceId, {
+        signal,
+      })
       return response
     },
   })
@@ -206,8 +208,8 @@ export const getUserPreference = (userId: string, preferenceId: string) =>
 export const getUserPreferenceDefinitions = (userId: string) =>
   queryOptions({
     queryKey: ['users', userId, 'preferences', 'definitions'],
-    queryFn: async () => {
-      const response = await usersGetPreferenceDefinitions(userId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await usersGetPreferenceDefinitions(userId, { signal })
       return response
     },
   })
@@ -233,8 +235,12 @@ export const getUserPreferenceDefinition = (
 ) =>
   queryOptions({
     queryKey: ['users', userId, 'preferences', 'definitions', preference_id],
-    queryFn: async () => {
-      const response = await usersGetPreferenceDefinition(userId, preference_id)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await usersGetPreferenceDefinition(
+        userId,
+        preference_id,
+        { signal },
+      )
       return response
     },
   })

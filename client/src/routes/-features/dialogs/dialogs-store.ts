@@ -39,6 +39,8 @@ type DialogsStore = {
   closeDialog: (id: string) => void
 }
 
+const closeTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
 export const useDialogsStore = create<DialogsStore>((set, get) => ({
   dialogs: [],
   openDialog: (dialog) => {
@@ -62,11 +64,19 @@ export const useDialogsStore = create<DialogsStore>((set, get) => ({
       ),
     }))
 
-    setTimeout(() => {
+    // Dedupe: cancel any in-flight removal timer for this id before re-arming.
+    const existing = closeTimers.get(id)
+    if (existing) {
+      clearTimeout(existing)
+      closeTimers.delete(id)
+    }
+    const timer = setTimeout(() => {
+      closeTimers.delete(id)
       set((state) => ({
         dialogs: state.dialogs.filter((dialog) => dialog.id !== id),
       }))
     }, 500)
+    closeTimers.set(id, timer)
   },
 }))
 
@@ -77,4 +87,10 @@ export function useDialogs() {
       closeDialog: store.closeDialog,
     })),
   )
+}
+
+export function clearDialogs() {
+  for (const timer of closeTimers.values()) clearTimeout(timer)
+  closeTimers.clear()
+  useDialogsStore.setState({ dialogs: [] })
 }

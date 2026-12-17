@@ -28,8 +28,8 @@ export const getVpn = queryOptions({
   // Kikapcsolt VPN-nél nincs periodikus lekérdezés: az állapot csak felhasználói
   // műveletre változik, és a módosítás válasza frissíti a gyorsítótárat.
   refetchInterval: (query) => vpnRefetchInterval(query.state.data?.state),
-  queryFn: async () => {
-    const response = await vpnGetVpn()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await vpnGetVpn({ signal })
     return response
   },
 })

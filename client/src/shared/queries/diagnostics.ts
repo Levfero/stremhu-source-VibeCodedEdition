@@ -28,8 +28,8 @@ export const getDiagnosticsState = queryOptions({
   queryKey: ['diagnostics', 'state'],
   refetchIntervalInBackground: false,
   refetchInterval: (query) => diagnosticsRefetchInterval(query.state.data),
-  queryFn: async () => {
-    const response = await diagnosticsGetState()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await diagnosticsGetState({ signal })
     return response
   },
 })
@@ -40,8 +40,11 @@ export function getLogs(minLevel: LogLevel) {
     // Csak látható lapon frissül: a háttérben hagyott oldal nem kérdez folyamatosan.
     refetchIntervalInBackground: false,
     refetchInterval: LOGS_REFRESH_MS,
-    queryFn: async () => {
-      const response = await diagnosticsGetLogs({ min_level: minLevel })
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await diagnosticsGetLogs(
+        { min_level: minLevel },
+        { signal },
+      )
       return response
     },
   })

@@ -33,8 +33,8 @@ import { getUsers } from './users'
 export function getMe() {
   return queryOptions({
     queryKey: ['me'],
-    queryFn: async () => {
-      const response = await meGet()
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await meGet({ signal })
       return response
     },
   })
@@ -77,8 +77,8 @@ export function useUpdateMe() {
 export function getMeAttributes() {
   return queryOptions({
     queryKey: ['me', 'attributes'],
-    queryFn: async () => {
-      const response = await meGetAttributes()
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await meGetAttributes({ signal })
       return response
     },
   })
@@ -89,8 +89,8 @@ export function getMeAttributes() {
 export function getMeAttributeExclusions() {
   return queryOptions({
     queryKey: ['me', 'attributes', 'exclusions'],
-    queryFn: async () => {
-      const response = await meGetAttributeExclusions()
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await meGetAttributeExclusions({ signal })
       return response
     },
   })
@@ -137,8 +137,8 @@ export function useRemoveAttributeFromExclusion() {
 export function getMePreferences() {
   return queryOptions({
     queryKey: ['me', 'preferences'],
-    queryFn: async () => {
-      const response = await meGetPreferences()
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await meGetPreferences({ signal })
       return response
     },
   })
@@ -147,8 +147,8 @@ export function getMePreferences() {
 export function getMePreference(preferenceId: string) {
   return queryOptions({
     queryKey: ['me', 'preferences', preferenceId],
-    queryFn: async () => {
-      const response = await meGetPreference(preferenceId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await meGetPreference(preferenceId, { signal })
       return response
     },
   })
@@ -159,8 +159,8 @@ export function getMePreference(preferenceId: string) {
 export function getMePreferenceDefinitions() {
   return queryOptions({
     queryKey: ['me', 'preferences', 'definitions'],
-    queryFn: async () => {
-      const response = await meGetPreferenceDefinitions()
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await meGetPreferenceDefinitions({ signal })
       return response
     },
   })
@@ -182,8 +182,8 @@ export function useCreateMePreference() {
 export function getMePreferenceDefinition(preferenceId: string) {
   return queryOptions({
     queryKey: ['me', 'preferences', 'definitions', preferenceId],
-    queryFn: async () => {
-      const response = await meGetPreferenceDefinition(preferenceId)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await meGetPreferenceDefinition(preferenceId, { signal })
       return response
     },
   })

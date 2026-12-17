@@ -19,16 +19,16 @@ export const getSystemStatus = queryOptions({
   queryKey: ['system', 'status'],
   staleTime: 60_000,
   gcTime: Infinity,
-  queryFn: async () => {
-    const response = await systemGetStatus()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await systemGetStatus({ signal })
     return response
   },
 })
 
 export const getSystemRoles = queryOptions({
   queryKey: ['system', 'roles'],
-  queryFn: async () => {
-    const response = await systemGetRoles()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await systemGetRoles({ signal })
     return response
   },
 })
@@ -36,8 +36,8 @@ export const getSystemRoles = queryOptions({
 export const getSystemSettings = queryOptions({
   queryKey: ['system', 'settings'],
 
-  queryFn: async () => {
-    const response = await systemGetSettings()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await systemGetSettings({ signal })
     return response
   },
 })
@@ -50,9 +50,12 @@ export function useSystemSettingsUpdate() {
       return response
     },
     onSuccess: async () => {
+      // No caller reads a fresh value directly after the mutation, so a plain
+      // invalidation is enough: the active `['system','settings']` suspense
+      // query refetches automatically (default refetchType: 'active').
       await Promise.all([
-        queryClient.fetchQuery({ ...getSystemSettings, staleTime: 0 }),
-        queryClient.fetchQuery({ ...getSystemStatus, staleTime: 0 }),
+        queryClient.invalidateQueries({ queryKey: getSystemSettings.queryKey }),
+        queryClient.invalidateQueries({ queryKey: getSystemStatus.queryKey }),
       ])
     },
   })

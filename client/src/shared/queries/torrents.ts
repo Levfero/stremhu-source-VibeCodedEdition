@@ -22,8 +22,8 @@ export const getTorrents = queryOptions({
     )
     return hasActive ? 1500 : 5000
   },
-  queryFn: async () => {
-    const response = await torrentsGetList()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await torrentsGetList({ signal })
 
     return response
   },

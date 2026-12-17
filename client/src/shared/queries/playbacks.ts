@@ -14,8 +14,8 @@ export const getPlaybacks = queryOptions({
     // M15: Aktív lejátszás esetén 1.5s, üres lista esetén kímélő 5s
     return list && list.length > 0 ? 1500 : 5000
   },
-  queryFn: async () => {
-    const response = await playbacksGetList()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await playbacksGetList({ signal })
     return response
   },
 })
@@ -26,8 +26,8 @@ export const getPlaybackHistories = (
   queryOptions({
     queryKey: ['playbacks', 'histories', query],
     refetchInterval: 5000,
-    queryFn: async () => {
-      const response = await playbacksGetHistoryList(query)
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await playbacksGetHistoryList(query, { signal })
       return response
     },
   })

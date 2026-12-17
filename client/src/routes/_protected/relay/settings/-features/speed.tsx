@@ -67,19 +67,24 @@ export function Speed() {
     },
     onSubmit: async ({ value, formApi }) => {
       try {
-        // Letöltési sebesség
-        let downloadLimit = 0
+        const downloadSpeed =
+          value.downloadLimit === null ? null : Number(value.downloadLimit)
+        const uploadSpeed =
+          value.uploadLimit === null ? null : Number(value.uploadLimit)
 
-        if (value.downloadLimit !== null) {
-          downloadLimit = Number(value.downloadLimit) * 125_000
+        if (
+          (downloadSpeed !== null && !Number.isFinite(downloadSpeed)) ||
+          (uploadSpeed !== null && !Number.isFinite(uploadSpeed))
+        ) {
+          toast.error(
+            'Érvénytelen sebességérték. Kérlek ellenőrizd a beállításokat.',
+          )
+          return // do NOT call updateSetting
         }
 
-        // Feltöltési sebesség
-        let uploadLimit = 0
-
-        if (value.uploadLimit !== null) {
-          uploadLimit = Number(value.uploadLimit) * 125_000
-        }
+        const downloadLimit =
+          downloadSpeed === null ? 0 : downloadSpeed * 125_000
+        const uploadLimit = uploadSpeed === null ? 0 : uploadSpeed * 125_000
 
         await updateSetting({
           downloadLimit,

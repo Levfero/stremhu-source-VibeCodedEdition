@@ -1,6 +1,7 @@
 """Single-process admission. Forwarded headers are never an identity source."""
 
 import hashlib
+import heapq
 import math
 import threading
 import time
@@ -39,8 +40,10 @@ class AuthRateLimiter:
     """Atomic multi-scope token consumption, with no eviction of depleted keys.
 
     Only fully refilled buckets may be forgotten: recreating them cannot grant
-    additional tokens. At capacity, new identities receive 429 until space is
-    available. All values retained here are policies, hashes and scalar state.
+    additional tokens. Eviction pops a heap of refill-completion timestamps, so
+    fully refilled keys are forgotten in refill order without a full dict scan.
+    At capacity, new identities receive 429 until space is available. All
+    values retained here are policies, hashes and scalar state.
     """
 
     def __init__(self, *, now: Callable[[], float] = time.monotonic, max_keys: int = 4096):
@@ -50,6 +53,8 @@ class AuthRateLimiter:
         self._max_keys = max_keys
         self._lock = threading.Lock()
         self._buckets: dict[tuple[RatePolicy, str], _Bucket] = {}
+        self._heap_seq = 0
+        self._refill_heap: list[tuple[float, int, tuple[RatePolicy, str], float]] = []
 
     @property
     def bucket_count(self) -> int:
@@ -74,14 +79,25 @@ class AuthRateLimiter:
                 raise self._limited(max(waits))
             missing = keys - self._buckets.keys()
             if len(self._buckets) + len(missing) > self._max_keys:
-                for key, bucket in list(self._buckets.items()):
-                    if key not in keys and self._tokens(key[0], bucket, now) >= key[0].capacity:
-                        del self._buckets[key]
+                while self._refill_heap and len(self._buckets) + len(missing) > self._max_keys:
+                    refill_complete_at, _seq, key, written_at = self._refill_heap[0]
+                    if refill_complete_at > now:
+                        break
+                    heapq.heappop(self._refill_heap)
+                    bucket = self._buckets.get(key)
+                    if bucket is None or key in keys or written_at != bucket.updated_at:
+                        continue
+                    del self._buckets[key]
                 if len(self._buckets) + len(missing) > self._max_keys:
-                    retry = min(((policy.capacity - self._tokens(policy, bucket, now)) * policy.period_seconds / policy.capacity for (policy, _), bucket in self._buckets.items()), default=1.0)
+                    retry = max(0.0, self._refill_heap[0][0] - now) if self._refill_heap else 1.0
                     raise self._limited(retry)
             for key, tokens in available.items():
                 self._buckets[key] = _Bucket(tokens - 1, now)
+                self._heap_seq += 1
+                heapq.heappush(self._refill_heap, (now + (key[0].capacity - (tokens - 1)) * key[0].period_seconds / key[0].capacity, self._heap_seq, key, now))
+            if len(self._refill_heap) > 4 * self._max_keys:
+                self._refill_heap = [(bucket.updated_at + (key[0].capacity - bucket.tokens) * key[0].period_seconds / key[0].capacity, seq, key, bucket.updated_at) for seq, (key, bucket) in enumerate(self._buckets.items())]
+                heapq.heapify(self._refill_heap)
 
 
 auth_rate_limiter = AuthRateLimiter()

@@ -125,6 +125,49 @@ def test_login_account_limit_survives_transport_changes(pairing_engine, frozen_l
     assert response.headers["Retry-After"] == "6"
 
 
+def test_eviction_pops_earliest_refill_first():
+    clock = [0.0]
+    limiter = AuthRateLimiter(now=lambda: clock[0], max_keys=3)
+    policy = RatePolicy("fixture", 1, 10.0)
+    limiter.admit(((policy, "a"),))
+    clock[0] = 1.0
+    limiter.admit(((policy, "b"),))
+    clock[0] = 2.0
+    limiter.admit(((policy, "c"),))
+    clock[0] = 10.0
+    limiter.admit(((policy, "d"),))
+    assert limiter.bucket_count == 3
+    with pytest.raises(HTTPException) as error:
+        limiter.admit(((policy, "b"),))
+    assert error.value.status_code == 429
+
+
+def test_stale_heap_entry_does_not_evict_a_rewritten_bucket():
+    clock = [0.0]
+    limiter = AuthRateLimiter(now=lambda: clock[0], max_keys=2)
+    policy = RatePolicy("fixture", 1, 10.0)
+    limiter.admit(((policy, "x"),))
+    clock[0] = 10.0
+    limiter.admit(((policy, "x"),))
+    limiter.admit(((policy, "w"),))
+    with pytest.raises(HTTPException) as error:
+        limiter.admit(((policy, "y"),))
+    assert error.value.status_code == 429
+    assert limiter.bucket_count == 2
+
+
+def test_cap_enforcement_returns_429_for_new_key():
+    clock = [0.0]
+    limiter = AuthRateLimiter(now=lambda: clock[0], max_keys=2)
+    policy = RatePolicy("fixture", 1, 10.0)
+    limiter.admit(((policy, "a"),))
+    limiter.admit(((policy, "b"),))
+    with pytest.raises(HTTPException) as error:
+        limiter.admit(((policy, "c"),))
+    assert error.value.status_code == 429
+    assert error.value.headers == {"Retry-After": "10"}
+
+
 def test_init_and_device_poll_have_separate_scopes(pairing_engine, frozen_limits):
     client = TestClient(app)
     for _ in range(60):
@@ -165,3 +208,26 @@ def test_verify_limit_requires_auth_and_is_per_user(pairing_engine, frozen_limit
     response = client.post("/api/auth/pair/verify", json={"userCode":"9999"})
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "2"
+
+
+def test_eviction_heap_uses_exact_refill_time():
+    clock = [0.0]
+    limiter = AuthRateLimiter(now=lambda: clock[0], max_keys=2)
+    policy = RatePolicy("fixture", 10, period_seconds=60.0)
+    limiter.admit(((policy, "a"),))
+    limiter.admit(((policy, "b"),))
+    clock[0] = 6.0
+    limiter.admit(((policy, "new"),))
+    assert limiter.bucket_count == 2
+
+
+def test_saturated_cap_retry_after_matches_earliest_refill():
+    clock = [0.0]
+    limiter = AuthRateLimiter(now=lambda: clock[0], max_keys=2)
+    policy = RatePolicy("fixture", 10, period_seconds=60.0)
+    limiter.admit(((policy, "a"),))
+    limiter.admit(((policy, "b"),))
+    with pytest.raises(HTTPException) as error:
+        limiter.admit(((policy, "c"),))
+    assert error.value.status_code == 429
+    assert error.value.headers == {"Retry-After": "6"}

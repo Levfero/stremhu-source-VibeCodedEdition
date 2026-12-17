@@ -1,4 +1,5 @@
 import importlib
+import os
 import threading
 import zoneinfo
 from collections.abc import Generator
@@ -26,11 +27,23 @@ convention = {
 }
 
 
+def _resolve_server_tz() -> zoneinfo.ZoneInfo:
+    """Feloldja a szerver időzónáját: STREMHU_TZ, majd TZ, egyébként tzlocal.
+
+    Az env felülírás importkor egyszer olvasódik; érvénytelen zónanév
+    szándékosan dobhat hibát importnál (nincs csendes visszaesés).
+    """
+    name = os.environ.get("STREMHU_TZ") or os.environ.get("TZ") or tzlocal.get_localzone_name()
+    return zoneinfo.ZoneInfo(name)
+
+
 class UTCDateTime(TypeDecorator[datetime]):
     impl = DateTime
     cache_ok = True
 
-    SERVER_TZ = zoneinfo.ZoneInfo(tzlocal.get_localzone_name())
+    # Időzóna-felülírás: STREMHU_TZ, ha nincs, akkor TZ; ha egyik sincs, a mai
+    # viselkedés (tzlocal.get_localzone_name()). Importkor egyszer dől el.
+    SERVER_TZ = _resolve_server_tz()
 
     def process_bind_param(self, value: datetime | None, dialect) -> datetime | None:
         if value is not None:

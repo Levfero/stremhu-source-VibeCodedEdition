@@ -37,3 +37,4 @@ def sync_database_and_settings(app: FastAPI) -> None:
         logger.info("✅ Rendszerindításkori szinkronizációk sikeresen lefutottak.")
     except Exception as error:
         logger.error("operation=boot-sync kind=%s", type(error).__name__)
+        raise

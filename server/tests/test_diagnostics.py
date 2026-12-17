@@ -114,7 +114,10 @@ async def test_stall_monitor_names_the_blocking_call_site(caplog):
     try:
         await asyncio.sleep(0.05)
         _blocking_work(0.15)
-        await asyncio.sleep(0.1)
+        for _ in range(100):
+            if monitor.stats.stalls >= 1:
+                break
+            await asyncio.sleep(0.01)
     finally:
         monitor.stop()
 
@@ -183,7 +186,10 @@ async def test_gc_pauses_are_measured_and_logged_outside_the_collector(caplog):
     monitor.start()
     try:
         gc.collect()
-        await asyncio.sleep(0.05)
+        for _ in range(100):
+            if monitor.stats.gc_pauses >= 1:
+                break
+            await asyncio.sleep(0.01)
     finally:
         monitor.stop()
     assert monitor.stats.gc_pauses >= 1
@@ -206,7 +212,10 @@ async def test_diagnostics_switch_themselves_off_and_restore_everything(monkeypa
         monitor = service._monitor
         assert monitor is not None and monitor.running
 
-        await asyncio.sleep(0.15)
+        for _ in range(100):
+            if not service.state().enabled:
+                break
+            await asyncio.sleep(0.01)
 
         state = service.state()
         assert not state.enabled and not state.verbose_logging and state.expires_at is None

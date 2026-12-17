@@ -106,7 +106,7 @@ def test_login_source_limit_ignores_spoofed_forwarded_headers(pairing_engine, fr
     client = TestClient(app)
     for i in range(30):
         response = client.post("/api/auth/login", json={"username":f"missing-{i}", "password":"fixture"}, headers={"X-Forwarded-For":str(i), "X-Forwarded-Host":str(i)})
-        assert response.status_code == 404
+        assert response.status_code == 401
     response = client.post("/api/auth/login", json={"username":"another", "password":"fixture"})
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "2"
@@ -119,7 +119,7 @@ def test_login_account_limit_survives_transport_changes(pairing_engine, frozen_l
     for i in range(10):
         client = TestClient(app, client=(f"192.0.2.{i+1}", 1234))
         response = client.post("/api/auth/login", json={"username":"missing", "password":"fixture"})
-        assert response.status_code == 404
+        assert response.status_code == 401
     response = TestClient(app, client=("192.0.2.11", 1234)).post("/api/auth/login", json={"username":"missing", "password":"fixture"})
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "6"

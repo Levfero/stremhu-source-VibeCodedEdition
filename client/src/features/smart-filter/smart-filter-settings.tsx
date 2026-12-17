@@ -81,8 +81,8 @@ export const SmartFilterSettings = withFieldGroup({
                           value={field.state.value}
                           onChange={(e) => {
                             const val = parseInt(e.target.value, 10)
-                            if (!isNaN(val)) {
-                              field.handleChange(val)
+                            if (Number.isFinite(val)) {
+                              field.handleChange(Math.min(50, Math.max(1, val)))
                             }
                           }}
                         />

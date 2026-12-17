@@ -75,6 +75,7 @@
 | **Gyorsítótár** | Rövid tracker-cache | IMDb-keresés 1800 s, szöveges keresés 300 s TTL, generációs stream-cache; tech-info cache 3600 s; lejárt trackerlista azonnal, háttérfrissítéssel, 24 órás kemény határig (SP07) |
 | **Torrent-VPN** | — | Beépített WireGuard (pl. Proton P2P szerver) csak a torrentforgalomhoz: feltöltés és kapcsoló a webes felületen, extra Docker-jogosultság nélkül; kapcsolatvesztéskor a torrentforgalom leáll (kill switch); több szerver automatikus átállással és sebességteszt a felületen; a streamelés és a felület a szokásos hálózaton marad ([útmutató](./docs/vpn-beallitas.md)) |
 | **Napló és diagnosztika** | Csak a konténer kimenete | Admin felületi naplónéző (titokszűrt, memóriabeli, letölthető) és ideiglenes event-loop akadásfigyelő GC-méréssel, újraindítás nélkül; 2 óra után magától kikapcsol ([leírás](./docs/feature/admin-log-viewer.md)) |
+| **Hibakezelés és kérés-korreláció** | — | 401-válaszra egyszeri `/login`-átirányítás single-flight őrzetéssel; NaN- és tartomány-védelem az űrlapokban; `X-Request-ID` middleware és `[req=...]` naplókorreláció a szerveren ([leírás](./docs/feature/audit-high-impact.md)) |
 | **Webes felület** | Fix 1 s-os frissítés | Adaptív frissítés: 1,5 s aktív letöltésnél, 5 s egyébként, háttérben szünetel |
 
 ### 1.2 Stabilitási és biztonsági munkacsomagok (CR01–CR19)
@@ -280,7 +281,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-16, alapértelmezett relay seed-megtartás + következő-epizód előtöltés 30 s grace-szel, TODO-03, TODO-05 és többévados resolver-javítás): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1053 passed / 64 snapshot**.
+Utolsó ellenőrzött eredmény (2026-12-17, HH-1/HH-2/HH-4 audit-javítások a `fix/audit-high-impact` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1064 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -291,7 +292,7 @@ npm run format
 npm run build
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-14, upstream `20b8d0f` szinkron): vitest 7 tesztfájl / 28 teszt, lint, format és build sikeres.
+`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-17, HH-1/HH-2): vitest 8 tesztfájl / 33 teszt, lint, format és build sikeres.
 
 **Dokumentáció**
 - Belépési pont: [docs/README.md](./docs/README.md)
@@ -305,6 +306,7 @@ npm run build
 - PA09 lusta tokenaláírás és O(1) videó-ellenőrzés: [docs/feature/pa09-lazy-token-is-video.md](./docs/feature/pa09-lazy-token-is-video.md)
 - Következő-epizód előtöltés (azonos torrent): [docs/feature/next-episode-prefetch.md](./docs/feature/next-episode-prefetch.md)
 - Relay seed-megtartás és hideg visszatérés: [docs/feature/relay-seed-retention.md](./docs/feature/relay-seed-retention.md)
+- Audit-javítások (HH-1, HH-2, HH-4): [docs/feature/audit-high-impact.md](./docs/feature/audit-high-impact.md)
 
 ---
 

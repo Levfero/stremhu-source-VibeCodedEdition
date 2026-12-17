@@ -1,4 +1,7 @@
+import contextvars
 import logging
+import re
+import secrets
 import shutil
 
 from rich.console import Console
@@ -7,6 +10,45 @@ from rich.logging import RichHandler
 from app.common.log_buffer import log_buffer
 from app.common.log_safety import SensitiveNetworkLogFilter
 from app.config import NodeEnv, config
+
+REQUEST_ID_HEADER = "X-Request-ID"
+REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+REQUEST_ID_VAR: contextvars.ContextVar[str] = contextvars.ContextVar("stremhu_request_id", default="")
+
+
+def generate_request_id() -> str:
+    """12 hex chars — always matches REQUEST_ID_PATTERN, dependency-free."""
+    return secrets.token_hex(6)
+
+
+def resolve_request_id(header_value: str | None) -> str:
+    """Reuse a well-formed incoming ID, otherwise mint a fresh one."""
+    if header_value is not None and REQUEST_ID_PATTERN.fullmatch(header_value):
+        return header_value
+    return generate_request_id()
+
+
+def current_request_id() -> str:
+    return REQUEST_ID_VAR.get() or "-"
+
+
+class RequestIDLogFilter(logging.Filter):
+    """Tag every record with the current request id ('-' outside a request).
+
+    Non-mutating: only sets ``record.request_id``; never touches ``record.msg``,
+    ``record.args`` or ``record.exc_info``. The ``[req=...]`` prefix comes solely
+    from format strings (e.g. the console format ``[req=%(request_id)s] %(message)s``).
+    The admin log buffer renders ``record.getMessage()`` only, so its entries show
+    the message without the prefix (accepted: no msg mutation is worth it there).
+
+    Ordering contract: MUST be appended AFTER SensitiveNetworkLogFilter on a handler so
+    it never re-stringifies an exception the safety filter has not yet vetted/replaced
+    (see _replace_exception_record in log_safety.py).
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.request_id = current_request_id()  # usable by %(request_id)s in format strings
+        return True
 
 
 class IgnoreHypercornDisconnectErrorFilter(logging.Filter):
@@ -38,6 +80,7 @@ def install_log_buffer() -> None:
     if not log_buffer.filters:
         log_buffer.addFilter(IgnoreHypercornDisconnectErrorFilter())
         log_buffer.addFilter(SensitiveNetworkLogFilter())
+        log_buffer.addFilter(RequestIDLogFilter())
     root.addHandler(log_buffer)
 
 
@@ -75,10 +118,11 @@ def setup_logger():
     )
     handler.addFilter(IgnoreHypercornDisconnectErrorFilter())
     handler.addFilter(SensitiveNetworkLogFilter())
+    handler.addFilter(RequestIDLogFilter())
 
     logging.basicConfig(
         level=logging.WARNING if is_prod else logging.INFO,
-        format="%(message)s",
+        format="[req=%(request_id)s] %(message)s",
         datefmt="[%X]",
         handlers=[handler],
         force=True,

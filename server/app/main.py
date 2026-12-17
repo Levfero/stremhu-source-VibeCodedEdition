@@ -10,6 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from setproctitle import setproctitle
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api import api_router
 from app.common.async_utils import (
@@ -18,7 +20,13 @@ from app.common.async_utils import (
     owned_to_thread,
 )
 from app.common.lifecycle import StoppingPolicy
-from app.common.logger import install_log_buffer, logger
+from app.common.logger import (
+    REQUEST_ID_HEADER,
+    REQUEST_ID_VAR,
+    install_log_buffer,
+    logger,
+    resolve_request_id,
+)
 from app.common.sensitive_responses import SensitiveResponsePolicy
 from app.common.session_origin import clear_origin_cache
 from app.common.spa_static_files import SPAStaticFiles
@@ -241,6 +249,49 @@ def custom_generate_unique_id(route: APIRoute) -> str:
     return name
 
 
+class RequestIDMiddleware:
+    """Outermost user middleware: resolve/propagate a request id and echo it back.
+
+    Pure ASGI (no BaseHTTPMiddleware) so streaming media/subtitle responses are not
+    buffered. Sets REQUEST_ID_VAR for the whole downstream stack; resets it afterwards.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        headers = dict(scope.get("headers") or [])
+        # ASGI header keys are lowercase bytes; REQUEST_ID_HEADER is the canonical mixed-case name.
+        raw = headers.get(REQUEST_ID_HEADER.lower().encode())
+        request_id = resolve_request_id(raw.decode("latin-1") if raw is not None else None)
+        token = REQUEST_ID_VAR.set(request_id)
+        started = False
+
+        async def send_with_id(message: Message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                message = dict(message)
+                message["headers"] = [
+                    (key, value) for key, value in message.get("headers", []) if key.lower() != b"x-request-id"
+                ] + [(b"x-request-id", request_id.encode("latin-1"))]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_id)
+        except Exception:
+            if not started:
+                # Downstream raised before emitting a response (e.g. ServerErrorMiddleware
+                # pre-start 500 path). Emit a minimal 500 carrying the id, then re-raise.
+                await Response("Internal Server Error", status_code=500, headers={REQUEST_ID_HEADER: request_id})(scope, receive, send)
+            raise
+        finally:
+            REQUEST_ID_VAR.reset(token)
+
+
 app = FastAPI(
     title="StremHU Source",
     lifespan=lifespan,
@@ -272,6 +323,7 @@ app.add_middleware(
 )
 
 app.add_middleware(SensitiveResponsePolicy)
+app.add_middleware(RequestIDMiddleware)  # last add_middleware => outermost user middleware
 
 app.include_router(api_router)
 

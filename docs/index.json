@@ -2195,6 +2195,56 @@
       ]
     },
     {
+      "path": "docs/feature/audit-high-impact.md",
+      "doc_id": "feature-audit-high-impact",
+      "title": "Audit-javítások (HH-1, HH-2, HH-4) — 401 interceptor, űrlapvalidáció, X-Request-ID korreláció",
+      "kind": "feature-reference",
+      "status": "implemented",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "HH-1",
+        "HH-2",
+        "HH-4",
+        "401",
+        "interceptor",
+        "form-validation",
+        "X-Request-ID",
+        "correlation",
+        "logging",
+        "request-id"
+      ],
+      "source_commit": "b0642cef",
+      "baseline": "fix/audit-high-impact@b0642cef (HH-1/HH-2 e78ad55e, HH-4 b0642cef); s4pp1/stremhu-source@8c99c7d (feature origin)",
+      "verification": "HH-1/HH-2 (e78ad55e): Vitest 8 fájl / 33 teszt (5 új interceptor-eset), lint, format, build sikeres; 2026-12-17. HH-4 (b0642cef): Ruff, basedpyright 0 hiba, pytest 1064 passed (6 új eset a test_request_id.py-ban, test_diagnostics assertion-ok igazítva); 2026-12-17",
+      "structure_reviewed": "2026-12-17",
+      "related_docs": [
+        "docs/full-audit-2026-12-17.md",
+        "docs/feature/admin-log-viewer.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "client/src/shared/lib/source/source-client-instance.ts",
+        "client/src/shared/lib/source/source-client-instance.test.ts",
+        "client/src/features/smart-filter/smart-filter-settings.tsx",
+        "client/src/routes/_protected/relay/settings/-features/speed.tsx",
+        "server/app/common/logger.py",
+        "server/app/main.py",
+        "server/tests/test_request_id.py",
+        "server/tests/test_diagnostics.py"
+      ],
+      "sections": [
+        { "title": "Cél és hatókör", "anchor": "doc-cel", "level": 2 },
+        { "title": "HH-1 — 401-válasz interceptor", "anchor": "doc-hh1", "level": 2 },
+        { "title": "HH-2 — Űrlapvalidáció (NaN és tartomány)", "anchor": "doc-hh2", "level": 2 },
+        { "title": "HH-4 — X-Request-ID middleware és naplókorreláció", "anchor": "doc-hh4", "level": 2 },
+        { "title": "Tesztek és ellenőrzés", "anchor": "doc-tesztek", "level": 2 },
+        { "title": "Korlátok", "anchor": "doc-korlatok", "level": 2 }
+      ]
+    },
+    {
       "path": "docs/feature/vpn-integration.md",
       "doc_id": "feature-vpn-integration",
       "title": "Beépített torrent-VPN — branch-összefoglaló",

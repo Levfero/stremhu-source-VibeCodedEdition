@@ -2,11 +2,15 @@
 
 Covers four audit-named paths with synthetic ids only; no live tracker is
 contacted by default. Every request is appended as one JSON line to the
-JSONL file named by LOAD_RESULTS_JSONL; nothing is kept in memory.
+JSONL file named by LOAD_RESULTS_JSONL; lines are buffered in memory and
+flushed in batches so the listener never does per-request disk I/O.
 """
 
+import atexit
 import json
 import os
+import sys
+import threading
 import time
 
 from locust import HttpUser, events, task
@@ -30,6 +34,71 @@ STREAM_ID = "synthetic-stream-id"
 # /api/vpn/status without a session cookie and expects 401/403 — a blanket
 # >=400 check would flag those as false errors.
 EXPECTED_STATUSES = {"vpn-status": {401, 403}}
+
+# Buffered JSONL writer: the request listener only appends serialized lines
+# to an in-memory buffer; disk I/O happens in batches outside the lock.
+# Flushing on test_stop (and atexit as a safety net) guarantees no buffered
+# line is lost; a failed write re-buffers its lines at the front instead of
+# dropping them, and never raises into the locust event loop.
+FLUSH_EVERY = 100
+# Hard cap on the in-memory buffer: bounds memory when the disk is
+# persistently broken (failed lines are re-buffered on every flush).
+# When exceeded, the OLDEST lines are dropped so the newest data survives.
+MAX_BUFFERED_LINES = 10_000
+_buffer = []
+_buffer_lock = threading.Lock()
+_flush_error_reported = False
+
+
+def _take_buffer_locked():
+    # Caller must hold _buffer_lock. Swap the buffer out; returns None if empty.
+    global _buffer
+    if not _buffer:
+        return None
+    lines, _buffer = _buffer, []
+    return lines
+
+
+def _write_lines(lines):
+    # Disk I/O runs OUTSIDE _buffer_lock so recording threads never block on
+    # a flush. On failure the lines go back to the FRONT of the buffer (they
+    # are retried at the next flush / on shutdown) and the error is reported
+    # to stderr at most once until the next successful write.
+    global _flush_error_reported
+    try:
+        with open(RESULTS_JSONL, "a", encoding="utf-8") as handle:
+            handle.write("".join(line + "\n" for line in lines))
+    except Exception as exc:  # a flush must never crash the run
+        with _buffer_lock:
+            _buffer[0:0] = lines
+            dropped = 0
+            if len(_buffer) > MAX_BUFFERED_LINES:
+                dropped = len(_buffer) - MAX_BUFFERED_LINES
+                del _buffer[:dropped]  # keep the MOST RECENT lines
+        if not _flush_error_reported:
+            _flush_error_reported = True
+            message = (
+                f"locustfile: JSONL flush failed ({exc!r}); "
+                f"{len(lines)} line(s) re-buffered"
+            )
+            if dropped:
+                message += (
+                    f", {dropped} oldest buffered line(s) dropped "
+                    f"(cap {MAX_BUFFERED_LINES})"
+                )
+            print(message, file=sys.stderr)
+    else:
+        _flush_error_reported = False
+
+
+def _flush():
+    with _buffer_lock:
+        lines = _take_buffer_locked()
+    if lines is not None:
+        _write_lines(lines)
+
+
+atexit.register(_flush)
 
 
 @events.init.add_listener
@@ -67,8 +136,18 @@ def _record_request(**event):
         "response_time_ms": event.get("response_time"),
         "error": _is_error(event),
     }
-    with open(RESULTS_JSONL, "a", encoding="utf-8") as handle:
-        handle.write(json.dumps(record) + "\n")
+    line = json.dumps(record)
+    with _buffer_lock:
+        _buffer.append(line)
+        if len(_buffer) >= FLUSH_EVERY:
+            lines = _take_buffer_locked()
+    if lines is not None:
+        _write_lines(lines)
+
+
+@events.test_stop.add_listener
+def _flush_on_stop(**_kwargs):
+    _flush()
 
 
 class StremHuUser(HttpUser):

@@ -16,4 +16,6 @@ __pycache__/
 *$py.class
 junit.xml
 .env
+.env.*
+!server/.env.example
 tools/load/results/*.jsonl

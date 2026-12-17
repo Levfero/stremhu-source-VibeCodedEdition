@@ -37,7 +37,7 @@ FROM python:3.12-slim-bookworm AS runtime
 
 ARG APP_VERSION=0.0.0
 
-RUN apt-get update && apt-get upgrade -y && \
+RUN apt-get update && \
   apt-get install -y --no-install-recommends ca-certificates libstdc++6 \
   && rm -rf /var/lib/apt/lists/*
 

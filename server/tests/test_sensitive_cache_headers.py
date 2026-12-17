@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, Mock
 
@@ -91,8 +92,8 @@ def test_real_subtitle_cache_hit_reauthenticates_after_key_rotation(monkeypatch,
 
     monkeypatch.setattr(stream_module, "isolated_db_session", fixture_db)
     monkeypatch.setattr(stream_module, "create_auth_service", lambda db: auth)
-    stream_module._subtitle_content_cache.clear()
-    stream_module._put_cached_subtitle(("fixture", "1", 0, False), "text/plain", "fixture.srt", b"0123456789")
+    stream_module._subtitle_cache.clear()
+    asyncio.run(stream_module._subtitle_cache.put(("fixture", "1", 0, False), "text/plain", "fixture.srt", b"0123456789"))
     payload = StreamToken(indexer_id="fixture", torrent_id="1", file_index=0, playback_id="fixture")
     path = "/api/fixture-key/subtitles/" + generate_stream_token(payload)
     shared_cache = SharedCache(app)
@@ -117,7 +118,7 @@ def test_real_subtitle_cache_hit_reauthenticates_after_key_rotation(monkeypatch,
         assert revoked.headers["cache-control"] == "no-store"
         assert users.find_by_api_key.call_count == 2
     finally:
-        stream_module._subtitle_content_cache.clear()
+        stream_module._subtitle_cache.clear()
 
 
 def test_real_sensitive_router_errors_have_policy():
@@ -163,7 +164,7 @@ def test_cold_subtitle_paths_preserve_body_range_head_and_policy(monkeypatch, ki
     monkeypatch.setattr(stream_module, "isolated_db_session", fixture_db)
     monkeypatch.setattr(stream_module, "create_auth_service", lambda db: auth)
     monkeypatch.setattr(stream_module, "create_stream_service", lambda db: service)
-    stream_module._subtitle_content_cache.clear()
+    stream_module._subtitle_cache.clear()
     token = generate_stream_token(StreamToken(indexer_id="cold-fixture", torrent_id="1", file_index=0, playback_id="fixture"))
     filename = "/fixture.vtt" if kind == "converted" else "/fixture.srt"
     try:
@@ -182,7 +183,7 @@ def test_cold_subtitle_paths_preserve_body_range_head_and_policy(monkeypatch, ki
         if range_value and kind != "converted":
             assert response.headers["content-range"] == "bytes 2-4/10"
     finally:
-        stream_module._subtitle_content_cache.clear()
+        stream_module._subtitle_cache.clear()
 
 
 def test_subtitle_collection_failure_has_safe_log_and_no_store(monkeypatch, caplog):
@@ -200,7 +201,7 @@ def test_subtitle_collection_failure_has_safe_log_and_no_store(monkeypatch, capl
     monkeypatch.setattr(stream_module, "create_auth_service", lambda db: auth)
     monkeypatch.setattr(stream_module, "create_stream_service", lambda db: service)
     monkeypatch.setattr(stream_module, "_collect_subtitle_bytes", AsyncMock(side_effect=httpx.ReadTimeout(marker)))
-    stream_module._subtitle_content_cache.clear()
+    stream_module._subtitle_cache.clear()
     token = generate_stream_token(StreamToken(indexer_id="error-fixture", torrent_id="1", file_index=0, playback_id="fixture"))
     response = TestClient(app).get("/api/fixture/subtitles/" + token)
     assert response.status_code == 503

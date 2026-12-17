@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
@@ -21,6 +20,11 @@ from app.common.keyed_lock import KeyedLock
 from app.common.log_safety import network_error_fields
 from app.common.logger import logger
 from app.common.schemas.internal import ImdbInfo
+from app.common.subtitle_cache import (
+    SubtitleCacheBackend,
+    SubtitleCacheKey,
+    create_subtitle_cache,
+)
 from app.config import config
 from app.modules.auth.dependencies import create_auth_service
 from app.modules.playback_histories.dependencies import (
@@ -171,90 +175,19 @@ async def stream(
     )
 
 
-_SUBTITLE_CACHE_MAX_ENTRIES = 128
-_SUBTITLE_CACHE_TTL_SECONDS = 3600.0
 # Ennél kisebb nyers feliratot teljes egészében memóriába gyűjtünk és cache-elünk;
 # a nagyobb nyers fájl cache nélkül, Range-támogatással streamelődik.
 _SUBTITLE_INLINE_RAW_MAX_BYTES = 2 * 1024 * 1024
 
-# Kulcs: (indexer_id, torrent_id, file_index, is_vtt_converted) -> a TÉNYLEGES reprezentáció.
-# Érték: (timestamp, media_type, disp_name, content_bytes)
-# Invariáns: a megosztott state-et (cache, bájtszámláló, alias) szinkron, await nélküli
-# műveletekkel módosítjuk, ezért a loop szálán atomiak; a per-kulcs KeyedLock csak a
+# BM-2: a feliratcache backendet a konfiguráció választja (Redis URL -> megosztott
+# Redis cache; üresen -> folyamatlokális cache). A per-kulcs KeyedLock csak a
 # párhuzamos letöltést serializálja, a cache-szerkezetet nem.
-SubtitleCacheKey = tuple[str, str, int, bool]
-_subtitle_content_cache: dict[SubtitleCacheKey, tuple[float, str, str, bytes]] = {}
-_subtitle_cache_bytes = 0
-# Kérés szerinti kulcs (a kért kiterjesztés alapján) -> tényleges reprezentáció kulcsa.
-# Így ugyanazok a bájtok nem tárolódnak többször eltérő alias-kulcsokkal.
-_subtitle_cache_alias: dict[SubtitleCacheKey, SubtitleCacheKey] = {}
+_subtitle_cache: SubtitleCacheBackend = create_subtitle_cache()
 _subtitle_locks = KeyedLock()
 
 
 class SubtitleIncompleteError(Exception):
     """A felirat adatgyűjtése nem a teljes fájlt adta vissza."""
-
-
-def _cache_pop(cache_key: SubtitleCacheKey) -> None:
-    global _subtitle_cache_bytes
-    entry = _subtitle_content_cache.pop(cache_key, None)
-    if entry is not None:
-        _subtitle_cache_bytes -= len(entry[3])
-
-
-def _get_cached_subtitle(
-    cache_key: SubtitleCacheKey,
-) -> tuple[str, str, bytes] | None:
-    final_key = _subtitle_cache_alias.get(cache_key, cache_key)
-    entry = _subtitle_content_cache.get(final_key)
-    if entry is None:
-        return None
-    ts, media_type, disp_name, content_bytes = entry
-    if time.monotonic() - ts > _SUBTITLE_CACHE_TTL_SECONDS:
-        _cache_pop(final_key)
-        return None
-    return media_type, disp_name, content_bytes
-
-
-def _put_cached_subtitle(
-    cache_key: SubtitleCacheKey,
-    media_type: str,
-    disp_name: str,
-    content_bytes: bytes,
-) -> bool:
-    """Cache-be írás összesített bájtkerettel. Visszatér: bekerült-e."""
-    global _subtitle_cache_bytes
-    size = len(content_bytes)
-    max_bytes = config.subtitle_cache_max_bytes
-    # Egyetlen bejegyzés legfeljebb a keret negyedét foglalhatja.
-    if size > max_bytes // 4:
-        return False
-
-    _cache_pop(cache_key)
-    while _subtitle_content_cache and (
-        len(_subtitle_content_cache) >= _SUBTITLE_CACHE_MAX_ENTRIES
-        or _subtitle_cache_bytes + size > max_bytes
-    ):
-        _cache_pop(next(iter(_subtitle_content_cache)))
-
-    _subtitle_content_cache[cache_key] = (
-        time.monotonic(),
-        media_type,
-        disp_name,
-        content_bytes,
-    )
-    _subtitle_cache_bytes += size
-    return True
-
-
-def _register_subtitle_alias(
-    request_key: SubtitleCacheKey, final_key: SubtitleCacheKey
-) -> None:
-    if request_key == final_key:
-        return
-    if len(_subtitle_cache_alias) >= _SUBTITLE_CACHE_MAX_ENTRIES * 4:
-        _subtitle_cache_alias.pop(next(iter(_subtitle_cache_alias)), None)
-    _subtitle_cache_alias[request_key] = final_key
 
 
 def _content_disposition(filename: str) -> str:
@@ -402,7 +335,7 @@ async def stream_subtitle(
                 api_key=api_key,
             )
 
-            cached = _get_cached_subtitle(request_key)
+            cached = await _subtitle_cache.get(request_key)
             if cached is not None:
                 cached_media_type, cached_disp_name, cached_bytes = cached
                 return _build_cached_subtitle_response(
@@ -496,8 +429,10 @@ async def stream_subtitle(
             # Üres konverziós eredményt (nem üres forrásnál) nem tárolunk sikerként.
             has_cues = "-->" in vtt_output
             if has_cues or not raw_bytes.strip():
-                if _put_cached_subtitle(final_key, media_type, disp_name, vtt_bytes):
-                    _register_subtitle_alias(request_key, final_key)
+                if await _subtitle_cache.put(
+                    final_key, media_type, disp_name, vtt_bytes
+                ):
+                    await _subtitle_cache.register_alias(request_key, final_key)
             headers["Content-Length"] = str(len(vtt_bytes))
             return _apply_capitalized_headers(
                 Response(
@@ -536,8 +471,8 @@ async def stream_subtitle(
                 logger.warning("operation=subtitle-collect %s", network_error_fields(e))
                 return _subtitle_unavailable()
 
-            if _put_cached_subtitle(final_key, media_type, disp_name, raw_bytes):
-                _register_subtitle_alias(request_key, final_key)
+            if await _subtitle_cache.put(final_key, media_type, disp_name, raw_bytes):
+                await _subtitle_cache.register_alias(request_key, final_key)
             return _build_cached_subtitle_response(
                 request_method=request.method,
                 media_type=media_type,

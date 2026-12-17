@@ -670,21 +670,19 @@ def test_matched_subtitle_piece_prefetching_on_video_start():
     assert 10 not in deadlines
 
 
-def test_subtitle_memory_cache_and_range_support():
-    from app.modules.stream.router import (
-        _build_cached_subtitle_response,
-        _get_cached_subtitle,
-        _put_cached_subtitle,
-        _subtitle_content_cache,
-    )
+@pytest.mark.anyio
+async def test_subtitle_memory_cache_and_range_support():
+    from app.common.subtitle_cache import InProcessSubtitleCache
+    from app.modules.stream.router import _build_cached_subtitle_response
     from app.modules.stream.service import StreamService
 
-    _subtitle_content_cache.clear()
+    cache = InProcessSubtitleCache()
+    cache.clear()
     key = ("ncore", "812207", 102, True)
     sample_vtt = b"WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nTeszt felirat\n"
 
-    _put_cached_subtitle(key, "text/vtt; charset=utf-8", "01.vtt", sample_vtt)
-    cached = _get_cached_subtitle(key)
+    assert await cache.put(key, "text/vtt; charset=utf-8", "01.vtt", sample_vtt)
+    cached = await cache.get(key)
     assert cached is not None
     media_type, disp_name, content_bytes = cached
     assert disp_name == "01.vtt"
@@ -723,7 +721,7 @@ def test_subtitle_memory_cache_and_range_support():
     )
     assert resp_range.status_code == 206
     assert resp_range.body == b"WEBVTT"
-    _subtitle_content_cache.clear()
+    cache.clear()
 
 
 def test_resolve_subtitles_prefix_boundary_matching():

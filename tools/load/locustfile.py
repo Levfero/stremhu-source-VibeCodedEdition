@@ -24,11 +24,34 @@ SEARCH_QUERY = "synthetic-search-query"
 MEDIA_TYPE = "movie"
 STREAM_ID = "synthetic-stream-id"
 
+# Task-scoped expected HTTP statuses. 5xx always counts as an error; any
+# 4xx counts as an error unless the task has an entry here listing the
+# statuses it deliberately accepts, because vpn-status hits
+# /api/vpn/status without a session cookie and expects 401/403 — a blanket
+# >=400 check would flag those as false errors.
+EXPECTED_STATUSES = {"vpn-status": {401, 403}}
+
 
 @events.init.add_listener
 def _default_host(environment, **_kwargs):
     if not environment.host:
         environment.host = DEFAULT_HOST
+
+
+def _is_error(event):
+    if event.get("exception") is not None:
+        return True
+    status = getattr(event.get("response"), "status_code", None)
+    if status is None:
+        return False
+    if status >= 500:
+        return True
+    expected = EXPECTED_STATUSES.get(event.get("name"))
+    if expected is not None:
+        # Task-scoped: only 4xx outside the expected set is an error.
+        return status >= 400 and status not in expected
+    # No entry: any 4xx is unexpected for this task.
+    return status >= 400
 
 
 @events.request.add_listener
@@ -42,7 +65,7 @@ def _record_request(**event):
         "path": event.get("url"),
         "status": getattr(response, "status_code", None),
         "response_time_ms": event.get("response_time"),
-        "error": event.get("exception") is not None,
+        "error": _is_error(event),
     }
     with open(RESULTS_JSONL, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(record) + "\n")

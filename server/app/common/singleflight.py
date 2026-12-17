@@ -22,7 +22,7 @@ class AdmissionGate:
     """Folyamatszintű, várakozósor nélküli keret egyedi megosztott munkákhoz.
 
     Csak az event loopból használható. A slotot a tulajdonolt task foglalja, és a task
-    tényleges befejezésekor szabadul fel; egy várakozó lecsatlakozása elengedi.
+    tényleges befejezésekor szabadul fel; egy várakozó lecsatlakozása nem engedi el.
     """
 
     def __init__(self, limit: int) -> None:

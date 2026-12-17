@@ -84,7 +84,7 @@ export function SubtitleSettingsCard() {
                 Amikor a rendszer egy másik találati torrentből tölti be a
                 feliratot, a videó torrentje mellett a feliratot adó torrent is
                 elindul, így{' '}
-                <strong>két torrent jelenik meg mint seedkötelezett</strong>!
+                <strong>két torrent seedkötelezettként jelenik meg</strong>!
               </p>
             </AlertDescription>
           </Alert>
@@ -118,9 +118,9 @@ export function SubtitleSettingsCard() {
               <p className="text-destructive font-medium">
                 ⚠️ Figyelem: Mivel a feliratfájl megszerzéséhez a másik
                 torrentből is le kell tölteni néhány adatdarabot (piece-t), a
-                tracker oldalon két külön torrent jelenik meg mint
-                seedkötelezett (Hit'n'Run)! A modern <code>.mkv</code> kiadások
-                többsége egyébként már beágyazva tartalmazza a feliratot.
+                tracker oldalon két külön torrent seedkötelezettként jelenik meg
+                (Hit'n'Run)! A modern <code>.mkv</code> kiadások többsége
+                egyébként már beágyazva tartalmazza a feliratot.
               </p>
             </AccordionContent>
           </AccordionItem>

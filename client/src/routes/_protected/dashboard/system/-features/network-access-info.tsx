@@ -76,7 +76,7 @@ export function NetworkAccessInfo() {
               </Item>
               <Item className="p-0">
                 <ItemContent>
-                  <ItemTitle>Utolsó IP szinkronizáció</ItemTitle>
+                  <ItemTitle>Utolsó IP-szinkronizáció</ItemTitle>
                   <ItemDescription className="font-bold font-mono break-all">
                     {formatDateTime(networkSettings.lastIpSyncAt)}
                   </ItemDescription>

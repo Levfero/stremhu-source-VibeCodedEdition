@@ -35,7 +35,7 @@ export function TokenRegenerate(props: TokenRegenerateProps) {
     await confirmDialog.confirm({
       title: 'Biztosan kérsz új kulcsot?',
       description:
-        'Új kulcs létrehozása után az telepített alkalmazásokban az addon nem fog működni amíg újra nem telepíted!',
+        'Új kulcs létrehozása után az telepített alkalmazásokban az addon nem fog működni, amíg újra nem telepíted!',
       onConfirm: async () => {
         setPending(true)
         try {

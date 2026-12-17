@@ -75,8 +75,8 @@ export function Indexers() {
             <EmptyHeader>
               <EmptyTitle>Jelentkezz be!</EmptyTitle>
               <EmptyDescription>
-                A StremHU Source használatához, be kell jelentkezned legalább
-                egy torrent oldalra!
+                A StremHU Source használatához be kell jelentkezned legalább egy
+                torrent oldalra!
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>

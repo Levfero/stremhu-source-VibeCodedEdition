@@ -139,7 +139,7 @@ def make_torrent(
         torrent.files[index] = make_file(torrent, index, name, size, offset)
         offset += size
     # Egy VALÓDI, élő Stream az 1. fájlon, hogy a has_active_streams őr true legyen;
-    # a note_watch_progress közvetlen hívói így nem futnak bele a 272. soros racedőbbe.
+    # a note_watch_progress közvetlen hívói így nem futnak bele a 272. soros race-be.
     Stream("s", "p", "u", torrent, torrent.files[0], 0, torrent.files[0].file_info.size - 1)
     torrent.torrent_info = TorrentInfo(
         info_hash="0" * 40, name=torrent_name, size=offset, piece_size=piece_size,

@@ -21,8 +21,8 @@ export const getNetworkSettings = queryOptions({
 
 export const getNetworkProviders = queryOptions({
   queryKey: ['network', 'providers'],
-  queryFn: async () => {
-    const providers = await networkGetDdnsProviders()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const providers = await networkGetDdnsProviders({ signal })
     return providers
   },
 })

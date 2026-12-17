@@ -12,8 +12,8 @@ import {
 
 export const getRelaySettings = queryOptions({
   queryKey: ['relay', 'settings'],
-  queryFn: async () => {
-    const settings = await relayGetSettings()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const settings = await relayGetSettings({ signal })
     return settings
   },
 })

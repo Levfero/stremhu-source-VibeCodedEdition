@@ -292,7 +292,7 @@ npm run format
 npm run build
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-17, HH-1/HH-2): vitest 8 tesztfájl / 33 teszt, lint, format és build sikeres.
+`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-17, CL-05/CL-07/CL-08 audit-javítások a `fix/audit-short-term-remainder` ágon): vitest 11 tesztfájl / 39 teszt, lint, format és build sikeres.
 
 **Dokumentáció**
 - Belépési pont: [docs/README.md](./docs/README.md)

@@ -6,6 +6,10 @@ on:
       working-directory:
         required: true
         type: string
+      host-ip:
+        required: false
+        type: string
+        default: '192.0.2.10'
 
 jobs:
   build:
@@ -15,7 +19,7 @@ jobs:
       run:
         working-directory: ${{ inputs.working-directory }}
     env:
-      HOST_IP: 192.168.1.100
+      HOST_IP: ${{ inputs.host-ip }}
 
     steps:
       - name: Git Checkout

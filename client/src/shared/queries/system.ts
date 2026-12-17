@@ -17,7 +17,7 @@ import {
 
 export const getSystemStatus = queryOptions({
   queryKey: ['system', 'status'],
-  staleTime: Infinity,
+  staleTime: 60_000,
   gcTime: Infinity,
   queryFn: async () => {
     const response = await systemGetStatus()

@@ -1,4 +1,5 @@
 import { KeyRoundIcon, RotateCcwKeyIcon } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { useConfirmDialog } from '@/features/confirm/use-confirm-dialog'
@@ -27,13 +28,16 @@ export function TokenRegenerate(props: TokenRegenerateProps) {
   const { onSubmit } = props
 
   const confirmDialog = useConfirmDialog()
+  const [pending, setPending] = useState(false)
 
   const handleChangeToken = async () => {
+    if (pending) return
     await confirmDialog.confirm({
       title: 'Biztosan kérsz új kulcsot?',
       description:
         'Új kulcs létrehozása után az telepített alkalmazásokban az addon nem fog működni amíg újra nem telepíted!',
       onConfirm: async () => {
+        setPending(true)
         try {
           await onSubmit()
           toast.success('Új kulcs generálása elkészült.')
@@ -41,6 +45,8 @@ export function TokenRegenerate(props: TokenRegenerateProps) {
           const message = parseApiError(error)
           toast.error(message)
           throw error
+        } finally {
+          setPending(false)
         }
       },
     })
@@ -68,6 +74,7 @@ export function TokenRegenerate(props: TokenRegenerateProps) {
               size="icon-sm"
               variant="destructive"
               className="rounded-full"
+              disabled={pending}
             >
               <RotateCcwKeyIcon />
             </Button>

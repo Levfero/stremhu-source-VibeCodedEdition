@@ -15,7 +15,7 @@ class AuthService:
         user = self.users_service.find_by_username(username)
         if not user or not user.password_hash:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Hibás felhasználónév vagy jelszó",
             )
 
@@ -23,7 +23,7 @@ class AuthService:
             self.ph.verify(user.password_hash, password)
         except VerifyMismatchError:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Hibás felhasználónév vagy jelszó",
             )
 

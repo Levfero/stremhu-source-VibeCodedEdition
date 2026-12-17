@@ -2287,7 +2287,8 @@
       "sections": [
         { "title": "Cél és hatókör", "anchor": "doc-cel", "level": 2 },
         { "title": "HH-3 — UsersService frissítés és api_key-regeneráció perzisztencia", "anchor": "doc-hh3", "level": 2 },
-        { "title": "BM-5 — redundáns capitalizált header-segéd eltávolítása", "anchor": "doc-bm5", "level": 2 },
+        { "title": "BM-5 — capitalizált stream-header-segéd: szándékos upstream kompatibilitási workaround, megtartva",
+      "anchor": "doc-bm5", "level": 2 },
         { "title": "CL-09 — CSRF-token döntés", "anchor": "doc-cl09", "level": 2 },
         { "title": "TO-8 — scheduler determinisztikus tesztek", "anchor": "doc-to8", "level": 2 },
         { "title": "Érintett fájlok", "anchor": "doc-fajlok", "level": 2 },

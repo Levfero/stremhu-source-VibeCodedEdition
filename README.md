@@ -281,7 +281,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-17, HH-3/BM-5/CL-09/TO-8 audit-javítások a `fix/audit-hh3-bm5-cl09-to8` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1082 passed**.
+Utolsó ellenőrzött eredmény (2026-12-17, HH-3/BM-5/CL-09/TO-8 audit-javítások a `fix/audit-hh3-bm5-cl09-to8` ágon, BM-5 capitalizált header-workaround megtartva): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1079 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 

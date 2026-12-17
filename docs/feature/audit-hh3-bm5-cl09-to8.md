@@ -7,7 +7,7 @@ audience: ["developer", "ai-agent"]
 tags: ["HH-3", "BM-5", "CL-09", "TO-8", "users", "api-key", "headers", "csrf", "scheduler", "audit"]
 source_commit: "e0ec6007"
 baseline: "origin/main@e0ec6007 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)"
-verification: "HH-3/BM-5/CL-09/TO-8 (fix/audit-hh3-bm5-cl09-to8, baseline e0ec6007): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1082 passed (57,20 s); két lépcsős review (SPEC-REVIEW-1, REVIEW-1) VERDICT: APPROVED (1. kör); 2026-12-17"
+verification: "HH-3/BM-5/CL-09/TO-8 (fix/audit-hh3-bm5-cl09-to8, baseline e0ec6007): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1082 passed (57,20 s); két lépcsős review (SPEC-REVIEW-1, REVIEW-1) VERDICT: APPROVED (1. kör); 2026-12-17. BM-5 workaround-megtartás follow-up: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1079 passed (56,32 s); 2026-12-17"
 structure_reviewed: "2026-12-17"
 related_docs: ["docs/feature/audit-high-impact.md", "docs/feature/README.md", "docs/AI-INDEX.md"]
 source_paths: ["server/app/modules/users/service.py", "server/app/modules/stream/router.py", "server/app/main.py", "server/app/common/session_origin.py", "server/tests/test_users_update_persistence.py", "server/tests/test_stream_header_normalization.py", "server/tests/test_scheduler.py"]
@@ -27,7 +27,7 @@ source_paths: ["server/app/modules/users/service.py", "server/app/modules/stream
 
 - [Cél és hatókör](#doc-cel)
 - [HH-3 — UsersService frissítés és api_key-regeneráció perzisztencia](#doc-hh3)
-- [BM-5 — redundáns capitalizált header-segéd eltávolítása](#doc-bm5)
+- [BM-5 — capitalizált stream-header-segéd: szándékos upstream kompatibilitási workaround, megtartva](#doc-bm5)
 - [CL-09 — CSRF-token döntés](#doc-cl09)
 - [TO-8 — scheduler determinisztikus tesztek](#doc-to8)
 - [Érintett fájlok](#doc-fajlok)
@@ -59,11 +59,9 @@ A 2026-12-17-i teljes audit négy munkacsomagjának lezárása: HH-3 (users perz
 
 <!-- doc-anchor:doc-bm5 -->
 <a id="doc-bm5"></a>
-## BM-5 — redundáns capitalizált header-segéd eltávolítása
+## BM-5 — capitalizált stream-header-segéd: szándékos upstream kompatibilitási workaround, megtartva
 
-A `server/app/modules/stream/router.py`-ban eltávolításra került a redundáns `_apply_capitalized_headers` segéd; a 8 hívóhely csomagolása felnyílt. A header-nevek nagy-kisbetűkülönbségét a Starlette normalizálása kezeli: a nyers bájtok kisbetűsek, a keresés case-insensitive, tehát a wire-kontruktum (a tényleges HTTP-válasz viselkedése) érintetlen.
-
-**Rögzítés:** új teszt a `server/tests/test_stream_header_normalization.py`-ben, amely leköti a header-neveket és -értékeket, a Range 200/206 viselkedést, valamint hogy a HEAD-válasz törzse üres.
+A `server/app/modules/stream/router.py`-ban lévő `_apply_capitalized_headers` segédet az upstream karbantartó a `dd1cee67` commitben („Stream headers felülírása”, jelen az `upstream/main`-ben) vezette be lejátszó-kompatibilitási workaroundként: a `Content-Length`, `Content-Range`, `Accept-Ranges`, `Cache-Control` és `Content-Type` header-ek nyers kulcsai capitalizált formában menjenek ki a wire-ra. A `34226e63` commit „redundáns” okból eltávolította a segédet, de a döntés a **megtartás**: a `38b21a08` revert visszaállította, és az új `server/tests/test_stream_header_normalization.py` ASGI-szintű regressziós teszt rögzíti, hogy a stream HEAD/ranged GET és a felirat-válaszok nyers `http.response.start` header-bájtjai a megnevezett header-ekre pontosan capitalizált formában mennek ki.
 
 <!-- doc-anchor:doc-cl09 -->
 <a id="doc-cl09"></a>
@@ -102,10 +100,10 @@ A `scheduler.py` forrása **nem változott**. A tesztek test-lokális `FastInter
 | Fájl | Változás |
 |---|---|
 | `server/app/modules/users/service.py` | magyarázó komment a két `UsersRepository.create` hívóhelyen (HH-3) |
-| `server/app/modules/stream/router.py` | `_apply_capitalized_headers` eltávolítva, 8 hívóhely felnyitva (BM-5) |
+| `server/app/modules/stream/router.py` | `_apply_capitalized_headers` megtartva (revert 34226e63); ASGI-szintű regressziós teszt rögzíti (BM-5) |
 | `server/app/main.py` | döntés-komment a `SessionMiddleware` felett (CL-09) |
 | `server/tests/test_users_update_persistence.py` | új regressziós teszt (HH-3) |
-| `server/tests/test_stream_header_normalization.py` | új teszt (BM-5) |
+| `server/tests/test_stream_header_normalization.py` | új ASGI-szintű regressziós teszt (BM-5) |
 | `server/tests/test_scheduler.py` | új, 7 teszt (TO-8) |
 
 <!-- doc-anchor:doc-invariansok -->
@@ -113,7 +111,7 @@ A `scheduler.py` forrása **nem változott**. A tesztek test-lokális `FastInter
 ## Kritikus invariánsok
 
 - A users-frissítés viselkedése nem változott; a flush-alapú perzisztencia megmaradt, csak dokumentált.
-- A stream-válaszok header-kontruktuma azonos: a normalizálás a Starlette réteg feladata, a wire-bájtfolyam nem.
+- A stream- és felirat-válaszok nyers header-nevei az 5 megnevezett headerre (`Content-Length`, `Content-Range`, `Accept-Ranges`, `Cache-Control`, `Content-Type`) capitalizált formában mennek ki (upstream `dd1cee67` workaround); a Starlette-normalizáció nem érvényesíti ezt a wire-szintet.
 - A HEAD-válasz törzse üres marad; a Range 200/206 szemantika változatlan.
 - A session-cookie policy (SameSite/HttpOnly/Secure) és az Origin allowlist változatlan; új CSRF-token nem létezik.
 - A `scheduler.py` forrása érintetlen; a tesztek csak a meglévő viselkedést rögzítik.
@@ -129,6 +127,12 @@ A 2026-12-17-i, a `fix/audit-hh3-bm5-cl09-to8` ágon lefuttatott ellenőrzések:
 - teljes pytest: **1082 passed** (exit 0, 57,20 s).
 
 Frontend nem érintett, ezért npm-parancs nem futott. Docker nem indult (a feladat hatókora nem kérte). Két lépcsős review: SPEC-REVIEW-1 és REVIEW-1 egyaránt `VERDICT: APPROVED` (1. kör).
+
+BM-5 workaround-megtartás follow-up (2026-12-17, ugyanaz a branch): a `34226e63` eltávolítás revertelve (`38b21a08`), az új ASGI-szintű regressziós tesztessel együtt:
+
+- Ruff: `All checks passed!` (exit 0);
+- basedpyright: `0 errors, 0 warnings, 0 notes` (exit 0);
+- teljes pytest: **1079 passed** (exit 0, 56,32 s).
 
 <!-- doc-anchor:doc-korlatok -->
 <a id="doc-korlatok"></a>

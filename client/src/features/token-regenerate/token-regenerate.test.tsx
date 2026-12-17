@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useDialogsStore } from '@/routes/-features/dialogs/dialogs-store'
 
@@ -9,7 +9,9 @@ import { TokenRegenerate } from './token-regenerate'
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 function findConfirmDialog() {
-  const dialog = useDialogsStore.getState().dialogs.find((d) => d.type === 'CONFIRM')
+  const dialog = useDialogsStore
+    .getState()
+    .dialogs.find((d) => d.type === 'CONFIRM')
   if (!dialog) throw new Error('Expected an open CONFIRM dialog')
   return dialog
 }
@@ -91,13 +93,18 @@ describe('TokenRegenerate', () => {
     await act(async () => {
       await expect(dialog.handleConfirm(dialog.id)).rejects.toThrow()
     })
-    expect(toast.error).toHaveBeenCalledWith('Váratlan hiba történt, próbáld újra!')
+    expect(toast.error).toHaveBeenCalledWith(
+      'Váratlan hiba történt, próbáld újra!',
+    )
   })
 
   it('disables the trigger while pending and ignores a second click (race guard)', async () => {
     let resolveSubmit!: () => void
     const onSubmit = vi.fn(
-      () => new Promise<void>((r) => { resolveSubmit = r }),
+      () =>
+        new Promise<void>((r) => {
+          resolveSubmit = r
+        }),
     )
     render(<TokenRegenerate onSubmit={onSubmit} />)
 

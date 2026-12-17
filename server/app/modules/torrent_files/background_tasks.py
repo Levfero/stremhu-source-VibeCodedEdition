@@ -16,5 +16,5 @@ def run_torrent_files_retention_cleanup():
         logger.info("✅ Automatikus gyorsítótár tisztítás sikeresen befejeződött.")
     except Exception as e:
         logger.error(
-            f"❌ Hiba történt az automatikus gyorsítótár tisztítás közben: {e}"
+            f"❌ Hiba történt az automatikus gyorsítótár-tisztítás közben: {e}"
         )

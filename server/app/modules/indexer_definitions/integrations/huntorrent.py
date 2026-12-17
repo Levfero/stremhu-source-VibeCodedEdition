@@ -145,7 +145,7 @@ class HunTorrentIndexerDefinition(BaseIndexerDefinition):
         request_path = urlparse(str(response.request.url)).path
 
         # A bejelentkezés JSON-nal válaszol: hibás adatoknál {"wrong": true, ...}
-        # és HTTP 400, sikernél a "text" mezőben jön az átirányítás célja.
+        # és HTTP 400, sikeres esetén a "text" mezőben jön az átirányítás célja.
         if request_path.startswith(_LOGIN_API_PATH):
             try:
                 if response.json().get("wrong") is True:

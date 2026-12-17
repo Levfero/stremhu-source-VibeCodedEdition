@@ -304,7 +304,7 @@ class SslService:
             response = dns_chall.response(jwk_key)
             acme_client.answer_challenge(dns_challenge, response)
 
-            # Order bevégzése és megvárása (poll)
+            # Order befejezése és megvárása (poll)
             logger.info("🔒 ACME rendelés pollolása és véglegesítése...")
             finalized_order = acme_client.poll_and_finalize(order)
 

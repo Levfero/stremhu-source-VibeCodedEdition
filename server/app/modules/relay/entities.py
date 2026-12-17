@@ -240,7 +240,7 @@ class Torrent:
                 self.service.apply_torrent_connection_policy(self)
 
             if self._prefetch_plan is None and self._prefetch_pieces:
-                # A tervnek nincs több életterülete: a visszaállítás megtörtént, töröljük a tulajdonjogat.
+                # A tervnek nincs több életterülete: a visszaállítás megtörtént, töröljük a tulajdonjogát.
                 with self._prefetch_lock:
                     if self._prefetch_plan is None:
                         self._prefetch_pieces.clear()
@@ -437,7 +437,7 @@ class Torrent:
                     self._cancel_prefetch_grace_wakeup()
                 elif have is not None:
                     # Csak az azonnali lejátszási pufferre nézünk (a meglévő have bitfielden),
-                    # MINDEN aktális streamre, nem darabonkénti natív hívással (Fix 2 + 5. jegyzet).
+                    # MINDEN aktív streamre, nem darabonkénti natív hívással (Fix 2 + 5. jegyzet).
                     healthy = True
                     for gate_file in self.files.values():
                         if not gate_file.has_active_streams:

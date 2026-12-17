@@ -68,7 +68,7 @@ class PairingsService:
 
     def authorize_pairing_code(self, user_code: str, user: UserModel) -> Success:
         if len(user_code) != 4 or not user_code.isascii() or not user_code.isdecimal():
-            raise HTTPException(status_code=400, detail="A párosítási kód 4 ASCII számjegy.")
+            raise HTTPException(status_code=400, detail="A párosítási kód 4 ASCII számjegyből áll.")
         now = self._now()
         try:
             result = self._pairings_repository.link_if_pending(user_code, user.id, now)

@@ -126,9 +126,6 @@ async def stream(
     content_type = content_types.get_content_type(file.name)
     media_type = content_type or "application/octet-stream"
 
-    # Header-name casing is left to Starlette's normalization: raw header
-    # bytes are stored lowercase and MutableHeaders lookups are case-
-    # insensitive, so the wire contract is unaffected by this spelling.
     headers = {
         "Accept-Ranges": "bytes",
         "Cache-Control": "no-store, no-transform",
@@ -146,10 +143,12 @@ async def stream(
         )
 
     if request.method == "HEAD":
-        return Response(
-            status_code=status_code,
-            headers=headers,
-            media_type=media_type,
+        return _apply_capitalized_headers(
+            Response(
+                status_code=status_code,
+                headers=headers,
+                media_type=media_type,
+            )
         )
 
     iterator = await file.stream(
@@ -162,11 +161,13 @@ async def stream(
         imdb_id=stream_token.imdb_id,
     )
 
-    return StreamingResponse(
-        content=iterator,
-        media_type=media_type,
-        status_code=status_code,
-        headers=headers,
+    return _apply_capitalized_headers(
+        StreamingResponse(
+            content=iterator,
+            media_type=media_type,
+            status_code=status_code,
+            headers=headers,
+        )
     )
 
 
@@ -352,16 +353,20 @@ def _build_cached_subtitle_response(
         )
 
     if request_method == "HEAD":
-        return Response(
+        return _apply_capitalized_headers(
+            Response(
+                status_code=status_code,
+                headers=headers,
+                media_type=media_type,
+            )
+        )
+    return _apply_capitalized_headers(
+        Response(
+            content=body,
             status_code=status_code,
             headers=headers,
             media_type=media_type,
         )
-    return Response(
-        content=body,
-        status_code=status_code,
-        headers=headers,
-        media_type=media_type,
     )
 
 
@@ -459,10 +464,12 @@ async def stream_subtitle(
                 )
 
             if request.method == "HEAD":
-                return Response(
-                    status_code=200,
-                    headers=headers,
-                    media_type=media_type,
+                return _apply_capitalized_headers(
+                    Response(
+                        status_code=200,
+                        headers=headers,
+                        media_type=media_type,
+                    )
                 )
 
             try:
@@ -492,11 +499,13 @@ async def stream_subtitle(
                 if _put_cached_subtitle(final_key, media_type, disp_name, vtt_bytes):
                     _register_subtitle_alias(request_key, final_key)
             headers["Content-Length"] = str(len(vtt_bytes))
-            return Response(
-                content=vtt_bytes,
-                status_code=200,
-                headers=headers,
-                media_type=media_type,
+            return _apply_capitalized_headers(
+                Response(
+                    content=vtt_bytes,
+                    status_code=200,
+                    headers=headers,
+                    media_type=media_type,
+                )
             )
 
         if range_header is None:
@@ -510,10 +519,12 @@ async def stream_subtitle(
             )
 
         if request.method == "HEAD":
-            return Response(
-                status_code=status_code,
-                headers=headers,
-                media_type=media_type,
+            return _apply_capitalized_headers(
+                Response(
+                    status_code=status_code,
+                    headers=headers,
+                    media_type=media_type,
+                )
             )
 
         if file.size <= _SUBTITLE_INLINE_RAW_MAX_BYTES:
@@ -544,9 +555,27 @@ async def stream_subtitle(
             stream_end_byte=parsed_range_header.end_byte,
         )
 
-        return StreamingResponse(
-            content=iterator,
-            media_type=media_type,
-            status_code=status_code,
-            headers=headers,
+        return _apply_capitalized_headers(
+            StreamingResponse(
+                content=iterator,
+                media_type=media_type,
+                status_code=status_code,
+                headers=headers,
+            )
         )
+
+
+def _apply_capitalized_headers(response: Response) -> Response:
+    overrides = {
+        b"content-length": b"Content-Length",
+        b"content-range": b"Content-Range",
+        b"accept-ranges": b"Accept-Ranges",
+        b"cache-control": b"Cache-Control",
+        b"content-type": b"Content-Type",
+        b"connection": b"Connection",
+    }
+    headers = []
+    for key, value in response.raw_headers:
+        headers.append((overrides.get(key, key), value))
+    response.raw_headers = headers
+    return response

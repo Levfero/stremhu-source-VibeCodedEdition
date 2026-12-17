@@ -52,7 +52,7 @@ export function LoginAndSecurity() {
           <ItemContent>
             <ItemTitle>Felhasználónév módosítása</ItemTitle>
             <ItemDescription>
-              A felhasználónév módósítása után újra be kell jelentkezned
+              A felhasználónév módosítása után újra be kell jelentkezned
             </ItemDescription>
           </ItemContent>
           <ItemActions>
@@ -78,7 +78,7 @@ export function LoginAndSecurity() {
           <ItemContent>
             <ItemTitle>Jelszó módosítása</ItemTitle>
             <ItemDescription>
-              A jelszó módósítása után újra be kell jelentkezned
+              A jelszó módosítása után újra be kell jelentkezned
             </ItemDescription>
           </ItemContent>
           <ItemActions>

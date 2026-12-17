@@ -59,7 +59,7 @@ export const UrlConfiguration = withForm({
                 </Alert>
                 <Alert variant="destructive">
                   <BanIcon />
-                  <AlertTitle>Ne használd publikus IP címmel!</AlertTitle>
+                  <AlertTitle>Ne használd publikus IP-címmel!</AlertTitle>
                   <AlertDescription className="inline">
                     Ha a <code className="font-mono">HOST_IP</code> publikus IP
                     címet tartalmaz csak saját felelősségedre használd ezt a

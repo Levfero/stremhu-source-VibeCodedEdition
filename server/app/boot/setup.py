@@ -24,5 +24,5 @@ def run_migrations():
         alembic_cfg.attributes["configure_logger"] = False
         command.upgrade(alembic_cfg, "head")
     except Exception:
-        logger.exception("Nem sikerült lefutattatni a migrációkat.")
+        logger.exception("Nem sikerült lefuttatni a migrációkat.")
         sys.exit(1)

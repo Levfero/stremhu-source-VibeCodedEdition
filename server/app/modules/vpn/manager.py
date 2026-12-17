@@ -230,7 +230,7 @@ class VpnManager:
 
     async def _next_config(self, current_id: str) -> VpnStoredConfig | None:
         """A következő konfiguráció friss beállításokból: a felhasználó közben bővíthette
-        a listát vagy kikapcsolhatta az átállást. None, ha nincs hova váltani."""
+        a listát vagy kikapcsolhatta az átállást. None, ha nincs hová váltani."""
         try:
             settings = await owned_to_thread(self._load_settings)
         except Exception as error:
@@ -365,7 +365,7 @@ class VpnManager:
         A folyamat kilépésekor a kilépési kóddal tér vissza; ha `failover_after` ideig
         nincs válasz, None-nal (a hívó dönti el, van-e hova váltani). A második elem az
         utolsó válasz ideje: a hívó visszaadja a következő hívásnak, így a csend a
-        hívások között is számít, és a `no-handshake` akkor is beáll, ha nincs hova
+        hívások között is számít, és a `no-handshake` akkor is beáll, ha nincs hová
         váltani, vagy az átállási idő rövidebb a kézfogási időkorlátnál."""
         loop = asyncio.get_running_loop()
         exit_task = asyncio.ensure_future(self._supervisor.wait())

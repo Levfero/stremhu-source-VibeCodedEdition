@@ -25,7 +25,7 @@ class CooperativeSlice:
     A ciklus minden elem után meghívja a ``checkpoint``-ot; ha az aktuális szelet elérte
     a keretet, átadja a loopot, így közben a többi kérés és a futó streamek is
     kiszolgálásra kerülnek. Szál nem kell hozzá, így GIL-váltás és Session-megosztás
-    sincs; gyorsabb gépen ritkábban, lassabbon gyakrabban enged.
+    sincs; gyorsabb gépen ritkábban, lassabban gyakrabban enged.
 
     Az átadás 0 s-os időzítőn át megy, nem ``sleep(0)``-lal: a ``sleep(0)`` a folytatást
     rögtön sorba állítja, ezért a közben kész I/O vagy időzítő által felébresztett taskok

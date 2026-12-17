@@ -134,7 +134,7 @@ class IndexerHealth:
                 f"{name}: átmenetileg kihagyva, nem válaszolt; "
                 f"újrapróba kb. {max(1, math.ceil(remaining))} s múlva"
             )
-        # Lejárt kihagyás: pontosan egy próbakérés; a többi a kimeneteléig kihagy.
+        # Lejárt kihagyás: pontosan egy próbakérés; a többi a kimenetelig kihagy.
         state.probing = True
         return _BreakerTicket(indexer_id, state, probe=True)
 

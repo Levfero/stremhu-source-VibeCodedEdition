@@ -83,7 +83,7 @@ export function OtherPreferences() {
       <CardHeader className="px-0">
         <CardTitle>További preferenciák</CardTitle>
         <CardDescription>
-          Itt finomhangolhatod a torrent-találatok megjelenését (pl. elrejtés
+          Itt finomhangolhatod a torrenttalálatok megjelenését (pl. elrejtés
           kevés seeder esetén), és bekapcsolhatod a Családbarát módot a
           tisztább, egyszerűbb listához.
         </CardDescription>
@@ -137,8 +137,8 @@ export function OtherPreferences() {
             <CardTitle>Találatok összevonása</CardTitle>
             <CardDescription>
               Több tracker (pl. nCore, HunTorrent, Majomparádé) azonos tartalmú
-              release-einek intelligens összevonása egyetlen találattá,
-              összesített seederekkel.
+              release-ek intelligens összevonása egyetlen találattá, összesített
+              seederekkel.
             </CardDescription>
           </CardHeader>
           <CardContent>

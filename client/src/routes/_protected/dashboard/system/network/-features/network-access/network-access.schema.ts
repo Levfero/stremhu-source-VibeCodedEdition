@@ -29,7 +29,7 @@ export const networkAccessSchema = z.discriminatedUnion('mode', [
         },
       )
       .refine((val) => !/^\d{1,3}(\.\d{1,3}){3}/.test(val), {
-        message: 'IP cím nem engedélyezett, csak domain',
+        message: 'IP-cím nem engedélyezett, csak domain',
       })
       .refine((val) => !val.includes(':'), {
         message: 'A port megadása nem engedélyezett',

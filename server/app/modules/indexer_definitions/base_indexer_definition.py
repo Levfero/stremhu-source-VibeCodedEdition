@@ -298,12 +298,12 @@ class BaseIndexerDefinition(ABC):
     @property
     @abstractmethod
     def name(self) -> str:
-        """A indexer megjelenített neve (pl. 'nCore')."""
+        """Az indexer megjelenített neve (pl. 'nCore')."""
 
     @property
     @abstractmethod
     def url(self) -> str:
-        """A indexer alap URL-je (pl. 'https://ncore.pro')."""
+        """Az indexer alap URL-je (pl. 'https://ncore.pro')."""
 
     @property
     @abstractmethod
@@ -354,14 +354,14 @@ class BaseIndexerDefinition(ABC):
 
     @abstractmethod
     async def _login(self, payload: IndexerDefinitionLoginPayload) -> httpx.Response:
-        """Végrehajtja a tényleges POST bejelentkezési kérést a indexer felé."""
+        """Végrehajtja a tényleges POST bejelentkezési kérést az indexer felé."""
 
     @abstractmethod
     async def _fetch_torrents(
         self, imdb_id: str, page: int | None = None
     ) -> IndexerDefinitionFindTorrentsResult:
         """
-        Keresést hajt végre a indexer-en és visszaadja a találatokat.
+        Keresést hajt végre az indexer-en és visszaadja a találatokat.
 
         Visszatér:
         - torrents: a talált torrentek listája IndexerDefinitionTorrent-ként

@@ -64,9 +64,9 @@ export function MaxConcurrentStreams(props: MaxConcurrentStreamsProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Egyidejű stream-ek korlátozása</CardTitle>
+        <CardTitle>Egyidejű streamek korlátozása</CardTitle>
         <CardDescription>
-          Egyidejű stream-ek maximális számának limitálása. Ha üresen hagyod
+          Egyidejű streamek maximális számának limitálása. Ha üresen hagyod
           korlátlan lesz.
         </CardDescription>
       </CardHeader>

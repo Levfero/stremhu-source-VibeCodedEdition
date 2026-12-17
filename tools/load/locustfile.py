@@ -16,6 +16,8 @@ API_KEY = os.environ.get("STREMHU_API_KEY", "synthetic-api-key")
 RESULTS_JSONL = os.environ.get("LOAD_RESULTS_JSONL", "load-results.jsonl")
 RUN_LABEL = os.environ.get("LOAD_RUN_LABEL", "unlabeled")
 SESSION_COOKIE = os.environ.get("STREMHU_SESSION")
+# LOCAL HTTPS mód ön/aláírt tanúsítvánnyal fut; a hitelesítést a futtató iktathatja ki.
+TLS_VERIFY = os.environ.get("STREMHU_TLS_VERIFY", "true").lower() != "false"
 
 STREAM_TOKEN = "synthetic-stream-token"
 SEARCH_QUERY = "synthetic-search-query"
@@ -47,6 +49,9 @@ def _record_request(**event):
 
 
 class StremHuUser(HttpUser):
+    def on_start(self):
+        self.client.verify = TLS_VERIFY
+
     @task(4)
     def relay_stream(self):
         self.client.get(f"/api/{API_KEY}/stream/{STREAM_TOKEN}", name="relay-stream")

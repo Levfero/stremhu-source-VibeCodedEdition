@@ -65,7 +65,7 @@ asyncio.run(main())
 
 
 def test_drain_task_cancelled():
-    # Kívülről elkancellált feladat: a finished callback a cancel branchén át dobjuk.
+    # Kívülről elkancellált feladat: a finished callback a cancel ágon fut.
     code = """
 import asyncio
 from app.common import async_utils
@@ -93,7 +93,7 @@ asyncio.run(main())
 
 
 def test_drain_mixed_failing_ok_cancelled():
-    # Hiba + sikeres + elkancellált vegyes halom: a drain must lezár, a halmaz üres.
+    # Hiba + sikeres + elkancellált vegyes halom: a drain lezár, a halmaz üres.
     code = """
 import asyncio
 from app.common import async_utils

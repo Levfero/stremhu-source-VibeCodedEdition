@@ -37,8 +37,8 @@ def observe_background_tasks() -> None:
 class MetricsMiddleware:
     """Kérésszámláló, késleltetés-hisztogram és háttérmérő a HTTP-kéréseken.
 
-    A /metrics propio látogatása kimarad (ne mérje önmagát); a numerikus/UUID
-    szegmens-szerű útvonalrészeket {id}-ra csukjuk, hogy a cimkek száma ne
+    A /metrics-endpoint kérése kimarad (ne mérje önmagát); a numerikus/UUID
+    szegmens-szerű útvonalrészeket {id}-ra csukjuk, hogy a címkék száma ne
     robbanjon fel.
     """
 
@@ -60,8 +60,8 @@ class MetricsMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         except Exception:
-            # Kezeletlen kivasalas utan is keruljon metrika: ha a valasz nem
-            # kezdodott el, a status 500-as; ezutan dobjuk tovabb.
+            # Kezeletlen kivétel után is kerüljön metrika: ha a válasz nem
+            # kezdődött el, a status 500-as; ezután dobjuk tovább.
             status_holder["code"] = 500
             raise
         finally:
@@ -74,5 +74,5 @@ class MetricsMiddleware:
 
     @staticmethod
     def _normalize_path(path: str) -> str:
-        """Numerikus szegmenseket {id}-ra csuk a cimkarbonátus-robbanás ellen."""
+        """Numerikus szegmenseket {id}-ra csuk a címkerobbanás ellen."""
         return re.sub(r"/\d+", "/{id}", path)

@@ -24,7 +24,7 @@ def isolated_auth_admission(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def isolated_log_buffer():
-    # A puffer singleton nevén bindolódó importálókat a helyben törölt állapot látja;
+    # A singletont néven importáló modulok a helyben törölt állapotot látják;
     # a _seq számláló tudatosan fut tovább (a tesztek last_seq()-vel bázisoznak).
     from app.common.log_buffer import log_buffer
 
@@ -34,7 +34,7 @@ def isolated_log_buffer():
 @pytest.fixture(autouse=True)
 def isolated_diagnostics_service():
     # Közvetlen atribútum-átírás az __init__ alapértelmezéseire: a .disable() elkerülve,
-    # mert egy korábbi teszt lezárt loopjából származó TimerHandle.cancel() hibazna.
+    # mert egy korábbi teszt lezárt loopjából származó TimerHandle.cancel() hibázna.
     from app.common.loop_diagnostics import LoopDiagnosticsStats
     from app.modules.diagnostics.service import diagnostics_service
 

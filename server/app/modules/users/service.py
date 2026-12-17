@@ -134,6 +134,10 @@ class UsersService:
         for key, value in update_data.items():
             setattr(user, key, value)
 
+        # UsersRepository.create is add+flush; the user is persistent (loaded
+        # via get_by_id in this session), so this persists the dirty updates
+        # without a PK collision. Kept deliberately, see
+        # server/tests/test_users_update_persistence.py.
         result = self._users_repository.create(user)
         if password_changed:
             self._users_repository.bump_session_epoch(user_id)
@@ -144,6 +148,10 @@ class UsersService:
     def regenerate_api_key(self, user_id: str) -> UserModel:
         user = self.get_by_id(user_id)
         user.api_key = str(uuid.uuid4())
+        # UsersRepository.create is add+flush; the user is persistent (loaded
+        # via get_by_id in this session), so this persists the new api_key
+        # without a PK collision. Kept deliberately, see
+        # server/tests/test_users_update_persistence.py.
         result = self._users_repository.create(user)
         mark_stream_cache_dirty(self._users_repository.db, user_id)
         return result

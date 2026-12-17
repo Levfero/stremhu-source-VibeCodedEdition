@@ -281,7 +281,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-17, HH-1/HH-2/HH-4 audit-javítások a `fix/audit-high-impact` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1064 passed**.
+Utolsó ellenőrzött eredmény (2026-12-17, HH-3/BM-5/CL-09/TO-8 audit-javítások a `fix/audit-hh3-bm5-cl09-to8` ágon, BM-5 capitalizált header-workaround megtartva): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1079 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -307,6 +307,7 @@ npm run build
 - Következő-epizód előtöltés (azonos torrent): [docs/feature/next-episode-prefetch.md](./docs/feature/next-episode-prefetch.md)
 - Relay seed-megtartás és hideg visszatérés: [docs/feature/relay-seed-retention.md](./docs/feature/relay-seed-retention.md)
 - Audit-javítások (HH-1, HH-2, HH-4): [docs/feature/audit-high-impact.md](./docs/feature/audit-high-impact.md)
+- Audit-javítások (HH-3, BM-5, CL-09, TO-8): [docs/feature/audit-hh3-bm5-cl09-to8.md](./docs/feature/audit-hh3-bm5-cl09-to8.md)
 
 ---
 

@@ -28,7 +28,7 @@ Rövidítések: **Effort** S/M/L = erőfeszítés; **[QW]** = quick win.
 ### AW-3 — `KeyedLock` nincs unit-tesztelve
 - **Hely:** `server/app/common/keyed_lock.py`
 - **Miért számít:** a kritikus konkurencia-primitív (stream, torrent_source_provider) ref-counting/kioldási hibája deadlock-hoz vagy race-hez vezet.
-- **Javítás:** lock-foglalás, több kulcs Párhuzamos hoza, `_locks` takarítás ref-count=0 esetén unit-tesztek.
+- **Javítás:** lock-foglalás, több kulcs, párhuzamos hozzáférés, `_locks` takarítás ref-count=0 esetén unit-tesztek.
 - **Effort:** S
 
 ### AW-4 — Kemény `time.sleep()` a tesztekben
@@ -53,7 +53,7 @@ Rövidítések: **Effort** S/M/L = erőfeszítés; **[QW]** = quick win.
 - **Hely:** `server/app/modules/auth/service.py:14-28`, `validate`
 - **Hiba:** rossz loginra HTTP 404 megy (401 helyett).
 - **Ellenőrzés:** a viselkedést a `server/tests/test_auth_rate_limits.py:109, 122, 164` asserteli; a kliensben nincs 404-ág, tehát a frontend nem függ tőle.
-- **Javítás:** egységes `401` user-not-found és jelszó-eltérés esetén, **a három tesztassertel módosításával együtt**.
+- **Javítás:** egységes `401` user-not-found és jelszó-eltérés esetén, **a három tesztassertot módosításával együtt**.
 - **Effort:** S
 
 ---
@@ -80,7 +80,7 @@ Rövidítések: **Effort** S/M/L = erőfeszítés; **[QW]** = quick win.
 
 ### HH-4 — Nincs correlation/request ID
 - **Hely:** `server/app/main.py`, `server/app/common/logger.py`
-- **Miért számít:** egy kérés és a háttérfeladatai/relay-műveletei nincs összefűzve; konkurens hibakeresés szinte lehetetlen.
+- **Miért számít:** egy kérés és a háttérfeladatai/relay-műveletei nincsenek összefűzve; konkurens hibakeresés szinte lehetetlen.
 - **Javítás:** middleware + `ContextVar` request_id, amely minden log-recordba bekerül.
 - **Effort:** M
 
@@ -143,7 +143,7 @@ Rövidítések: **Effort** S/M/L = erőfeszítés; **[QW]** = quick win.
 - HH-3: a `UsersRepository.create` upsert-magatartása nem ellenőrzött.
 - CL-09: a CSRF-igény a backend cookie-scope-jától függ.
 - TO-10, BC-4: alacsony confidence, csak jelzés.
-- Dependency-sebezhetőségek: CVE-lista nem húztattott be (audit-futtatás nélkül); a `package-lock.json` jelenléte rendben.
+- Dependency-sebezhetőségek: CVE-lista nem volt behúzva (audit-futtatás nélkül); a `package-lock.json` jelenléte rendben.
 
 ---
 

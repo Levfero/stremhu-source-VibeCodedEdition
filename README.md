@@ -162,7 +162,7 @@ flowchart TD
 | Katalógus | `t-12345`, szabad szöveg | `t-<torrent_id>` torrentkeresés; szabad szöveg: trackerkeresés, fair kiválasztás (≤40), `SeriesParser` szűrés | — |
 
 **Fájlszintű feloldás és deduplikáció**
-- **`StreamFileResolver`:** a torrent fájlfáján keresi az évad/epizód szerint illeszkedő videófájlt (évadmappák, abszolút számozás), és párosítja a hozzá tartozó feliratfájlokat. Normál résznél a `BD Menü`, `Extras`, `NCED` jellegű fájlokat kizárja, a 0. évadnál (Specials) engedi.
+- **`StreamFileResolver`:** a torrent fájljában keresi az évad/epizód szerint illeszkedő videófájlt (évadmappák, abszolút számozás), és párosítja a hozzá tartozó feliratfájlokat. Normál résznél a `BD Menü`, `Extras`, `NCED` jellegű fájlokat kizárja, a 0. évadnál (Specials) engedi.
 - **`SeriesParser`:** `SxxExx`, évadlisták, tartományok és abszolút epizódszámok értelmezése a torrentnévből.
 - **Deduplikáció:** erős kulcs az `(info_hash, file_index)`; azonos hash különböző fájljai (például két epizód) sosem vonódnak össze. Hash nélkül a tisztított név és a méret adja a tartalék kulcsot. Az összevont találat seederszáma összegződik, a trackerek felsorolva jelennek meg; letöltött forrásnál a lejátszási URL a letöltött forrásra mutat.
 - **Fair interleaving:** szöveges keresésnél trackerenként seeder szerint rendezve, váltakozva választ, legfeljebb 40 jelöltig, hogy egy domináns tracker ne szorítsa ki a többit.

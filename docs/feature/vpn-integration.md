@@ -69,7 +69,7 @@ source_paths: ["server/app/modules/vpn/", "server/app/modules/relay/network_poli
 | Terület | `s4pp1/stremhu-source` (`@8c99c7d`) | Fork `main` (`7bf93aa`) | `feature/vpn-integration` |
 |---|---|---|---|
 | Torrent-VPN | — | — | Beépített WireGuard (wireproxy, userspace), csak a libtorrenthez, SOCKS5-ön át. |
-| Libtorrent hálózati indulás | Azonnal nyitott hálózattal | Azonnal nyitott hálózattal | Zárt csomaggal indul (loopback-listener, DHT/LSD/UPnP/NAT-PMP ki). Torrent csak a hálózati szabály után kerülhet bele. Kikapcsolt VPN mellett a végállapot azonos a mainnel. |
+| Libtorrent hálózati indulás | Azonnal nyitott hálózattal | Azonnal nyitott hálózattal | Zárt csomaggal indul (loopback-listener, DHT/LSD/UPnP/NAT-PMP ki). Torrent csak a hálózati szabály után kerülhet bele. Kikapcsolt VPN mellett a végállapot azonos a main-nel. |
 | Relay-beállítások VPN módban | — | — | A port, az UPnP/NAT-PMP és az uTP zárolt (409, felületen „VPN által kezelt”). |
 | Streamelés tunnelhiba alatt | — | — | Ha a kért rész nincs helyben, `503` + `Retry-After: 5`; a helyben lévő rész lejátszható. |
 | Konfigurációk | — | — | Legfeljebb 10, AES-256-GCM-mel titkosítva (külön kulcs: `vpn.key` vagy `VPN_SECRET_KEY`). Sorrendezhetők, kézzel válthatók. |
@@ -143,7 +143,7 @@ stateDiagram-v2
 - **Átállás és kézi váltás alatt sincs közvetlen ablak:** a SOCKS-port és a hitelesítés nem változik, csak a wireproxy indul újra.
 - **Indulás:** a libtorrent zárt csomaggal indul. Ha a VPN-beállítás nem olvasható, nincs szabály, és torrent sem indul (`settings-unavailable`).
 - **Titkok:** a privát kulcs, a `PresharedKey` és a SOCKS-jelszó nem kerül API-válaszba, naplóba vagy hibaüzenetbe. A nyílt konfiguráció csak tmpfs-en él a wireproxy indulásáig. A sebességteszt a saját IP-címet nem adja vissza és nem naplózza.
-- **Kikapcsolt VPN mellett** a libtorrent végső hálózati állapota azonos a mainnel (port IPv4-en és IPv6-on, a felhasználó UPnP- és uTP-beállítása).
+- **Kikapcsolt VPN mellett** a libtorrent végső hálózati állapota azonos a main-nel (port IPv4-en és IPv6-on, a felhasználó UPnP- és uTP-beállítása).
 - **Kikapcsolás** csak megerősítéssel (`confirmUnprotected`). Bekapcsolt VPN mellett az utolsó konfiguráció nem törölhető.
 - **Eseményhurok:** a DB- és kulcsműveletek `owned_to_thread`-ben futnak, a hálózati diagnosztika aszinkron, időkorláttal. Egyszerre csak egy sebességteszt futhat.
 

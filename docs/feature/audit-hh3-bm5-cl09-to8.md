@@ -73,7 +73,7 @@ Döntés: **nincs új CSRF-token.** Indoklás a meglévő védelem:
 
 - a `stremhu.source` session cookie `SameSite=Lax` + `HttpOnly` + `Secure` (`https_only=True`);
 - a CORS `allow_credentials=False`;
-- a session-t módosító route-ok az Origin allowlist policyt enforced-ik (`server/app/common/session_origin.py`).
+- a session-t módosító route-ok az Origin allowlist policyt érvényesítik (`server/app/common/session_origin.py`).
 
 A döntés kommentként rögzült a `server/app/main.py`-ban a `SessionMiddleware` felett. Frontend-változtatás nem szükséges és nem történt.
 

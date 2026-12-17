@@ -40,7 +40,7 @@ source_paths: ["client/src/shared/lib/source/source-client-instance.ts", "client
 <a id="doc-cel"></a>
 ## Cél és hatókör
 
-A [2026-12-17-i teljes audit](../full-audit-2026-12-17.md) három nagy hatású, alacsony kockázatú tétele ez a dokumentum írja le:
+A [2026-12-17-i teljes audit](../full-audit-2026-12-17.md) három nagy hatású, alacsony kockázatú tételt ez a dokumentum írja le:
 
 - **HH-1:** axios 401-interceptor a kliensben (`e78ad55e`);
 - **HH-2:** NaN- és tartományvalidáció a smart-filter és a relay sebesség űrlapjában (`e78ad55e`);
@@ -64,7 +64,7 @@ A közös `AXIOS_INSTANCE` response-interceptora váratlan 401-re egyszeri telje
 <a id="doc-hh2"></a>
 ## HH-2 — Űrlapvalidáció (NaN és tartomány)
 
-- [client/src/features/smart-filter/smart-filter-settings.tsx](../../client/src/features/smart-filter/smart-filter-settings.tsx): a limit `Number.isFinite` őrzetssel, `[1, 50]` tartományra szorítva kerül a mezőbe (`Math.min(50, Math.max(1, val))`), így NaN és a határokon kívüli érték nem jut a beállításba.
+- [client/src/features/smart-filter/smart-filter-settings.tsx](../../client/src/features/smart-filter/smart-filter-settings.tsx): a limit `Number.isFinite` őrzéssel, `[1, 50]` tartományra szorítva kerül a mezőbe (`Math.min(50, Math.max(1, val))`), így NaN és a határokon kívüli érték nem jut a beállításba.
 - [client/src/routes/_protected/relay/settings/-features/speed.tsx](../../client/src/routes/_protected/relay/settings/-features/speed.tsx): az `onSubmit` nem véges letöltési/feltöltési értéket detektál, magyar hiba-toastot ad (`'Érvénytelen sebességérték. Kérlek ellenőrizd a beállításokat.'`), és **nem hívja meg** az `updateSetting`-et; a null értéket 0-nak képezi (korlát nélkül), a szorzó `125_000` maradt.
 
 <!-- doc-anchor:doc-hh4 -->

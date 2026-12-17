@@ -2245,6 +2245,58 @@
       ]
     },
     {
+      "path": "docs/feature/audit-hh3-bm5-cl09-to8.md",
+      "doc_id": "feature-audit-hh3-bm5-cl09-to8",
+      "title": "Audit-javítások (HH-3, BM-5, CL-09, TO-8) — users perzisztencia, header-normalizálás, CSRF-döntés, scheduler-tesztek",
+      "kind": "feature-reference",
+      "status": "implemented",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "HH-3",
+        "BM-5",
+        "CL-09",
+        "TO-8",
+        "users",
+        "api-key",
+        "headers",
+        "csrf",
+        "scheduler",
+        "audit"
+      ],
+      "source_commit": "e0ec6007",
+      "baseline": "origin/main@e0ec6007 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)",
+      "verification": "HH-3/BM-5/CL-09/TO-8 (fix/audit-hh3-bm5-cl09-to8, baseline e0ec6007): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1082 passed (57,20 s); két lépcsős review (SPEC-REVIEW-1, REVIEW-1) VERDICT: APPROVED (1. kör); 2026-12-17",
+      "structure_reviewed": "2026-12-17",
+      "related_docs": [
+        "docs/feature/audit-high-impact.md",
+        "docs/feature/README.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/modules/users/service.py",
+        "server/app/modules/stream/router.py",
+        "server/app/main.py",
+        "server/app/common/session_origin.py",
+        "server/tests/test_users_update_persistence.py",
+        "server/tests/test_stream_header_normalization.py",
+        "server/tests/test_scheduler.py"
+      ],
+      "sections": [
+        { "title": "Cél és hatókör", "anchor": "doc-cel", "level": 2 },
+        { "title": "HH-3 — UsersService frissítés és api_key-regeneráció perzisztencia", "anchor": "doc-hh3", "level": 2 },
+        { "title": "BM-5 — redundáns capitalizált header-segéd eltávolítása", "anchor": "doc-bm5", "level": 2 },
+        { "title": "CL-09 — CSRF-token döntés", "anchor": "doc-cl09", "level": 2 },
+        { "title": "TO-8 — scheduler determinisztikus tesztek", "anchor": "doc-to8", "level": 2 },
+        { "title": "Érintett fájlok", "anchor": "doc-fajlok", "level": 2 },
+        { "title": "Kritikus invariánsok", "anchor": "doc-invariansok", "level": 2 },
+        { "title": "Tesztek és ellenőrzés", "anchor": "doc-tesztek", "level": 2 },
+        { "title": "Korlátok", "anchor": "doc-korlatok", "level": 2 }
+      ]
+    },
+    {
       "path": "docs/feature/vpn-integration.md",
       "doc_id": "feature-vpn-integration",
       "title": "Beépített torrent-VPN — branch-összefoglaló",

@@ -8,6 +8,7 @@ import pydash
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from setproctitle import setproctitle
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import Response
@@ -27,6 +28,7 @@ from app.common.logger import (
     logger,
     resolve_request_id,
 )
+from app.common.metrics import MetricsMiddleware
 from app.common.sensitive_responses import SensitiveResponsePolicy
 from app.common.session_origin import clear_origin_cache
 from app.common.spa_static_files import SPAStaticFiles
@@ -328,9 +330,18 @@ app.add_middleware(
 )
 
 app.add_middleware(SensitiveResponsePolicy)
-app.add_middleware(RequestIDMiddleware)  # last add_middleware => outermost user middleware
+app.add_middleware(RequestIDMiddleware)
+app.add_middleware(MetricsMiddleware)  # last add_middleware => outermost; a /metrics propio kizárt
 
 app.include_router(api_router)
+
+
+# Prometheus scrape: hitelesítés nélkül, semmit nem tartalmazó személyes adatról;
+# ugyanaz a álláspont, mint az /api/health operációs végpontnál.
+@app.get("/metrics", include_in_schema=False)
+def metrics_endpoint() -> Response:
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
 
 app.mount(
     "/",

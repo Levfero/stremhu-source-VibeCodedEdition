@@ -7,7 +7,13 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from rich.console import Console
 
@@ -178,6 +184,13 @@ class Config(BaseSettings):
     subtitle_max_source_bytes: int = Field(default=8 * 1024 * 1024, gt=0)
     # Feliratcache összesített bájtkerete (folyamaton belüli memória)
     subtitle_cache_max_bytes: int = Field(default=32 * 1024 * 1024, gt=0)
+    # BM-2: opcionális Redis feliratcache URL; üresen a folyamatlokális cache az alapértelmezés.
+    subtitle_cache_redis_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "STREMHU_SUBTITLE_CACHE_REDIS_URL", "SUBTITLE_CACHE_REDIS_URL"
+        ),
+    )
     # SP06/b Tech Info előtöltés: a megosztott keresésben, a trackerfázis után indul, háttérben.
     # Alapból bekapcsolva (gsp06-v2 PASS); TECH_INFO_PREFETCH=false visszaállítja a korábbi,
     # a keresés utáni, legfeljebb 1,5 s-os dúsítást.

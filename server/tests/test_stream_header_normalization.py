@@ -186,8 +186,8 @@ def _install_subtitle_cache(monkeypatch, media_type: str, disp_name: str, conten
     auth.verify_api_key.return_value = UserModel(id="bm5-sub-user", username="fixture")
     monkeypatch.setattr(stream_router, "isolated_db_session", _fixture_db)
     monkeypatch.setattr(stream_router, "create_auth_service", lambda db: auth)
-    stream_router._subtitle_content_cache.clear()
-    stream_router._put_cached_subtitle(("fixture", "1", 0, False), media_type, disp_name, content)
+    stream_router._subtitle_cache.clear()
+    asyncio.run(stream_router._subtitle_cache.put(("fixture", "1", 0, False), media_type, disp_name, content))
 
 
 def test_stream_get_without_range_has_200_and_capitalized_headers(monkeypatch):
@@ -252,7 +252,7 @@ def test_subtitle_get_has_capitalized_headers_and_body(monkeypatch):
     try:
         status, raw_headers, body = _run_asgi("GET", _subtitle_url())
     finally:
-        stream_router._subtitle_content_cache.clear()
+        stream_router._subtitle_cache.clear()
     assert status == 200
     assert body == b"0123456789"
     assert _raw_header(raw_headers, b"Content-Length") == b"10"
@@ -275,7 +275,7 @@ def test_subtitle_head_has_capitalized_headers_and_empty_body(monkeypatch):
     try:
         status, raw_headers, body = _run_asgi("HEAD", _subtitle_url())
     finally:
-        stream_router._subtitle_content_cache.clear()
+        stream_router._subtitle_cache.clear()
     assert status == 200
     assert body == b""
     assert _raw_header(raw_headers, b"Content-Length") == b"10"

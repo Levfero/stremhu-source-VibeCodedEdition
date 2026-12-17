@@ -74,5 +74,25 @@ class MetricsMiddleware:
 
     @staticmethod
     def _normalize_path(path: str) -> str:
-        """Numerikus szegmenseket {id}-ra csuk a címkerobbanás ellen."""
-        return re.sub(r"/\d+", "/{id}", path)
+        """ID-szerű szegmenseket {id}-ra csuk a címkerobbanás ellen.
+
+        Numerikus, UUID, 32/40-hex (pl. torrent info_hash) és 8+ karakter
+        hosszú alfanumerikus szegmenscserét hajt végre; a szegmens végén álló
+        kiterjesztés (pl. .json) érintetlen marad, a statikus, rövid szegmensek
+        (api, health, torznab) pedig nem csukódnak össze.
+        """
+        return _PATH_SEGMENT_ID_RE.sub("/{id}", path)
+
+
+# UUID | 32/40-hex | tisztán numerikus | 8+ karakter alfanumerikus ID; a
+# nézőtekerő csak szegmenshatárt (/, pont vagy a vég) enged, így a .json
+# kiterjesztés megmarad és a rövid statikus szegmensek kimaradnak.
+_PATH_SEGMENT_ID_RE = re.compile(
+    r"/"
+    r"(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    r"|[0-9a-fA-F]{32}"
+    r"|[0-9a-fA-F]{40}"
+    r"|\d+"
+    r"|[A-Za-z0-9]{8,})"
+    r"(?=[./]|$)"
+)

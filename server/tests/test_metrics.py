@@ -68,6 +68,42 @@ def test_metrics_path_normalization_collapses_numeric_ids():
     assert _counter_value("GET", "/api/things/{id}", "200") == before + 1
 
 
+def test_metrics_path_normalization_collapses_uuid_segment():
+    uuid = "3f2b8c1a-9d4e-4f6a-8b2c-1d5e7f9a0b3c"
+    before = _counter_value("GET", "/api/users/{id}", "200")
+    _run_middleware(f"/api/users/{uuid}", _ok_app)
+    assert _counter_value("GET", "/api/users/{id}", "200") == before + 1
+
+
+def test_metrics_path_normalization_collapses_hex_info_hash():
+    info_hash = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"  # 40 hex chars
+    before = _counter_value("GET", "/api/t/{id}", "200")
+    _run_middleware(f"/api/t/{info_hash}", _ok_app)
+    assert _counter_value("GET", "/api/t/{id}", "200") == before + 1
+
+
+def test_metrics_path_normalization_collapses_long_alnum_id():
+    before = _counter_value("GET", "/api/stremio/{id}", "200")
+    _run_middleware("/api/stremio/abc123XYZ789key", _ok_app)
+    assert _counter_value("GET", "/api/stremio/{id}", "200") == before + 1
+
+
+def test_metrics_path_normalization_keeps_json_extension():
+    before = _counter_value("GET", "/stream/{id}.json", "200")
+    _run_middleware("/stream/xyz123ABC.json", _ok_app)
+    assert _counter_value("GET", "/stream/{id}.json", "200") == before + 1
+
+
+def test_metrics_path_normalization_keeps_static_paths():
+    before_health = _counter_value("GET", "/api/health", "200")
+    _run_middleware("/api/health", _ok_app)
+    assert _counter_value("GET", "/api/health", "200") == before_health + 1
+
+    before_torznab = _counter_value("GET", "/api/torznab/api", "200")
+    _run_middleware("/api/torznab/api", _ok_app)
+    assert _counter_value("GET", "/api/torznab/api", "200") == before_torznab + 1
+
+
 def test_metrics_records_500_and_reraises_on_unhandled_exception():
     before = _counter_value("GET", "/api/boom", "500")
     with pytest.raises(RuntimeError):

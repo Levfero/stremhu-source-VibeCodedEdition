@@ -208,3 +208,26 @@ def test_verify_limit_requires_auth_and_is_per_user(pairing_engine, frozen_limit
     response = client.post("/api/auth/pair/verify", json={"userCode":"9999"})
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "2"
+
+
+def test_eviction_heap_uses_exact_refill_time():
+    clock = [0.0]
+    limiter = AuthRateLimiter(now=lambda: clock[0], max_keys=2)
+    policy = RatePolicy("fixture", 10, period_seconds=60.0)
+    limiter.admit(((policy, "a"),))
+    limiter.admit(((policy, "b"),))
+    clock[0] = 6.0
+    limiter.admit(((policy, "new"),))
+    assert limiter.bucket_count == 2
+
+
+def test_saturated_cap_retry_after_matches_earliest_refill():
+    clock = [0.0]
+    limiter = AuthRateLimiter(now=lambda: clock[0], max_keys=2)
+    policy = RatePolicy("fixture", 10, period_seconds=60.0)
+    limiter.admit(((policy, "a"),))
+    limiter.admit(((policy, "b"),))
+    with pytest.raises(HTTPException) as error:
+        limiter.admit(((policy, "c"),))
+    assert error.value.status_code == 429
+    assert error.value.headers == {"Retry-After": "6"}

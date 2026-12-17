@@ -89,14 +89,14 @@ class AuthRateLimiter:
                         continue
                     del self._buckets[key]
                 if len(self._buckets) + len(missing) > self._max_keys:
-                    retry = min(((policy.capacity - self._tokens(policy, bucket, now)) * policy.period_seconds / policy.capacity for (policy, _), bucket in self._buckets.items()), default=1.0)
+                    retry = max(0.0, self._refill_heap[0][0] - now) if self._refill_heap else 1.0
                     raise self._limited(retry)
             for key, tokens in available.items():
                 self._buckets[key] = _Bucket(tokens - 1, now)
                 self._heap_seq += 1
-                heapq.heappush(self._refill_heap, (now + key[0].period_seconds, self._heap_seq, key, now))
+                heapq.heappush(self._refill_heap, (now + (key[0].capacity - (tokens - 1)) * key[0].period_seconds / key[0].capacity, self._heap_seq, key, now))
             if len(self._refill_heap) > 4 * self._max_keys:
-                self._refill_heap = [(bucket.updated_at + key[0].period_seconds, seq, key, bucket.updated_at) for seq, (key, bucket) in enumerate(self._buckets.items())]
+                self._refill_heap = [(bucket.updated_at + (key[0].capacity - bucket.tokens) * key[0].period_seconds / key[0].capacity, seq, key, bucket.updated_at) for seq, (key, bucket) in enumerate(self._buckets.items())]
                 heapq.heapify(self._refill_heap)
 
 

@@ -41,6 +41,10 @@ EXPECTED_STATUSES = {"vpn-status": {401, 403}}
 # line is lost; a failed write re-buffers its lines at the front instead of
 # dropping them, and never raises into the locust event loop.
 FLUSH_EVERY = 100
+# Hard cap on the in-memory buffer: bounds memory when the disk is
+# persistently broken (failed lines are re-buffered on every flush).
+# When exceeded, the OLDEST lines are dropped so the newest data survives.
+MAX_BUFFERED_LINES = 10_000
 _buffer = []
 _buffer_lock = threading.Lock()
 _flush_error_reported = False
@@ -67,13 +71,22 @@ def _write_lines(lines):
     except Exception as exc:  # a flush must never crash the run
         with _buffer_lock:
             _buffer[0:0] = lines
+            dropped = 0
+            if len(_buffer) > MAX_BUFFERED_LINES:
+                dropped = len(_buffer) - MAX_BUFFERED_LINES
+                del _buffer[:dropped]  # keep the MOST RECENT lines
         if not _flush_error_reported:
             _flush_error_reported = True
-            print(
+            message = (
                 f"locustfile: JSONL flush failed ({exc!r}); "
-                f"{len(lines)} line(s) re-buffered",
-                file=sys.stderr,
+                f"{len(lines)} line(s) re-buffered"
             )
+            if dropped:
+                message += (
+                    f", {dropped} oldest buffered line(s) dropped "
+                    f"(cap {MAX_BUFFERED_LINES})"
+                )
+            print(message, file=sys.stderr)
     else:
         _flush_error_reported = False
 

@@ -215,7 +215,7 @@ flowchart TD
 - **CR16:** `session_epoch` (jelszócsere után a régi sütik érvénytelenek) és Origin-ellenőrzés (`common/session_origin.py`).
 - **CR12:** generációs `StreamCacheState` compare-put írással, invalidálás csak sikeres commit után.
 - **CR19:** `Cache-Control: no-store` az érzékeny végpontokon (`common/sensitive_responses.py`).
-- **CR06 – TLS-módok:** `LOCAL` (Plug & Play, közös tanúsítvány), `AUTO` (ACME), `MANUAL` (saját tanúsítvány vagy reverse proxy). A `LOCAL` mód termékdöntés alapján változatlan.
+- **CR06 – TLS-módok:** `LOCAL` (Plug & Play, közös tanúsítvány), `AUTO` (ACME), `MANUAL` (saját tanúsítvány vagy reverse proxy). Ha a proxy nem működik, `MANUAL` módban a `http://<HOST_IP>:<port>` címen is be lehet lépni, hogy a beállítás javítható legyen ([leírás](./docs/feature/audit-hh3-bm5-cl09-to8.md#doc-cl09)). A `LOCAL` mód termékdöntés alapján változatlan.
 
 ---
 
@@ -282,7 +282,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-18, maradék audithibák és a feliratméret-korlát javítása a `fix/audit-remaining` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1186 passed**.
+Utolsó ellenőrzött eredmény (2026-12-18, a MANUAL mód közvetlen belépése a `fix/manual-tls` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1202 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 

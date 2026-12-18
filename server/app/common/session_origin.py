@@ -5,11 +5,13 @@ import threading
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
+from starlette.datastructures import Headers
 
 from app.common.database import isolated_db_session
 from app.common.validators import normalize_browser_origin
 from app.config import config
 from app.modules.settings.dependencies import create_settings_service
+from app.modules.settings.enums import NetworkModeEnum
 from app.modules.stremio.cache import stream_cache_state
 
 Origin = tuple[str, str, int]
@@ -54,13 +56,48 @@ def _request_origin(request: Request) -> tuple[str, str, int] | None:
         raise _denied() from None
 
 
+def is_plain_http_same_origin(scheme: str, headers: Headers) -> bool:
+    """A böngésző titkosítatlan címen nyitotta meg a szervert, és ugyanoda küldi a kérést."""
+    origin, host = headers.get("origin"), headers.get("host")
+    if scheme != "http" or not origin or not host or not origin.startswith("http://"):
+        return False
+    try:
+        return normalize_browser_origin(origin) == normalize_browser_origin(f"http://{host}")
+    except ValueError:
+        return False
+
+
+def _direct_manual_origin(mode: NetworkModeEnum) -> set[Origin]:
+    """MANUAL módban a felület ezt a címet ígéri arra az esetre, ha a fordított proxy nem működik.
+
+    Környezeti változóval beállított proxynál nincs kivétel: ott a beállítás a felületen nem módosítható.
+    """
+    if mode != NetworkModeEnum.MANUAL or config.reverse_proxy_domain or not config.host_ip:
+        return set()
+    host = f"[{config.host_ip}]" if ":" in config.host_ip else config.host_ip
+    return {normalize_browser_origin(f"http://{host}:{config.port}")}
+
+
+def _is_allowed(request: Request, origin: Origin, allowed: frozenset[Origin]) -> bool:
+    # A titkosítatlan cím csak önmagának küldhet kérést, a proxy https:// címének nem.
+    if origin[0] != "https" and not is_plain_http_same_origin(request.url.scheme, request.headers):
+        return False
+    return origin in allowed
+
+
 def _configured_origins() -> set[tuple[str, str, int]]:
     with isolated_db_session() as db:
-        app_url = create_settings_service(db).get_app_url()
+        settings_service = create_settings_service(db)
+        network_settings = settings_service.get_network()
+        app_url = settings_service.build_app_url(network_settings)
     # A configured deployment URL may have a base path; an Origin may not.
     parsed = urlsplit(app_url)
     canonical = f"{parsed.scheme}://{parsed.netloc}"
-    return {normalize_browser_origin(canonical), *(normalize_browser_origin(value) for value in config.session_allowed_origins)}
+    return {
+        normalize_browser_origin(canonical),
+        *(normalize_browser_origin(value) for value in config.session_allowed_origins),
+        *_direct_manual_origin(network_settings.mode),
+    }
 
 
 def _cached_origins(key: PolicyKey) -> frozenset[Origin] | None:
@@ -95,7 +132,7 @@ def require_browser_origin(request: Request) -> None:
     except Exception:
         # No guessed Host/forwarded fallback, and no settings/secrets in errors.
         raise HTTPException(status_code=503, detail="A böngészős hitelesítési policy átmenetileg nem elérhető.") from None
-    if origin not in allowed:
+    if not _is_allowed(request, origin, allowed):
         raise _denied()
 
 
@@ -125,5 +162,5 @@ async def browser_origin_dependency(request: Request) -> None:
             allowed = work.result()
         except Exception:
             raise HTTPException(status_code=503, detail="A böngészős hitelesítési policy átmenetileg nem elérhető.") from None
-    if origin not in allowed:
+    if not _is_allowed(request, origin, allowed):
         raise _denied()

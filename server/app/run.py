@@ -12,8 +12,23 @@ from app.common.log_safety import SAFE_ACCESS_LOG_FORMAT
 from app.common.logger import setup_logger
 from app.config import NodeEnv, config
 from app.modules.settings.enums import NetworkModeEnum
+from app.modules.settings.schemas.internal import NetworkSettings
 
 setup_logger()
+
+
+def startup_url(network_settings: NetworkSettings, port: int) -> str | None:
+    """A felhasználónak kiírt cím a mentett hálózati mód alapján."""
+    match network_settings.mode:
+        case NetworkModeEnum.LOCAL:
+            host = network_settings.ip if network_settings.self_signed else network_settings.host
+            return f"https://{host}:{port}"
+        case NetworkModeEnum.AUTO:
+            return f"https://{network_settings.host}:{port}"
+        case NetworkModeEnum.MANUAL:
+            # A titkosítást és a szabványos 443-as portot a fordított proxy adja.
+            return f"https://{network_settings.host}"
+    return None
 
 
 def start_server():
@@ -23,27 +38,13 @@ def start_server():
     boot_config = ensure_network_settings()
 
     console = Console()
-    protocol = "https"
+    network_settings = boot_config.network_settings
+    url = startup_url(network_settings, config.port)
 
-    url = None
-
-    if boot_config.network_settings.mode == NetworkModeEnum.LOCAL:
-        host = boot_config.network_settings.host
-
-        if boot_config.network_settings.self_signed:
-            console.print(
-                "\n[bold yellow]⚠️ Hiba történt a helyi elérés beállításánál. A szerver self-signed tanúsítvánnyal érhető el, ami korlátozza a használhatóságát! Ellenőrizd az internetkapcsolatot és indítsd újra a szervert! ⚠️[/]"
-            )
-            host = boot_config.network_settings.ip
-
-        url = f"{protocol}://{host}:{config.port}"
-
-    if boot_config.network_settings.mode == NetworkModeEnum.AUTO:
-        url = f"{protocol}://{boot_config.network_settings.host}:{config.port}"
-
-    if boot_config.network_settings.mode == NetworkModeEnum.MANUAL:
-        protocol = "https"
-        url = f"{protocol}://{boot_config.network_settings.host}"
+    if network_settings.mode == NetworkModeEnum.LOCAL and network_settings.self_signed:
+        console.print(
+            "\n[bold yellow]⚠️ Hiba történt a helyi elérés beállításánál. A szerver self-signed tanúsítvánnyal érhető el, ami korlátozza a használhatóságát! Ellenőrizd az internetkapcsolatot és indítsd újra a szervert! ⚠️[/]"
+        )
 
     if url is None:
         console.print(
@@ -58,6 +59,10 @@ def start_server():
                 expand=False,
             )
         )
+        if network_settings.mode == NetworkModeEnum.MANUAL:
+            console.print(
+                f"A fordított proxy célcíme: [bold]http://<a szerver címe>:{config.port}[/]"
+            )
         console.print()
 
     hypercorn_config = Config()

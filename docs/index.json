@@ -2368,6 +2368,8 @@
         "server/app/modules/stream/router.py",
         "server/app/main.py",
         "server/app/common/session_origin.py",
+        "server/app/common/session_cookie.py",
+        "server/tests/test_manual_tls.py",
         "server/tests/test_users_update_persistence.py",
         "server/tests/test_stream_header_normalization.py",
         "server/tests/test_scheduler.py"

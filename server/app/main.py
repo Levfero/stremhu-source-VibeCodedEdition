@@ -10,12 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from setproctitle import setproctitle
-from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api import api_router
-from app.boot.network import session_https_only
 from app.common.async_utils import (
     await_owned_task,
     drain_background_tasks,
@@ -31,6 +29,7 @@ from app.common.logger import (
 )
 from app.common.metrics import MetricsMiddleware
 from app.common.sensitive_responses import SensitiveResponsePolicy
+from app.common.session_cookie import SessionCookieMiddleware
 from app.common.session_origin import clear_origin_cache
 from app.common.spa_static_files import SPAStaticFiles
 from app.common.tls_shutdown import install_tls_shutdown_timeout
@@ -317,18 +316,16 @@ app.add_middleware(
 )
 
 # CSRF decision (audit CL-09): the session cookie is SameSite=Lax, HttpOnly
-# (Starlette default) and Secure when TLS is on (https_only follows the
-# persisted network mode via session_https_only()); cross-site cookie-auth
+# (Starlette default) and Secure, except on the direct http:// address of the
+# MANUAL mode (app/common/session_cookie.py); cross-site cookie-auth
 # mutations are additionally blocked by the Origin policy in
 # app/common/session_origin.py. Therefore no separate CSRF token is
 # introduced.
 app.add_middleware(
-    SessionMiddleware,
+    SessionCookieMiddleware,
     session_cookie="stremhu.source",
     secret_key=config.session_secret,
     max_age=60 * 60 * 24 * 30,
-    https_only=session_https_only(),
-    same_site="lax",
 )
 
 app.add_middleware(SensitiveResponsePolicy)

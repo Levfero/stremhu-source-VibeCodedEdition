@@ -10,7 +10,7 @@ baseline: "origin/main@e0ec6007 (PR-baseline); s4pp1/stremhu-source@8c99c7d (ups
 verification: "HH-3/BM-5/CL-09/TO-8 (fix/audit-hh3-bm5-cl09-to8, baseline e0ec6007): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1082 passed (57,20 s); kétlépcsős review (SPEC-REVIEW-1, REVIEW-1) VERDICT: APPROVED (1. kör); 2026-12-17. A BM-5 workaround megtartása utáni ellenőrzés: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1079 passed (56,32 s); 2026-12-17"
 structure_reviewed: "2026-12-17"
 related_docs: ["docs/feature/audit-high-impact.md", "docs/feature/README.md", "docs/AI-INDEX.md"]
-source_paths: ["server/app/modules/users/service.py", "server/app/modules/stream/router.py", "server/app/main.py", "server/app/common/session_origin.py", "server/tests/test_users_update_persistence.py", "server/tests/test_stream_header_normalization.py", "server/tests/test_scheduler.py"]
+source_paths: ["server/app/modules/users/service.py", "server/app/modules/stream/router.py", "server/app/main.py", "server/app/common/session_origin.py", "server/app/common/session_cookie.py", "server/tests/test_manual_tls.py", "server/tests/test_users_update_persistence.py", "server/tests/test_stream_header_normalization.py", "server/tests/test_scheduler.py"]
 ---
 
 # Audit-javítások (HH-3, BM-5, CL-09, TO-8)
@@ -71,11 +71,18 @@ A `server/app/modules/stream/router.py` `_apply_capitalized_headers` segédfügg
 
 Döntés: **nem vezetünk be CSRF-tokent.** A meglévő védelem elegendő:
 
-- a `stremhu.source` session cookie `SameSite=Lax` + `HttpOnly` + `Secure` (`https_only=True`);
+- a `stremhu.source` session cookie `SameSite=Lax` + `HttpOnly` + `Secure`; a `Secure` jelző alól egyetlen kivétel van, a MANUAL mód közvetlen címe (lásd lent);
 - a CORS `allow_credentials=False`;
 - a cookie-val hitelesített, állapotmódosító kéréseknél a szerver az engedélyezett Origin-listát is ellenőrzi (`server/app/common/session_origin.py`).
 
-A döntést a `server/app/main.py` kommentje rögzíti a `SessionMiddleware` felett. A frontendet nem kellett módosítani.
+A döntést a `server/app/main.py` kommentje rögzíti a `SessionCookieMiddleware` felett. A frontendet nem kellett módosítani.
+
+**Újraértékelés (2026-12-18, `fix/manual-tls` ág):** a felület MANUAL módban azt ígéri, hogy hibás fordított proxy esetén a szerver a `http://<HOST_IP>:<port>` címen elérhető. Ott eddig nem lehetett belépni: az Origin-szabály 403-as választ adott, és a böngésző a `Secure` sütit sem tárolta volna. Mostantól ez az egy cím kivétel, a következő feltételekkel:
+
+- a mentett hálózati mód MANUAL, és a proxyt nem a `REVERSE_PROXY_DOMAIN` környezeti változó adja meg;
+- az Origin pontosan a `http://<HOST_IP>:<port>`, és a kérés ugyanerre a címre érkezik (`Host`), vagyis a titkosítatlan oldal a proxy `https://` címére nem küldhet kérést.
+
+A `Secure` jelző csak ilyen kérésnél marad el (`server/app/common/session_cookie.py`). Fordított proxy mögött a böngésző `https://` origint küld, ezért ott a süti védett marad, akkor is, ha a proxy HTTP-n beszél a szerverrel. A `SameSite=Lax` és az Origin-ellenőrzés a közvetlen címen is érvényes, ezért CSRF-token továbbra sem kell.
 
 <!-- doc-anchor:doc-to8 -->
 <a id="doc-to8"></a>
@@ -101,7 +108,8 @@ A `scheduler.py` forrása **nem változott**. A tesztek saját, csak a tesztfáj
 |---|---|
 | `server/app/modules/users/service.py` | magyarázó komment a `UsersRepository.create` két hívási helyén (HH-3) |
 | `server/app/modules/stream/router.py` | az `_apply_capitalized_headers` megmaradt (a `34226e63` visszavonva); ASGI-szintű regressziós teszt rögzíti (BM-5) |
-| `server/app/main.py` | a döntést rögzítő komment a `SessionMiddleware` felett (CL-09) |
+| `server/app/main.py` | a döntést rögzítő komment a `SessionCookieMiddleware` felett (CL-09) |
+| `server/app/common/session_cookie.py`, `server/app/common/session_origin.py` | a MANUAL mód közvetlen címének kivétele (CL-09, 2026-12-18) |
 | `server/tests/test_users_update_persistence.py` | új regressziós teszt (HH-3) |
 | `server/tests/test_stream_header_normalization.py` | új ASGI-szintű regressziós teszt (BM-5) |
 | `server/tests/test_scheduler.py` | új tesztfájl 7 teszttel (TO-8) |
@@ -113,7 +121,7 @@ A `scheduler.py` forrása **nem változott**. A tesztek saját, csak a tesztfáj
 - A felhasználók frissítésének viselkedése nem változott; a flush-alapú mentés megmaradt, és most már dokumentált.
 - A stream- és feliratválaszokban az öt megnevezett header (`Content-Length`, `Content-Range`, `Accept-Ranges`, `Cache-Control`, `Content-Type`) neve nagy kezdőbetűkkel kerül a hálózatra (upstream `dd1cee67` workaround); a Starlette normalizálása ezt önmagában nem biztosítja.
 - A HEAD-válasz törzse üres marad; a Range 200/206 szemantika változatlan.
-- A session-cookie policy (SameSite/HttpOnly/Secure) és az Origin allowlist változatlan; CSRF-token továbbra sincs.
+- A session-cookie policy (SameSite/HttpOnly/Secure) és az Origin allowlist csak a CL-09 újraértékelésében leírt közvetlen címen tér el; CSRF-token továbbra sincs.
 - A `scheduler.py` forrása érintetlen; a tesztek csak a meglévő viselkedést rögzítik.
 
 <!-- doc-anchor:doc-tesztek -->
@@ -140,5 +148,7 @@ Ellenőrzés a BM-5 workaround visszaállítása után (2026-12-17, ugyanazon a 
 
 - Dockeres funkcionális teszt és mérés nem készült (a módosítás nem érinti a teljesítményt).
 - Frontend-ellenőrzés nem futott (a frontend nem érintett).
+- A MANUAL mód közvetlen `http://` címén a jelszó és a süti titkosítatlanul halad, ezért ez a cím csak megbízható helyi hálózaton, a proxy javításáig használható.
+- Ha ugyanarra az IP-címre a böngésző korábban `Secure` sütit kapott (önaláírt tanúsítvánnyal futó LOCAL mód), a titkosítatlan címen nem írhatja felül; ilyenkor a régi sütit törölni kell.
 - A CL-09 döntés a meglévő cookie-/CORS-/Origin-védelemre épül; ha az Origin-szabály vagy a cookie-beállítások változnak, a döntést újra kell értékelni.
 - A TO-8 tesztek az APScheduler 3.11.3-at feltételezik; a `FastIntervalTrigger` csak a tesztfájlban használt segédosztály.

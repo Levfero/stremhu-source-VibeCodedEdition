@@ -1,119 +1,131 @@
-import inspect
-from typing import Any, cast
+"""MANUAL mód: a süti a proxyn át védett marad, a közvetlen helyi címen pedig működik a belépés."""
+
+from http.cookies import SimpleCookie
 
 import pytest
+from argon2 import PasswordHasher
+from fastapi.testclient import TestClient
+from pydantic import TypeAdapter
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.boot.network import session_https_only
-from app.common import database
-from app.modules.settings.enums import NetworkConnectionEnum, NetworkModeEnum
+from app.common import database, session_origin
+from app.config import config
+from app.main import app
+from app.modules.roles.models import RoleModel
 from app.modules.settings.models import SettingModel
-from app.modules.settings.schemas.internal import (
-    NetworkAutoSettings,
-    NetworkLocalSettings,
-    NetworkManualSettings,
-)
+from app.modules.settings.schemas.internal import NetworkSettings
+from app.modules.users.models import UserModel
 from app.run import startup_url
+
+PROXY = "https://proxy.fixture.invalid"
+DIRECT = "http://192.0.2.1:7070"
+MANUAL = {"mode": "manual", "host": "proxy.fixture.invalid"}
+LOCAL = {"mode": "local", "host": "lh.invalid", "ip": "192.0.2.1", "self_signed": False, "fullchain": "f", "privkey": "p", "expires_at": 0}
+AUTO = {"mode": "auto", "host": "ah.invalid", "token": "", "email": "", "connection": "local", "provider": "p", "ip": "192.0.2.1", "account_key": "", "fullchain": "f", "privkey": "p", "expires_at": 0}
 
 
 @pytest.fixture
-def net_engine(tmp_path, monkeypatch):
-    engine = create_engine(f"sqlite:///{tmp_path / 'manual_tls.db'}", hide_parameters=True)
+def serve(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'manual.db'}", hide_parameters=True)
     database.Base.metadata.create_all(engine)
     monkeypatch.setattr(database, "SessionLocal", sessionmaker(bind=engine))
-    yield engine
+    monkeypatch.setattr(config, "reverse_proxy_domain", None)
+    monkeypatch.setattr(config, "session_allowed_origins", [])
+    monkeypatch.setattr(config, "host_ip", "192.0.2.1")
+    monkeypatch.setattr(config, "port", 7070)
+    session_origin.clear_origin_cache()
+
+    def start(network: dict):
+        with Session(engine) as db:
+            db.add_all([RoleModel(id="admin", name="A"), SettingModel(key="network", value=network)])
+            db.flush()
+            db.add(UserModel(id="one", username="one", role_id="admin", password_hash=PasswordHasher().hash("synthetic-password")))
+            db.commit()
+
+    yield start
+    session_origin.clear_origin_cache()
     engine.dispose()
 
 
-def _set_mode(engine, payload: dict):
-    with database.db_session() as db:
-        db.add(SettingModel(key="network", value=payload))
-        db.commit()
+def login(client: TestClient, origin: str, **headers: str):
+    return client.post("/api/auth/login", headers={"Origin": origin, **headers}, json={"username": "one", "password": "synthetic-password"})
 
 
-def test_session_https_only_manual_is_false(net_engine):
-    _set_mode(net_engine, {"mode": "manual", "host": "h.invalid"})
-    assert session_https_only() is False
+def is_secure(response) -> bool:
+    cookie = SimpleCookie()
+    cookie.load(response.headers["set-cookie"])
+    morsel = cookie["stremhu.source"]
+    assert morsel["httponly"] and morsel["samesite"].lower() == "lax"
+    return bool(morsel["secure"])
+
+
+@pytest.mark.parametrize("upstream_host", ["proxy.fixture.invalid", "192.0.2.1:7070"])
+def test_cookie_stays_secure_behind_a_proxy_that_talks_http_to_the_server(serve, upstream_host):
+    serve(MANUAL)
+    response = login(TestClient(app, base_url=DIRECT), PROXY, Host=upstream_host)
+
+    assert response.status_code == 200
+    assert is_secure(response)
+
+
+def test_direct_address_supports_the_whole_session(serve):
+    serve(MANUAL)
+    # A httpx a böngészőhöz hasonlóan nem küld Secure sütit http:// címre.
+    client = TestClient(app, base_url=DIRECT)
+    response = login(client, DIRECT)
+
+    assert response.status_code == 200
+    assert not is_secure(response)
+    assert client.get("/api/me/").json()["username"] == "one"
+    assert client.put("/api/me/", headers={"Origin": DIRECT}, json={"torrentSeed": 7}).status_code == 200
+    assert client.post("/api/auth/logout", headers={"Origin": DIRECT}).status_code == 200
+    assert client.get("/api/me/").json() is None
+    assert not client.cookies
 
 
 @pytest.mark.parametrize(
-    "payload",
+    ("origin", "host"),
     [
-        {
-            "mode": "local",
-            "host": "lh.invalid",
-            "ip": "192.0.2.10",
-            "self_signed": False,
-            "fullchain": "f",
-            "privkey": "p",
-            "expires_at": 0,
-        },
-        {
-            "mode": "auto",
-            "host": "ah.invalid",
-            "token": "",
-            "email": "",
-            "connection": "local",
-            "provider": "p",
-            "ip": "192.0.2.11",
-            "account_key": "",
-            "fullchain": "f",
-            "privkey": "p",
-            "expires_at": 0,
-        },
+        (DIRECT, "proxy.fixture.invalid"),  # a titkosítatlan oldal nem küldhet kérést a proxy címére
+        ("http://192.0.2.1:7071", "192.0.2.1:7071"),
+        ("http://192.0.2.9:7070", "192.0.2.9:7070"),
+        ("http://proxy.fixture.invalid", "proxy.fixture.invalid"),
+        ("http://rebind.fixture.invalid:7070", "rebind.fixture.invalid:7070"),
     ],
 )
-def test_session_https_only_non_manual_is_true(net_engine, payload):
-    _set_mode(net_engine, payload)
-    assert session_https_only() is True
+def test_other_plain_http_origins_are_denied(serve, origin, host):
+    serve(MANUAL)
+    response = login(TestClient(app, base_url=DIRECT), origin, Host=host)
+
+    assert response.status_code == 403
+    assert "set-cookie" not in response.headers
 
 
-def test_session_https_only_fail_safe_when_unreadable(monkeypatch):
-    monkeypatch.setattr(
-        database,
-        "SessionLocal",
-        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("synthetic-db-down")),
-    )
-    assert session_https_only() is True
+@pytest.mark.parametrize("network", [LOCAL, AUTO])
+def test_direct_http_is_not_allowed_in_tls_modes(serve, network):
+    serve(network)
+    assert login(TestClient(app, base_url=DIRECT), DIRECT).status_code == 403
 
 
-def test_startup_url_scheme_and_port_matrix():
-    local_normal = NetworkLocalSettings(
-        mode=NetworkModeEnum.LOCAL, host="lh.invalid", ip="192.0.2.10", self_signed=False, fullchain="f", privkey="p", expires_at=0
-    )
-    assert startup_url(local_normal, "/c.pem", 7070) == "https://lh.invalid:7070"
+def test_direct_http_is_not_allowed_with_a_proxy_set_in_the_environment(serve, monkeypatch):
+    serve(MANUAL)
+    monkeypatch.setattr(config, "reverse_proxy_domain", "proxy.fixture.invalid")
+    client = TestClient(app, base_url=DIRECT)
 
-    local_self_signed = NetworkLocalSettings(
-        mode=NetworkModeEnum.LOCAL, host="lh.invalid", ip="192.0.2.10", self_signed=True, fullchain="f", privkey="p", expires_at=0
-    )
-    assert startup_url(local_self_signed, "/c.pem", 7070) == "https://192.0.2.10:7070"
-
-    auto = NetworkAutoSettings(
-        mode=NetworkModeEnum.AUTO,
-        host="ah.invalid",
-        token="",
-        email="",
-        connection=NetworkConnectionEnum.LOCAL,
-        provider="p",
-        ip="192.0.2.11",
-        account_key="",
-        fullchain="f",
-        privkey="p",
-        expires_at=0,
-    )
-    assert startup_url(auto, "/c.pem", 7070) == "https://ah.invalid:7070"
-
-    manual = NetworkManualSettings(mode=NetworkModeEnum.MANUAL, host="mh.invalid")
-    assert startup_url(manual, None, 7070) == "http://mh.invalid:7070"
-    assert startup_url(manual, "/c.pem", 7070) == "https://mh.invalid:7070"
-
-    unknown = NetworkManualSettings(mode=NetworkModeEnum.MANUAL, host="x.invalid")
-    cast(Any, unknown).mode = "bogus"  # Pydantic v2 attribute assignment; not revalidated.
-    assert startup_url(unknown, None, 7070) is None
+    assert login(client, DIRECT).status_code == 403
+    assert is_secure(login(client, PROXY))
 
 
-def test_start_server_wires_startup_url():
-    from app import run as run_module
-
-    assert "startup_url(" in inspect.getsource(run_module.start_server)
+@pytest.mark.parametrize(
+    ("network", "expected"),
+    [
+        (LOCAL, "https://lh.invalid:7070"),
+        ({**LOCAL, "self_signed": True}, "https://192.0.2.1:7070"),
+        (AUTO, "https://ah.invalid:7070"),
+        (MANUAL, "https://proxy.fixture.invalid"),
+    ],
+)
+def test_startup_url(network, expected):
+    settings = TypeAdapter(NetworkSettings).validate_python(network)
+    assert startup_url(settings, 7070) == expected

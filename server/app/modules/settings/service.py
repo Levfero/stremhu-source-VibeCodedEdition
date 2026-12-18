@@ -135,7 +135,10 @@ class SettingsService:
         return network_settings
 
     def get_app_url(self) -> str:
-        network_settings = self.get_network()
+        return self.build_app_url(self.get_network())
+
+    @staticmethod
+    def build_app_url(network_settings: NetworkSettings) -> str:
         if network_settings.mode == NetworkModeEnum.MANUAL:
             return f"https://{network_settings.host}"
 

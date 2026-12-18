@@ -64,7 +64,7 @@ A `feature/torrent-subtitles` ág az alábbi problémákat oldja meg:
 
 | Modul / Fájl | Státusz | Változtatás összefoglalása |
 | :--- | :---: | :--- |
-| `server/app/modules/stream/utils/subtitles.py` | **ÚJ** | `ass_to_vtt` valós idejű ASS/SSA -> WebVTT konverter (biztonságos `split(".", 1)` időbélyeg-átalakítás, `{...}` stílustagek tisztítása, `{\\p1}` rajzolt vektorok kizárása, `\\h` nem törő szóközök cseréje, előre fordított regexek). |
+| `server/app/modules/stream/utils/subtitles.py` | **ÚJ** | `ass_to_vtt` valós idejű ASS/SSA -> WebVTT konverter (biztonságos `split(".", 1)` időbélyeg-átalakítás, `{...}` stílustagek tisztítása, a rajzmódban álló vektorrajzok kizárása összetett címkéknél is (`{\p1}`, `{\an7\pos(0,0)\p1}`), a sor többi szövegének megtartásával, `\\h` nem törő szóközök cseréje, előre fordított regexek). |
 | `server/app/modules/stream/active_playback.py` | **ÚJ** | Felhasználónkénti aktív lejátszott `binge_group` nyilvántartása és versenyhelyzet-mentes `asyncio.Event` lista alapú egyidejű felébresztése (`wait_for_active_binge_group`) Nuvio-kompatibilitáshoz. |
 | `server/app/modules/torrent_streams/utils/resolver_helpers.py` | Módosult | `SUBTITLE_EXTENSIONS`, `is_subtitle_file` és 4-lépcsős `detect_subtitle_language` (fájlnév prioritása, szülőmappák, torrentcím, ismeretlen = `hun`). |
 | `server/app/modules/torrent_streams/utils/stream_file_resolver.py` | Módosult | `resolve_subtitles(video_file)`: elválasztó karaktert ellenőrző prefix-illesztés, epizódszám-ellenőrzés `SeriesParser`-rel és mappaszintű felirat-párosítás. |
@@ -240,3 +240,5 @@ Több azonos címkéjű feliratnál sorszám különböztet (`Mellékelt 2`), a 
 ## Korlátok
 
 - HEAD + `.vtt`-kérés `.ass/.ssa` forrásra nem konvertál: a convert-HEAD ágon nincs `Content-Length` (a GET konvertál és cache-el). Szándékos eltérés, hogy a HEAD ne futtasson konverziót.
+- Ha egy nem üres ASS/SSA fájlból egyetlen feliratsor sem nyerhető ki (pl. hiányzik az `[Events]` szakasz), a lejátszó üres feliratot kap. A szerver ezt nem gyorsítótárazza, és `operation=subtitle-convert result=empty` figyelmeztetést naplóz az indexer, a torrent és a fájlindex azonosítójával, fájlnév és API-kulcs nélkül.
+- A helyesen aláírt, de egy korábbi verzió által kiadott, más felépítésű stream token 400-as választ kap, nem 500-ast.

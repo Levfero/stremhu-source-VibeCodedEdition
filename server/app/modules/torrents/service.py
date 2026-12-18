@@ -124,7 +124,19 @@ class TorrentsService:
         info_hash: str,
         payload: TorrentUpdate,
     ) -> TorrentWithRelay:
+        torrent_model = self._apply_update(info_hash, payload)
+        relay_torrent = self._relay_service.get_torrent_or_raise(info_hash)
+        return TorrentWithRelay(
+            torrent=torrent_model,
+            relay=relay_torrent,
+        )
 
+    def _apply_update(
+        self,
+        info_hash: str,
+        payload: TorrentUpdate,
+    ) -> TorrentModel:
+        """Menti a módosítást, és érvényesíti a letöltőmotorban, ha a torrent ott is fut."""
         torrent_model = self._torrent_repository.update(info_hash, payload)
         torrent_model = self._ensure_exists(torrent_model)
 
@@ -146,11 +158,7 @@ class TorrentsService:
             if torrent:
                 torrent.update_default_priority(priority)
 
-        relay_torrent = self._relay_service.get_torrent_or_raise(info_hash)
-        return TorrentWithRelay(
-            torrent=torrent_model,
-            relay=relay_torrent,
-        )
+        return torrent_model
 
     def bulk_update_by_indexer_id(
         self,
@@ -159,8 +167,10 @@ class TorrentsService:
     ) -> None:
         torrents = self._torrent_repository.find_by_indexer_id(indexer_id)
 
+        # A letöltőmotorból hiányzó (pl. induláskor vissza nem állított) torrent nem akaszthatja
+        # meg a többi átállítását; a mentett értéket a következő visszaállításkor kapja meg.
         for torrent in torrents:
-            self.update(torrent.info_hash, payload)
+            self._apply_update(torrent.info_hash, payload)
 
     def delete(
         self,

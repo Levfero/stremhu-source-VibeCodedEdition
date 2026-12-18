@@ -71,6 +71,8 @@ class BithumenIndexerDefinition(BaseIndexerDefinition):
         self,
         payload: IndexerDefinitionLoginPayload,
     ) -> httpx.Response:
+        # A példány fiókváltáskor is él: a H&R-listát a most belépő fiók azonosítójával kérjük.
+        self._cached_user_id = None
         return await self._client.post(
             self.login_path,
             data={

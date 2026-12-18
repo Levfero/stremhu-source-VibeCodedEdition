@@ -318,7 +318,13 @@ def parse_extra(value: str | None) -> ParsedExtra:
         key, value = key_value
 
         if key == "skip":
-            skip = int(value)
+            try:
+                skip = int(value)
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="A „skip” paraméter csak egész szám lehet.",
+                ) from None
         elif key == "search":
             search = value
         elif key == "genre":

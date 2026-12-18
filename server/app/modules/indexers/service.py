@@ -114,11 +114,7 @@ class IndexersService:
     ) -> IndexerAccountModel:
         indexer_definition = self._indexer_definitions_service.get_by_id(indexer_id)
 
-        if (
-            "download_full_torrent" in payload.model_fields_set
-            and payload.download_full_torrent
-            != indexer_definition.requires_full_download
-        ):
+        if "download_full_torrent" in payload.model_fields_set:
             if (
                 indexer_definition.requires_full_download
                 and payload.download_full_torrent is not True
@@ -133,12 +129,16 @@ class IndexersService:
             if payload.download_full_torrent is not None:
                 full_download = payload.download_full_torrent
 
-            self._torrents_service.bulk_update_by_indexer_id(
-                indexer_id=indexer_id,
-                payload=TorrentUpdate(
-                    full_download=full_download,
-                ),
-            )
+            # A felület minden mentéskor elküldi ezt a mezőt. A meglévő torrentek csak tényleges
+            # változáskor állnak át, így más beállítás mentése nem írja felül az egyedi értékeiket.
+            indexer_account = self._indexer_accounts_service.get_by_id(indexer_id)
+            if full_download != indexer_account.download_full_torrent:
+                self._torrents_service.bulk_update_by_indexer_id(
+                    indexer_id=indexer_id,
+                    payload=TorrentUpdate(
+                        full_download=full_download,
+                    ),
+                )
 
         return self._indexer_accounts_service.update(indexer_id, payload)
 

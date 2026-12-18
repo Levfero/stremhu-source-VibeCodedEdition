@@ -282,7 +282,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-18, feliratforrás-jelölés a `feature/borrowed-subtitle-label` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1135 passed**.
+Utolsó ellenőrzött eredmény (2026-12-18, igazolt audithibák javítása a `fix/audit-confirmed-bugs` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1169 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -293,7 +293,7 @@ npm run format
 npm run build
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-17, CL-05/CL-07/CL-08 audit-javítások a `fix/audit-short-term-remainder` ágon): vitest 11 tesztfájl / 39 teszt, lint, format és build sikeres.
+`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-18, igazolt audithibák javítása a `fix/audit-confirmed-bugs` ágon): vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres.
 
 **Dokumentáció**
 - Belépési pont: [docs/README.md](./docs/README.md)
@@ -309,6 +309,7 @@ npm run build
 - Relay seed-megtartás és hideg visszatérés: [docs/feature/relay-seed-retention.md](./docs/feature/relay-seed-retention.md)
 - Audit-javítások (HH-1, HH-2, HH-4): [docs/feature/audit-high-impact.md](./docs/feature/audit-high-impact.md)
 - Audit-javítások (HH-3, BM-5, CL-09, TO-8): [docs/feature/audit-hh3-bm5-cl09-to8.md](./docs/feature/audit-hh3-bm5-cl09-to8.md)
+- Igazolt audithibák javítása (teljes letöltés átállítása, H&R-lista, kijelentkezés, évtartományok, felhasználókezelés): [docs/feature/audit-confirmed-bugs.md](./docs/feature/audit-confirmed-bugs.md)
 
 ---
 

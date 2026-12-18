@@ -3,7 +3,8 @@ import codecs
 import re
 
 _STYLE_TAG_REGEX = re.compile(r"\{.*?\}")
-_DRAWING_TAG_REGEX = re.compile(r"\{\\p[1-9]")
+# Rajzmód váltása: \p1 és nagyobb bekapcsolja, \p0 kikapcsolja (a \pos és a \pbo nem ilyen)
+_DRAWING_MODE_REGEX = re.compile(r"\\p(\d+)")
 # Kooperatív feldolgozás szeletméretei: ennyi munka után visszaadja a vezérlést
 # az event loopnak (dekódolás bájtban, konverzió karakterben).
 _DECODE_BYTES_PER_SLICE = 256 * 1024
@@ -53,6 +54,27 @@ def _format_ts(ts: str) -> str:
     return f"{h}:{m}:{s.zfill(2)}.000"
 
 
+def _strip_tags_and_drawings(text: str) -> str:
+    """Törli a stíluscímkéket (pl. {\\pos(100,200)}) és a rajzmódban álló szöveget.
+
+    A rajzmódot a címkeblokkon belül bárhol be lehet kapcsolni (pl. {\\an7\\p1}); ami utána
+    áll a következő \\p0-ig, az vektorrajz („m 0 0 l 100 0”), nem felirat.
+    """
+    parts: list[str] = []
+    drawing = False
+    position = 0
+    for tag in _STYLE_TAG_REGEX.finditer(text):
+        if not drawing:
+            parts.append(text[position : tag.start()])
+        levels = _DRAWING_MODE_REGEX.findall(tag.group())
+        if levels:
+            drawing = int(levels[-1]) > 0
+        position = tag.end()
+    if not drawing:
+        parts.append(text[position:])
+    return "".join(parts)
+
+
 class _AssToVttConverter:
     """Soronként feldolgozó ASS→VTT állapotgép; a szakaszállapot a hívások között megmarad."""
 
@@ -71,16 +93,10 @@ class _AssToVttConverter:
             if clean_line.startswith(("Dialogue:", "dialogue:")):
                 parts = clean_line.split(",", 9)
                 if len(parts) >= 10:
-                    text = parts[9]
-                    # Rajzolt alakzatok (vektor rajzok, pl. {\p1}m 0 0...{\p0}) kizárása
-                    if _DRAWING_TAG_REGEX.search(text):
-                        continue
-
                     start = parts[1].strip()
                     end = parts[2].strip()
 
-                    # Stílus címkék törlése (pl. {\pos(100,200)}, {\c&H0000FF&})
-                    text = _STYLE_TAG_REGEX.sub("", text)
+                    text = _strip_tags_and_drawings(parts[9])
                     # Sortörések és nem törő szóközök (\h) normalizálása
                     text = (
                         text.replace(r"\h", " ")

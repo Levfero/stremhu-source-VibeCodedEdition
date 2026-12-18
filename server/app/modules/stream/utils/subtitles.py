@@ -1,14 +1,18 @@
 import asyncio
 import codecs
 import re
+from collections.abc import AsyncGenerator, Callable
+from contextlib import aclosing
 
 _STYLE_TAG_REGEX = re.compile(r"\{.*?\}")
 # Rajzmód váltása: \p1 és nagyobb bekapcsolja, \p0 kikapcsolja (a \pos és a \pbo nem ilyen)
 _DRAWING_MODE_REGEX = re.compile(r"\\p(\d+)")
-# Kooperatív feldolgozás szeletméretei: ennyi munka után visszaadja a vezérlést
-# az event loopnak (dekódolás bájtban, konverzió karakterben).
-_DECODE_BYTES_PER_SLICE = 256 * 1024
-_CHARS_PER_SLICE = 32 * 1024
+# Ennyi bájt feldolgozása után a konverzió visszaadja a vezérlést az event loopnak.
+_BYTES_PER_SLICE = 32 * 1024
+
+
+class SubtitleTooLargeError(Exception):
+    """A konverzió eredménye vagy egyetlen sora túllépte a memóriában tartható méretet."""
 
 
 def decode_subtitle_text(raw_bytes: bytes) -> str:
@@ -18,25 +22,6 @@ def decode_subtitle_text(raw_bytes: bytes) -> str:
         return raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
         return raw_bytes.decode("cp1250", errors="replace")
-
-
-async def _decode_in_slices(raw_bytes: bytes, encoding: str, errors: str) -> str:
-    decoder = codecs.getincrementaldecoder(encoding)(errors=errors)
-    parts: list[str] = []
-    for start in range(0, len(raw_bytes), _DECODE_BYTES_PER_SLICE):
-        end = start + _DECODE_BYTES_PER_SLICE
-        parts.append(decoder.decode(raw_bytes[start:end], final=end >= len(raw_bytes)))
-        await asyncio.sleep(0)
-    parts.append(decoder.decode(b"", final=True))
-    return "".join(parts)
-
-
-async def decode_subtitle_text_cooperative(raw_bytes: bytes) -> str:
-    """A ``decode_subtitle_text`` szabálya szeletenkénti dekódolással (azonos eredmény)."""
-    try:
-        return await _decode_in_slices(raw_bytes, "utf-8-sig", "strict")
-    except UnicodeDecodeError:
-        return await _decode_in_slices(raw_bytes, "cp1250", "replace")
 
 
 def _format_ts(ts: str) -> str:
@@ -79,8 +64,11 @@ class _AssToVttConverter:
     """Soronként feldolgozó ASS→VTT állapotgép; a szakaszállapot a hívások között megmarad."""
 
     def __init__(self) -> None:
-        self._lines = ["WEBVTT\n"]
+        self._cues: list[tuple[str, str, str]] = []
+        # Szövegenként az utolsó felirat helye: az érintkező ismétlődések összevonásához.
+        self._last_by_text: dict[str, int] = {}
         self._in_events = False
+        self.text_size = 0
 
     def feed(self, lines: list[str]) -> None:
         for line in lines:
@@ -106,12 +94,26 @@ class _AssToVttConverter:
                     )
 
                     if text:
-                        self._lines.append(
-                            f"{_format_ts(start)} --> {_format_ts(end)}\n{text}\n"
-                        )
+                        self._add(_format_ts(start), _format_ts(end), text)
+
+    def _add(self, start: str, end: str, text: str) -> None:
+        """Felveszi a feliratot; az ugyanolyan szövegű, érintkező vagy átfedő előzőt meghosszabbítja.
+
+        A díszített anime-feliratok ugyanazt a táblát több rétegben és képkockánként külön sorban
+        írják le. VTT-ben a díszítés elvész, így ezek csak egymásra halmozott másolatok lennének.
+        """
+        index = self._last_by_text.get(text)
+        if index is not None:
+            previous_start, previous_end, _ = self._cues[index]
+            if previous_start <= start <= previous_end:
+                self._cues[index] = (previous_start, max(previous_end, end), text)
+                return
+        self._last_by_text[text] = len(self._cues)
+        self._cues.append((start, end, text))
+        self.text_size += len(text)
 
     def result(self) -> str:
-        return "\n".join(self._lines)
+        return "\n".join(["WEBVTT\n", *(f"{start} --> {end}\n{text}\n" for start, end, text in self._cues)])
 
 
 def ass_to_vtt(content: str) -> str:
@@ -121,22 +123,51 @@ def ass_to_vtt(content: str) -> str:
     return converter.result()
 
 
-async def ass_to_vtt_cooperative(
-    content: str, chars_per_slice: int = _CHARS_PER_SLICE
-) -> str:
-    """Az ``ass_to_vtt``-vel azonos kimenet, de szeletenként visszaadja a vezérlést.
+async def ass_chunks_to_vtt(
+    open_chunks: Callable[[], AsyncGenerator[bytes]], max_chars: int
+) -> tuple[str, bool]:
+    """Érkezés közben alakítja át az ASS/SSA bájtfolyamot; a teljes fájl sosem kerül a memóriába.
 
-    Nagy (több MB-os) feliratnál így az event loop a konverzió alatt is kiszolgál
-    más kéréseket; szál vagy külön processz nem kell hozzá. A szeletek mindig
-    ``\\n`` után végződnek: ez egyetlen kétkarakteres sorvég (``\\r\\n``) második
-    fele sem lehet, így a szeletenkénti ``splitlines`` a teljes szövegével azonos.
+    Visszatérés: a WebVTT szövege, és hogy volt-e tartalom a forrásban. A kimenet azonos az
+    ``ass_to_vtt(decode_subtitle_text(...))`` eredményével. Hibás UTF-8-nál a folyamot elölről
+    kezdi Windows-1250 szerint. A szeletek között visszaadja a vezérlést, így az event loop
+    nagy feliratnál is kiszolgál más kéréseket. Legfeljebb nagyjából ``max_chars`` karaktert tart meg.
     """
+    try:
+        return await _convert_chunks(open_chunks, max_chars, "utf-8-sig", "strict")
+    except UnicodeDecodeError:
+        return await _convert_chunks(open_chunks, max_chars, "cp1250", "replace")
+
+
+async def _convert_chunks(
+    open_chunks: Callable[[], AsyncGenerator[bytes]], max_chars: int, encoding: str, errors: str
+) -> tuple[str, bool]:
+    decoder = codecs.getincrementaldecoder(encoding)(errors=errors)
     converter = _AssToVttConverter()
-    pos, size = 0, len(content)
-    while pos < size:
-        cut = content.find("\n", pos + chars_per_slice - 1)
-        end = size if cut == -1 else cut + 1
-        converter.feed(content[pos:end].splitlines())
-        pos = end
-        await asyncio.sleep(0)
-    return converter.result()
+    has_content = False
+    tail: list[str] = []  # az utolsó, még be nem fejezett sor darabjai
+    tail_size = 0
+
+    def feed(data: bytes, final: bool = False) -> None:
+        nonlocal tail, tail_size
+        text = decoder.decode(data, final)
+        # Mindig ``\n`` után vágunk: ez egyetlen kétkarakteres sorvég második fele sem lehet,
+        # így a részenkénti ``splitlines`` a teljes szövegével azonos.
+        cut = len(text) if final else text.rfind("\n") + 1
+        if cut or final:
+            converter.feed("".join([*tail, text[:cut]]).splitlines())
+            tail, tail_size = [], 0
+        if cut < len(text):
+            tail.append(text[cut:])
+            tail_size += len(text) - cut
+        if converter.text_size + tail_size > max_chars:
+            raise SubtitleTooLargeError
+
+    async with aclosing(open_chunks()) as chunks:
+        async for chunk in chunks:
+            has_content = has_content or bool(chunk.strip())
+            for start in range(0, len(chunk), _BYTES_PER_SLICE):
+                feed(chunk[start : start + _BYTES_PER_SLICE])
+                await asyncio.sleep(0)
+    feed(b"", final=True)
+    return converter.result(), has_content

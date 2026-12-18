@@ -31,14 +31,14 @@ def get_subtitle(monkeypatch):
     monkeypatch.setattr(stream_router, "isolated_db_session", fixture_db)
     monkeypatch.setattr(stream_router, "create_auth_service", lambda db: auth)
 
-    def call(source: bytes):
+    def call(source: bytes, missing: int = 0):
         async def read(**_):
             async def chunks():
                 yield source
 
             return chunks()
 
-        file = Mock(size=len(source), stream=AsyncMock(side_effect=read))
+        file = Mock(size=len(source) + missing, stream=AsyncMock(side_effect=read))
         file.name = "titkos-cim.ass"
         service = Mock()
         service.prepare_for_stream = AsyncMock(return_value=(parse_range_header(len(source), None), file))
@@ -83,6 +83,17 @@ def test_subtitle_above_the_size_limit_is_rejected_and_logged(get_subtitle, capl
     assert response.status_code == 422
     assert "result=too-large indexer=ncore torrent=123 file_index=4" in caplog.text
     assert "titkos-cim" not in caplog.text
+
+
+def test_interrupted_source_is_temporary_not_unconvertible(get_subtitle, caplog):
+    with caplog.at_level(logging.WARNING):
+        response = get_subtitle(b"[Events]\n" + DIALOGUE, missing=1)
+
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "5"
+    assert "operation=subtitle-collect" in caplog.text
+    # A félbemaradt eredmény nem kerülhet a gyorsítótárba.
+    assert get_subtitle(b"[Events]\n" + DIALOGUE).text.count("-->") == 1
 
 
 def test_heavily_typeset_anime_subtitle_fits_the_default_limit(get_subtitle):

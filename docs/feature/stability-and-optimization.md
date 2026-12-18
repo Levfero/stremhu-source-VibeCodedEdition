@@ -667,6 +667,8 @@ V7 zaj- és GC-diagnosztika (felhasználói döntés alapján): az [előre regis
 - **Konverzió:** ~32 K karakteres szeletekben, mindig `\n` után vágva. Kétkarakteres sorvég (`\r\n`) így nem vágódhat el, ezért a kimenet a szinkron konverterével bájtazonos.
 - **Vezérlés:** a szeletek között `await asyncio.sleep(0)` adja vissza az event loopnak; szál vagy processz nincs.
 
+> **2026-12-18:** a páros helyére az `ass_chunks_to_vtt` lépett, amely a forrást be sem gyűjti, hanem olvasás közben, 32 KiB-os szeletekben alakítja át. A dekódolás szabálya, az `\n` utáni vágás és a vezérlés visszaadása változatlan. Az alábbi mérések a korábbi párosra vonatkoznak ([leírás](torrent-subtitles.md#korlátok)).
+
 Feltáró próbák után rögzítettük a szeletméreteket:
 - 1000 soros szeletekkel a határeset ~19 ms maradt, mert az egyben futó dekódolás 7,4 ms, a sorokra bontás 7,2 ms volt.
 - Mindkettő szeletelésével lett ~2,5 ms.

@@ -41,6 +41,8 @@ class SeriesParser:
         r"\b(\d{1,4})\s*[-–—]\s*(\d{1,4})\b",
         re.IGNORECASE,
     )
+    # A vetítés éveit jelölő tartomány (pl. 1999-2000), nem epizódoké
+    PATTERN_YEAR_RANGE = re.compile(r"\b(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}\b")
 
     PATTERN_R_FORMAT = re.compile(
         r"\br([1-9])[ ._-]*(?:e|ep|episode|[-–—]|\s)\s*(\d{1,4})(?:-(?:e|ep|episode)?[ ._-]?(\d{1,4}))?\b",
@@ -256,15 +258,16 @@ class SeriesParser:
             text = self.PATTERN_FALLBACK_EPISODE.sub(" ", text)
 
         if not episodes:
+            text = self.PATTERN_YEAR_RANGE.sub(" ", text)
             range_match = self.PATTERN_NUMERIC_RANGE.search(text)
             if range_match:
                 start_n, end_n = int(range_match.group(1)), int(range_match.group(2))
-                if 0 < end_n - start_n <= 250 and not (1900 <= start_n <= 2050 and end_n <= 31):
+                if 0 < end_n - start_n <= 250:
                     episodes = self._expand_range(str(start_n), str(end_n))
                     text = self.PATTERN_NUMERIC_RANGE.sub(" ", text)
 
         if not episodes:
-            raw_lower = getattr(self, "raw_name", "").lower()
+            raw_lower = self.PATTERN_YEAR_RANGE.sub(" ", getattr(self, "raw_name", "").lower())
             dash_match = self.PATTERN_ANIME_DASH_EPISODE.search(text) or (
                 self.PATTERN_ANIME_DASH_EPISODE.search(raw_lower) if raw_lower else None
             )

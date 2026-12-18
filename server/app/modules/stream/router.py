@@ -402,6 +402,14 @@ async def stream_subtitle(
 
         if convert_to_vtt:
             if file.size > config.subtitle_max_source_bytes:
+                logger.warning(
+                    "operation=subtitle-convert result=too-large indexer=%s torrent=%s file_index=%s source_bytes=%s limit=%s",
+                    stream_token.indexer_id,
+                    stream_token.torrent_id,
+                    stream_token.file_index,
+                    file.size,
+                    config.subtitle_max_source_bytes,
+                )
                 return Response(
                     status_code=422,
                     content="A felirat túl nagy a konverzióhoz.",

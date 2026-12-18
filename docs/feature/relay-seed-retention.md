@@ -137,14 +137,14 @@ Az upstream funkcióeredet-baseline (`s4pp1/stremhu-source@8c99c7d`) helyben ell
 
 Önálló funkcionális diagnosztika (`is_measurement: false`) a lokális Docker-image-ben (`libtorrent 2.1.3.0`, `--network none`, 2 × 128 MiB többepizódos szintetikus torrent, 4 MiB darabméret, 8 külön loopback seed-folyamat + 1 pre-seeded üresjáratú `Show-Idle.mkv` torrent): [`scripts/probe_sp_libtorrent_seed_retention.py`](../../scripts/probe_sp_libtorrent_seed_retention.py).
 
-Mentett bizonyítékfájlok a [`docs/feature/relay-seed-retention/evidence/`](relay-seed-retention/evidence/) könyvtárban:
-- [`g1-seed-retention-probe-v1.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v1.json) (9 ág: `BASE`, `R-A`..`R-G`)
-- [`g1-seed-retention-probe-v2-rh.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v2-rh.json) (`BASE`, `R-H` `piece_priority`, `R-I` `+reannounce`, `state` mező)
-- [`g1-seed-retention-probe-v3-diag.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v3-diag.json) (`BASE_diag`, `F0_unique_peer_id`, `R-J` `pause/resume`, `R-K` `connect_peer`, `list_peers`/`list_seeds`)
-- [`g1-seed-retention-probe-v4-log.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v4-log.json) (`R-L`/`R-M` — igazolta: `handle.clear_peers` nem létezik a `2.1.3.0` bindingban)
-- [`g1-seed-retention-probe-v5-tlog.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v5-tlog.json) (`F0_unique_peer_id` tiszta `torrent_log_alert` + `handle_methods` lista)
-- [`g1-seed-retention-probe-v6-wake.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v6-wake.json) (`R-O`..`R-R` per-torrent kísérletek + nyertes **`R-S`**)
-- [`g1-seed-retention-probe-v7-lifecycle.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v7-lifecycle.json) és [`g1-seed-retention-probe-v7-s3fix.json`](relay-seed-retention/evidence/g1-seed-retention-probe-v7-s3fix.json) (`S3` fastresume-újratöltés: először `alert.params` UAF/metaadat-hiba feltárása, majd `bencode`/`read_resume_data` + `ti` fix igazolása)
+Mentett bizonyítékfájlok a [`docs/feature/relay-seed-retention/evidence/`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/tree/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence) könyvtárban:
+- [`g1-seed-retention-probe-v1.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v1.json) (9 ág: `BASE`, `R-A`..`R-G`)
+- [`g1-seed-retention-probe-v2-rh.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v2-rh.json) (`BASE`, `R-H` `piece_priority`, `R-I` `+reannounce`, `state` mező)
+- [`g1-seed-retention-probe-v3-diag.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v3-diag.json) (`BASE_diag`, `F0_unique_peer_id`, `R-J` `pause/resume`, `R-K` `connect_peer`, `list_peers`/`list_seeds`)
+- [`g1-seed-retention-probe-v4-log.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v4-log.json) (`R-L`/`R-M` — igazolta: `handle.clear_peers` nem létezik a `2.1.3.0` bindingban)
+- [`g1-seed-retention-probe-v5-tlog.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v5-tlog.json) (`F0_unique_peer_id` tiszta `torrent_log_alert` + `handle_methods` lista)
+- [`g1-seed-retention-probe-v6-wake.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v6-wake.json) (`R-O`..`R-R` per-torrent kísérletek + nyertes **`R-S`**)
+- [`g1-seed-retention-probe-v7-lifecycle.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v7-lifecycle.json) és [`g1-seed-retention-probe-v7-s3fix.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/g1-seed-retention-probe-v7-s3fix.json) (`S3` fastresume-újratöltés: először `alert.params` UAF/metaadat-hiba feltárása, majd `bencode`/`read_resume_data` + `ti` fix igazolása)
 
 | Ág | Forrás JSON | Ep-2 darab 32 várakozás (s) | `redundant_disconnects` | Összes handshake | Végső darabszám | `list_peers` / `cc` | Idle torrent peak / final | Értékelés |
 |---|---|---:|---:|---:|---:|---|---|---|
@@ -174,7 +174,7 @@ Valós lokális Docker Desktop környezetben (`benchmark_sp_playback_controller.
 - **Baseline image (`C_before`):** `stremhu-source:relay-retention-base` = `sha256:ab3fed24e1e52c511a61ce84e352f3f16f19161a3eaac13adc30e3922e53a82d` (`origin/main@9c045836` tiszta worktree-jéből építve)
 - **Jelölt image (`C_after` / `C0` / `C1`):** `stremhu-source:relay-retention-test` = `sha256:d9e60fd4842e034285f3202c689c3429aeff4ea8aa6214bfaa95f4250edae8ca` (`fix/relay-seed-retention`)
 
-### 1. Continuous Ep-1 → Ep-2 ([`rr_plan_continuous.json`](relay-seed-retention/evidence/rr_plan_continuous.json), [`rr_results_continuous.jsonl`](relay-seed-retention/evidence/rr_results_continuous.jsonl))
+### 1. Continuous Ep-1 → Ep-2 ([`rr_plan_continuous.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/rr_plan_continuous.json), [`rr_results_continuous.jsonl`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/rr_results_continuous.jsonl))
 
 | Kar | Cella / ism. | Ep-2 indulás `time_to_start_s` (s) | Ep-2 TTFB (s) | Ep-1 akadások (db / s) | Fel nem használt (B) | App traceback | Hiba |
 |---|---|---:|---:|---|---:|---:|---|
@@ -187,7 +187,7 @@ Valós lokális Docker Desktop környezetben (`benchmark_sp_playback_controller.
 | `C_before` | `thin-4m` / 1 | **120,175** | `None` | 5 / 15,100 | −1 015 808 | **4** | `RemoteProtocolError` (0 B) |
 | `C_after` | `thin-4m` / 1 | **7,774** | **3,993** | 6 / 10,375 | 16 465 920 | **0** | — |
 
-### 2. Chunked Ep-1 → Ep-2 (`--chunk-mib 2`, [`rr_plan_chunked.json`](relay-seed-retention/evidence/rr_plan_chunked.json), [`rr_results_chunked.jsonl`](relay-seed-retention/evidence/rr_results_chunked.jsonl))
+### 2. Chunked Ep-1 → Ep-2 (`--chunk-mib 2`, [`rr_plan_chunked.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/rr_plan_chunked.json), [`rr_results_chunked.jsonl`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/rr_results_chunked.jsonl))
 
 | Kar | Cella / ism. | Ep-2 indulás `time_to_start_s` (s) | Ep-2 TTFB (s) | Fel nem használt (B) | App traceback | Hiba |
 |---|---|---:|---:|---:|---:|---|
@@ -196,7 +196,7 @@ Valós lokális Docker Desktop környezetben (`benchmark_sp_playback_controller.
 | `C_before` | `chunked-fast-4m` / 1 | **120,180** | `None` | 18 448 384 | **4** | `RemoteProtocolError` (0 B) |
 | `C_after` | `chunked-fast-4m` / 1 | **4,035** | **2,893** | 61 980 672 | **0** | — |
 
-### 3. Feloldott `next-episode-prefetch` kapu (`RELAY_PEER_RETENTION=true` mindkét karon, [`rr_plan_prefetch_unblocked.json`](relay-seed-retention/evidence/rr_plan_prefetch_unblocked.json), [`rr_results_prefetch_unblocked.jsonl`](relay-seed-retention/evidence/rr_results_prefetch_unblocked.jsonl))
+### 3. Feloldott `next-episode-prefetch` kapu (`RELAY_PEER_RETENTION=true` mindkét karon, [`rr_plan_prefetch_unblocked.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/rr_plan_prefetch_unblocked.json), [`rr_results_prefetch_unblocked.jsonl`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/rr_results_prefetch_unblocked.jsonl))
 
 | Kar | Ism. | Ep-2 indulás `time_to_start_s` (s) | Ep-2 TTFB (s) | Ep-1 akadások (db / s) | Kért Ep-2 darabok | Fel nem használt (B) | App traceback |
 |---|---:|---:|---:|---|---|---:|---:|

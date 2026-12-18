@@ -100,6 +100,7 @@ Különösen: az M01–M18 állapotjelentés és a CR01–CR19 audit más munkak
 <a id="doc-dokumentum-karbantartasa"></a>
 ## Dokumentum karbantartása
 
+- **Nyers mérési adat nem kerül a repóba.** A dokumentum a következtetést és a lényeges számokat tartalmazza. A 2026-12-18 előtti mérések a Git-előzményekben maradtak, a dokumentumok az akkori commitra mutató állandó hivatkozással érik el őket.
 - Minden fájl egyértelmű címmel, típussal, státusszal, célközönséggel, kulcsszavakkal és kapcsolódó forrásokkal kezdődjön. A `structure_reviewed` csak szerkezeti felülvizsgálatot jelöl; `source_commit` csak valóban rögzített forrásállapot legyen, ismeretlennél `null`.
 - Egyetlen H1 cím; témák H2, részletek H3/H4. Kódblokkon belüli `#` nem címsor. Hosszú fájlokhoz rövid tartalomjegyzék és stabil szakaszazonosítók tartozzanak; CR-azonosítók ne változzanak.
 - Új funkcióhoz a [sablont](templates/feature.md) használd arányosan. Ne töltsd ki feltételezett eredménnyel. Ismeretlen baseline/teszt/státusz legyen nyíltan jelölve.

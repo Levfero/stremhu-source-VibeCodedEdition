@@ -19,3 +19,6 @@ junit.xml
 .env.*
 !server/.env.example
 tools/load/results/*.jsonl
+
+# Nyers mérési adat nem kerül a repóba; a következtetést a dokumentum tartalmazza.
+docs/**/evidence/

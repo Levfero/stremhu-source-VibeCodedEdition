@@ -153,11 +153,11 @@ A 35 célzott teszt lefedi:
 
 - **Image:** `stremhu-source:ne` (`sha256:a5cd281dc186a36470ff30cc6d3ace2d69982923c90acd6cc4d5a634a4912518`)
 - **Karok:** `C0` = `NEXT_EPISODE_PREFETCH=false`, `C1` = `NEXT_EPISODE_PREFETCH=true` (azonos image, belső Docker-hálózat, 2×128 MiB többepizódos szintetikus torrent, 4 MiB darabméret, 8 szintetikus peer).
-- **Tervek és nyers eredmények:** [`docs/feature/next-episode-prefetch/evidence/`](next-episode-prefetch/evidence/)
+- **Tervek és nyers eredmények:** [`docs/feature/next-episode-prefetch/evidence/`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/tree/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/next-episode-prefetch/evidence)
 
 ### 1. `phase1-only` darab- és korlátbizonyíték (`ne_results_phase1only.jsonl`)
 
-Paraméterek: `--phase1-only --bitrate-mbit 22 --buffer-s 8`, `fast` profil (`8 × 1 MB/s`, `20 ms` RTT), `tracker_interval = 10` s ([`ne_plan_phase1only.json`](next-episode-prefetch/evidence/ne_plan_phase1only.json), [`ne_results_phase1only.jsonl`](next-episode-prefetch/evidence/ne_results_phase1only.jsonl)):
+Paraméterek: `--phase1-only --bitrate-mbit 22 --buffer-s 8`, `fast` profil (`8 × 1 MB/s`, `20 ms` RTT), `tracker_interval = 10` s ([`ne_plan_phase1only.json`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/next-episode-prefetch/evidence/ne_plan_phase1only.json), [`ne_results_phase1only.jsonl`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/next-episode-prefetch/evidence/ne_results_phase1only.jsonl)):
 
 | Futás | Kar / ism. | Kért Ep-2 darabok (összes peer uniója) | Ep-1 TTFB (s) | Ep-1 akadások (db / s) | Fel nem használt (B) | Seed elküldött (B) | App traceback |
 |---|---|---|---|---|---|---|---|
@@ -173,8 +173,8 @@ Paraméterek: `--phase1-only --bitrate-mbit 22 --buffer-s 8`, `fast` profil (`8 
 
 ### 2. `continuous` és `chunked` kapu állapota (eredetileg blokkolva, azóta feloldva)
 
-- **`continuous` ([`ne_results_continuous.jsonl`](next-episode-prefetch/evidence/ne_results_continuous.jsonl)):** már a `C0` (`NEXT_EPISODE_PREFETCH=false`, `a8d789`) rep-0 futás is elbukott (`samples = 92`, ~160 s): Phase 1 lefutott (`134 217 728` B), majd Phase 2-ben `get_piece_data(32)` elérte a 120 s-os `relay_piece_timeout_seconds` korlátot, a stream 0 bájtnál bezárult → `RemoteProtocolError: received 0 bytes, expected 134217728`.
-- **`chunked` ([`ne_results_chunked.jsonl`](next-episode-prefetch/evidence/ne_results_chunked.jsonl)):** a `C0` rep-0 futás (`82cf0d`) már Phase 1 legelején (`samples = 1`, ~1,5 s) `httpx` hibával elszállt (a chunked tesztkliens saját indulási hibája, külön vizsgálandó a kapu újraindításakor).
+- **`continuous` ([`ne_results_continuous.jsonl`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/next-episode-prefetch/evidence/ne_results_continuous.jsonl)):** már a `C0` (`NEXT_EPISODE_PREFETCH=false`, `a8d789`) rep-0 futás is elbukott (`samples = 92`, ~160 s): Phase 1 lefutott (`134 217 728` B), majd Phase 2-ben `get_piece_data(32)` elérte a 120 s-os `relay_piece_timeout_seconds` korlátot, a stream 0 bájtnál bezárult → `RemoteProtocolError: received 0 bytes, expected 134217728`.
+- **`chunked` ([`ne_results_chunked.jsonl`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/next-episode-prefetch/evidence/ne_results_chunked.jsonl)):** a `C0` rep-0 futás (`82cf0d`) már Phase 1 legelején (`samples = 1`, ~1,5 s) `httpx` hibával elszállt (a chunked tesztkliens saját indulási hibája, külön vizsgálandó a kapu újraindításakor).
 - **Akkori következmény:** a `NEXT_EPISODE_PREFETCH` alapértéke a seed-bontási viselkedés javításáig **`false`** maradt.
 - **Blokkoló feloldva (#40):** a [relay seed-megtartás referencia](relay-seed-retention.md#doc-gate) Stage-2 Docker Desktop A/B kapuja (`RELAY_PEER_RETENTION=true`) `PASS`: a `continuous` és `chunked` futások 0 hibával és 0 tracebackkel lefutottak, a feloldott `prefetch_unblocked` kapun pedig `C1` (`NEXT_EPISODE_PREFETCH=true`) medián Ep-2 indulása **0,035 s** lett (TTFB **0,016–0,018 s**), szemben a `C0` **4,189 s**-os értékével (TTFB 0,776–2,187 s). Ezután a #41 mindkét kapcsolót alapértelmezetten bekapcsolta (TODO-02).
 

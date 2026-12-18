@@ -311,16 +311,16 @@ A tesztkörnyezetben elvégzett független, szekvenciális A/B/C mérés az alá
 
 | Modul | Leírás és Invariánsok | Érintett Fájlok |
 | :--- | :--- | :--- |
-| **M01** | Singleflight feladat-megszakítás védelem (asyncio.shield + waiters tracking). Egyetlen várakozó kliens lekapcsolódása nem szakítja meg a közös háttérkeresést. | common/singleflight.py, stremio/service.py, torrent_source_provider/service.py |
-| **M02** | Relay darabolvasások határideje és lezárása (PieceReadAbortedError, graceful shutdown és lezáratlan request cleanup). | config.py, relay/service.py, main.py |
+| **M01** | A singleflight-feladat védelme a megszakítás ellen (asyncio.shield + a várakozók nyilvántartása). Egyetlen várakozó kliens lekapcsolódása nem szakítja meg a közös háttérkeresést. | common/singleflight.py, stremio/service.py, torrent_source_provider/service.py |
+| **M02** | A relay darabolvasásainak határideje és lezárása (PieceReadAbortedError, szabályos leállítás, a lezáratlan kérések takarítása). | config.py, relay/service.py, main.py |
 | **M03** | Katalógus szűrés feltétel nélküli érvényesítése: üres szűrési eredmény sem állítja vissza a tiltott típusokat. | stremio/catalogs_service.py |
 | **M04** | Fájlszintű deduplikáció (info_hash, file_index) kulccsal. Eltérő hash esetén nincs összevonás; forráskonzisztencia: a letöltött forrás URL-je és attribútumai érvényesülnek. | torrent_streams/service.py |
 | **M05** | Cache kulcsok, generációk és invalidálás. In-flight generációellenőrzés (régi keresés nem írhat felül beállításváltás után). | stremio/service.py, indexers/service.py |
 | **M06** | TVDB resolver: FMA/Brotherhood téves alias megszüntetése; is_animation megőrzése Cinemeta cache-hit esetén is. | stremio/tvdb_resolver.py |
-| **M07** | Felirat streamelés edzés: adatbájt-teljesség ellenőrzés (len == file.size), 32MB cache memória korlát, RFC 6266 fejléc, referenciaszámlált KeyedLock. | stream/router.py, relay/entities.py |
+| **M07** | A feliratstreamelés megerősítése: az adatbájtok teljességének ellenőrzése (len == file.size), 32 MB-os memóriakorlát a cache-re, RFC 6266 szerinti fejléc, referenciaszámlált KeyedLock. | stream/router.py, relay/entities.py |
 | **M08** | Monotonic időkeret (deadline = 20s) a másodlagos keresési ciklusban; timeout esetén nem futunk végtelen fallbackbe. | torrent_streams/service.py |
-| **M09** | Méltányos jelöltfeldolgozás (fair interleaving) a merev top 30 seeder vágás helyett trackerenkénti körforgással (max 40 elemig). | torrent_source_provider/service.py |
-| **M10** | Torrentletöltés Singleflight (indexer_id:torrent_id), és atomi ON CONFLICT DO NOTHING beszúrás SQLite-ban. | torrent_source_provider/service.py, torrent_files/repository.py, torrent_files/isolated_service.py |
+| **M09** | Méltányos jelöltfeldolgozás (fair interleaving): a seederszám szerinti merev top 30-as vágás helyett trackerenkénti körforgás (legfeljebb 40 elemig). | torrent_source_provider/service.py |
+| **M10** | Singleflight a torrentletöltéshez (indexer_id:torrent_id) és atomi ON CONFLICT DO NOTHING beszúrás az SQLite-ban. | torrent_source_provider/service.py, torrent_files/repository.py, torrent_files/isolated_service.py |
 | **M11** | Range RFC 9110 teljes támogatás (Content-Range: bytes */N 416-os kódnál, overflow védelem) és minden kérésre érvényes fájlvalidáció (require_subtitle=True). | stream/service.py |
 | **M12** | Célzott állapotlekérés _sort_torrent_streams-ben felesleges teljes táblalekérdezés (get_torrents) nélkül; torrent file_progress() gyorsítótár. | torrent_streams/service.py |
 | **M13** | Relay prioritások: dinamikus kapcsolatlimit (max(torrent_connections_limit, 50)) aktív stream esetén, szálbiztos másolatok. | relay/entities.py, relay/service.py |

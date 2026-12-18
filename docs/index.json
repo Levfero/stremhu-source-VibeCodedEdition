@@ -2218,7 +2218,7 @@
       ],
       "source_commit": "b0642cef",
       "baseline": "fix/audit-high-impact@b0642cef (HH-1/HH-2 e78ad55e, HH-4 b0642cef); s4pp1/stremhu-source@8c99c7d (feature origin)",
-      "verification": "HH-1/HH-2 (e78ad55e): Vitest 8 fájl / 33 teszt (5 új interceptor-eset), lint, format, build sikeres; 2026-12-17. HH-4 (b0642cef): Ruff, basedpyright 0 hiba, pytest 1064 passed (6 új eset a test_request_id.py-ban, test_diagnostics assertion-ok igazítva); 2026-12-17",
+      "verification": "HH-1/HH-2 (e78ad55e): Vitest 8 fájl / 33 teszt (5 új interceptor-eset), lint, format, build sikeres; 2026-12-17. HH-4 (b0642cef): Ruff, basedpyright 0 hiba, pytest 1064 passed (6 új eset a test_request_id.py-ban, a test_diagnostics ellenőrzései igazítva); 2026-12-17",
       "structure_reviewed": "2026-12-17",
       "related_docs": [
         "docs/full-audit-2026-12-17.md",
@@ -2237,7 +2237,7 @@
       ],
       "sections": [
         { "title": "Cél és hatókör", "anchor": "doc-cel", "level": 2 },
-        { "title": "HH-1 — 401-válasz interceptor", "anchor": "doc-hh1", "level": 2 },
+        { "title": "HH-1 — a 401-es válaszok interceptora", "anchor": "doc-hh1", "level": 2 },
         { "title": "HH-2 — Űrlapvalidáció (NaN és tartomány)", "anchor": "doc-hh2", "level": 2 },
         { "title": "HH-4 — X-Request-ID middleware és naplókorreláció", "anchor": "doc-hh4", "level": 2 },
         { "title": "Tesztek és ellenőrzés", "anchor": "doc-tesztek", "level": 2 },
@@ -2247,7 +2247,7 @@
     {
       "path": "docs/feature/audit-hh3-bm5-cl09-to8.md",
       "doc_id": "feature-audit-hh3-bm5-cl09-to8",
-      "title": "Audit-javítások (HH-3, BM-5, CL-09, TO-8) — users perzisztencia, header-normalizálás, CSRF-döntés, scheduler-tesztek",
+      "title": "Audit-javítások (HH-3, BM-5, CL-09, TO-8) — users-perzisztencia, header-normalizálás, CSRF-döntés, scheduler-tesztek",
       "kind": "feature-reference",
       "status": "implemented",
       "audience": [
@@ -2268,7 +2268,7 @@
       ],
       "source_commit": "e0ec6007",
       "baseline": "origin/main@e0ec6007 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)",
-      "verification": "HH-3/BM-5/CL-09/TO-8 (fix/audit-hh3-bm5-cl09-to8, baseline e0ec6007): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1082 passed (57,20 s); két lépcsős review (SPEC-REVIEW-1, REVIEW-1) VERDICT: APPROVED (1. kör); 2026-12-17",
+      "verification": "HH-3/BM-5/CL-09/TO-8 (fix/audit-hh3-bm5-cl09-to8, baseline e0ec6007): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1082 passed (57,20 s); kétlépcsős review (SPEC-REVIEW-1, REVIEW-1) VERDICT: APPROVED (1. kör); 2026-12-17",
       "structure_reviewed": "2026-12-17",
       "related_docs": [
         "docs/feature/audit-high-impact.md",
@@ -2286,11 +2286,11 @@
       ],
       "sections": [
         { "title": "Cél és hatókör", "anchor": "doc-cel", "level": 2 },
-        { "title": "HH-3 — UsersService frissítés és api_key-regeneráció perzisztencia", "anchor": "doc-hh3", "level": 2 },
-        { "title": "BM-5 — capitalizált stream-header-segéd: szándékos upstream kompatibilitási workaround, megtartva",
+        { "title": "HH-3 — a UsersService frissítésének és az api_key újragenerálásának perzisztenciája", "anchor": "doc-hh3", "level": 2 },
+        { "title": "BM-5 — nagy kezdőbetűs stream-headerek: szándékos upstream kompatibilitási workaround, megtartva",
       "anchor": "doc-bm5", "level": 2 },
-        { "title": "CL-09 — CSRF-token döntés", "anchor": "doc-cl09", "level": 2 },
-        { "title": "TO-8 — scheduler determinisztikus tesztek", "anchor": "doc-to8", "level": 2 },
+        { "title": "CL-09 — döntés a CSRF-tokenről", "anchor": "doc-cl09", "level": 2 },
+        { "title": "TO-8 — determinisztikus scheduler-tesztek", "anchor": "doc-to8", "level": 2 },
         { "title": "Érintett fájlok", "anchor": "doc-fajlok", "level": 2 },
         { "title": "Kritikus invariánsok", "anchor": "doc-invariansok", "level": 2 },
         { "title": "Tesztek és ellenőrzés", "anchor": "doc-tesztek", "level": 2 },

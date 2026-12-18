@@ -87,7 +87,7 @@ flowchart TD
   - A `prepare_for_stream` a `torrent_locks(f"{indexer_id}:{torrent_id}")` zár alatt hívja, még a `Stream` létrehozása előtt — így párhuzamos HTTP Range és tail-probe kérések nem versenghetnek, és nincs aktív `read_piece` függőben.
   - A resume-adatokat a meglévő `process_alerts()` azonnal szerializálja Python `bytes`-ra a `pop_alerts()` cikluson belül (soha nem őriz meg C++ `alert.params` referenciát a következő `pop_alerts()` híváson túl, elkerülve a use-after-free hibát); a `_capture` callback kis-/nagybetű-függetlenül szűr az adott `info_hash`-re.
   - A `bdecode → pop(b"peers", b"peers6", b"banned_peers", b"banned_peers6") → bencode → read_resume_data` lánc tiszta peer-listával, a megőrzött `torrent_info`-val (`atp.ti = ti`), `downloads_dir` mentési útvonallal, `storage_mode_sparse`-szal, engedélyezett PEX-szel és az eredeti `_current_piece_priority` (`PRIO_0`) prioritással adja vissza a torrentet.
-  - A `process_alerts()` új `torrent_removed_alert` ága `alert.info_hash` (vagy fallbackként `alert.handle.info_hash()`) alapján jelzi az eltávolítás végét a `_removed_waiters` jövőobjektumnak.
+  - A `process_alerts()` új `torrent_removed_alert` ága `alert.info_hash` (vagy fallbackként `alert.handle.info_hash()`) alapján jelzi az eltávolítás végét a `_removed_waiters` várakozó future-jének.
 
 <!-- doc-anchor:doc-diffmatrix -->
 <a id="doc-diffmatrix"></a>
@@ -209,7 +209,7 @@ Valós lokális Docker Desktop környezetben (`benchmark_sp_playback_controller.
 
 **Összesített kapu-eredmény (`PASS`):**
 - `C_before` 6/6 futásban 120 s időtúllépéssel és `RemoteProtocolError`-ral (4 traceback/futás) elbukott; `C_after` 6/6 futásban **0 hibával és 0 tracebackkel** sikeres volt, az Ep-1 akadások paritásban maradtak.
-- A `next-episode-prefetch` blokkolása teljesen feloldódott: `C1` medián Ep-2 indulása **4,189 s → 0,035 s (~120× gyorsulás)**, Ep-2 TTFB **0,016–0,018 s**, miközben a feleslegesen letöltött bájtmennyiség is közel a felére csökkent (`16,6–20,8 MiB` vs `29–43 MiB`).
+- A `next-episode-prefetch` blokkolása teljesen feloldódott: `C1` medián Ep-2 indulása **4,189 s → 0,035 s (~120× gyorsulás)**, Ep-2 TTFB **0,016–0,018 s**, miközben a feleslegesen letöltött bájtmennyiség is közel a felére csökkent (`29–43 MiB` helyett `16,6–20,8 MiB`).
 
 <!-- doc-anchor:doc-ellenorzes -->
 <a id="doc-ellenorzes"></a>
@@ -227,4 +227,4 @@ A teljes backend ellenőrzési lánc lefutott a `server/` könyvtárból helyi, 
 - **Hideg visszatérés (Layer 2) újracsatlakozási ideje:** a fastresume-újratöltés maga ~50 ms, a tényleges újracsatlakozás azonban a tracker válaszidejétől és a swarmtól függ; per-torrent 60 s cooldown védi a trackert az ismételt `event=stopped`/`started` kérésektől.
 - **Aktív lejátszás közbeni ideiglenes kimenő seed-korlát:** amíg legalább egy aktív stream fut (+ 60 s grace), a `seeding_outgoing_connections = False` miatt az üresjáratú seedelő torrentek csak bejövő leecher-kapcsolatokat fogadnak; a kegyidő lejártával azonnal visszaáll a gyári `seeding_outgoing_connections = True` (NAT mögötti kimenő H&R seedelés is zavartalan).
 - **Szintetikus mérés:** a teljes kapu lokális Docker Desktopon, szintetikus swarmmal és szintetikus trackerrel futott; valós tracker- és többklienses próbakör még hátravan (TODO-07), ezt követően külön kis PR-ben dönthető el a `RELAY_PEER_RETENTION` és a `NEXT_EPISODE_PREFETCH` alapértékének bekapcsolása.
-- **Visszaállás:** `RELAY_PEER_RETENTION=false` azonnali, teljes kikapcsolást ad; nincs adatbázis-migráció vagy séma-változás, a branch commitja egy lépésben visszavonható.
+- **Visszaállás:** `RELAY_PEER_RETENTION=false` azonnali, teljes kikapcsolást ad; nincs adatbázis-migráció vagy sémaváltozás, a branch commitja egy lépésben visszavonható.

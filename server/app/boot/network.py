@@ -26,6 +26,23 @@ def get_network_settings() -> NetworkSettings:
         raise ValueError("Hálózati beállítások nem léteznek az adatbázisban.")
 
 
+def session_https_only() -> bool:
+    """A SessionMiddleware https_only kapcsolója: TLS akkor bekapcsolva, ha nem MANUAL mód van mentve.
+
+    A MANUAL mód nem ír tanúsítványt le (lásd ensure_network_settings), így itt sima HTTP fut és a
+    Secure cookie-t a böngésző nem küldené vissza. Ha a mód nem olvasható (nincs sor / hiba), a
+    biztonságos alapértelmezést (True) adjuk.
+    """
+    try:
+        with db_session() as db:
+            settings_service = create_settings_service(db)
+            network_settings = settings_service.get_network()
+        return network_settings.mode != NetworkModeEnum.MANUAL
+    except Exception as e:
+        print(f"[FIGYELEM] Nem sikerült beolvasni a hálózati módot a session https_only döntéshez: {e}")
+        return True
+
+
 def write_certs_to_disk(fullchain: str, privkey: str) -> tuple[Path, Path]:
     """Lementi a tanúsítványokat a system/certs könyvtárba, és visszaadja a fájlok elérési útját."""
 

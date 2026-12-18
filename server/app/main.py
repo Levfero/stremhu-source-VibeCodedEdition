@@ -15,6 +15,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api import api_router
+from app.boot.network import session_https_only
 from app.common.async_utils import (
     await_owned_task,
     drain_background_tasks,
@@ -316,7 +317,8 @@ app.add_middleware(
 )
 
 # CSRF decision (audit CL-09): the session cookie is SameSite=Lax, HttpOnly
-# (Starlette default) and Secure via https_only; cross-site cookie-auth
+# (Starlette default) and Secure when TLS is on (https_only follows the
+# persisted network mode via session_https_only()); cross-site cookie-auth
 # mutations are additionally blocked by the Origin policy in
 # app/common/session_origin.py. Therefore no separate CSRF token is
 # introduced.
@@ -325,7 +327,7 @@ app.add_middleware(
     session_cookie="stremhu.source",
     secret_key=config.session_secret,
     max_age=60 * 60 * 24 * 30,
-    https_only=True,
+    https_only=session_https_only(),
     same_site="lax",
 )
 

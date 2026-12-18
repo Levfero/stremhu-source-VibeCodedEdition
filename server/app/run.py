@@ -12,8 +12,22 @@ from app.common.log_safety import SAFE_ACCESS_LOG_FORMAT
 from app.common.logger import setup_logger
 from app.config import NodeEnv, config
 from app.modules.settings.enums import NetworkModeEnum
+from app.modules.settings.schemas.internal import NetworkSettings
 
 setup_logger()
+
+
+def startup_url(network_settings: NetworkSettings, cert_path: str | None, port: int) -> str | None:
+    """Helyesek a konzolon megjelenített URL-t a hálózati mód és a tanúsítvány jelenléte alapján."""
+    if network_settings.mode is NetworkModeEnum.LOCAL:
+        host = network_settings.ip if network_settings.self_signed else network_settings.host
+        return f"https://{host}:{port}"
+    if network_settings.mode is NetworkModeEnum.AUTO:
+        return f"https://{network_settings.host}:{port}"
+    if network_settings.mode is NetworkModeEnum.MANUAL:
+        protocol = "https" if cert_path is not None else "http"
+        return f"{protocol}://{network_settings.host}:{port}"
+    return None
 
 
 def start_server():
@@ -23,33 +37,20 @@ def start_server():
     boot_config = ensure_network_settings()
 
     console = Console()
-    protocol = "https"
 
-    url = None
+    url = startup_url(boot_config.network_settings, boot_config.cert_path, config.port)
 
-    if boot_config.network_settings.mode == NetworkModeEnum.LOCAL:
-        host = boot_config.network_settings.host
-
-        if boot_config.network_settings.self_signed:
+    if url is None:
+        console.print("\n[bold red]‼️ Ismeretlen hálózati mód; a szerver címe nem ismerhető le.[/]\n")
+    else:
+        # Helyi elérésnél a self-signed tanúsítvány figyelmeztetése az URL kiírása előtt.
+        if (
+            boot_config.network_settings.mode == NetworkModeEnum.LOCAL
+            and boot_config.network_settings.self_signed
+        ):
             console.print(
                 "\n[bold yellow]⚠️ Hiba történt a helyi elérés beállításánál. A szerver self-signed tanúsítvánnyal érhető el, ami korlátozza a használhatóságát! Ellenőrizd az internetkapcsolatot és indítsd újra a szervert! ⚠️[/]"
             )
-            host = boot_config.network_settings.ip
-
-        url = f"{protocol}://{host}:{config.port}"
-
-    if boot_config.network_settings.mode == NetworkModeEnum.AUTO:
-        url = f"{protocol}://{boot_config.network_settings.host}:{config.port}"
-
-    if boot_config.network_settings.mode == NetworkModeEnum.MANUAL:
-        protocol = "https"
-        url = f"{protocol}://{boot_config.network_settings.host}"
-
-    if url is None:
-        console.print(
-            "\n[bold red]‼️ Ismeretlen hálózati mód; a szerver címe nem ismerhető le.[/]\n"
-        )
-    else:
         console.print()
         console.print(
             Panel(

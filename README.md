@@ -295,6 +295,10 @@ npm run build
 
 `--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-18, maradék audithibák javítása a `fix/audit-remaining` ágon): vitest 15 tesztfájl / 48 teszt, lint, format és build sikeres.
 
+**Függőségek figyelése**
+- A [Dependabot](./.github/dependabot.yml) hetente nézi a Python- és npm-csomagokat, havonta a Docker alapképeket és a GitHub Actionst. A kis frissítésekről közös, a főverziókról és a `libtorrent`-ről külön PR-t nyit. Forkban külön be kell kapcsolni: **Settings → Advanced Security → Dependabot version updates → Enable**.
+- A `wireproxy` új kiadásáról a [Check wireproxy release](./.github/workflows/check-wireproxy.yaml) munkafolyamat nyit issue-t. Forkban az Actions fülön engedélyezni kell.
+
 **Dokumentáció**
 - Belépési pont: [docs/README.md](./docs/README.md)
 - Téma- és forrásindex (AI-ágenseknek is): [docs/AI-INDEX.md](./docs/AI-INDEX.md)

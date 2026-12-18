@@ -65,7 +65,7 @@
 | **Tracker-sorrend** | Seeder szerinti top-lista | Trackerenként váltakozó (fair) kiválasztás, legfeljebb 40 jelöltig |
 | **HunTorrent keresés** | A `/browse/` oldal HTML-jéből olvas; a HunTorrent ma már csak üres vázat ad, a találatokat a böngésző tölti be kódolva, így minden keresés hibaüzenet nélkül 0 találatot ad (`@8c99c7d`-on; az upstream `main` később, `bc33b67`-ban átvette a `server_search=1` javítást) | `server_search=1`: a HunTorrent a találatokat szerveroldalon, a megszokott táblázatos vagy poszter HTML-ben adja; IMDb- és szöveges keresés, lapozás, regressziós teszttel |
 | **Hangsáv- és feliratjelölés** | Kategóriából becsült nyelv | Tech Info / MediaInfo elemző: valós `🇯🇵 Jap`, `🇬🇧 Eng`, `🇭🇺 Hun` sávok, téves `ENG` eltávolítása, `💬 🇭🇺 Felirat` jelölés |
-| **Külső feliratok** | — | `.srt`, `.vtt`, `.ass`, `.ssa` a torrentből; ASS/SSA → WebVTT, kooperatív (szeletelt) konverzióval; a lejátszóban `Mellékelt` vagy `Másik forrásból - <tracker>` címkével ([leírás](./docs/feature/torrent-subtitles.md#doc-6-felirat-forrasa-es-azonositoja)) |
+| **Külső feliratok** | — | `.srt`, `.vtt`, `.ass`, `.ssa` a torrentből; ASS/SSA → WebVTT, olvasás közbeni, darabonkénti konverzióval (80 MB fölötti feliratnál is); a lejátszóban `Mellékelt` vagy `Másik forrásból - <tracker>` címkével ([leírás](./docs/feature/torrent-subtitles.md#doc-6-felirat-forrasa-es-azonositoja)) |
 | **Aktív lejátszás követése** | — | A felirat a ténylegesen lejátszott torrenthez tartozik; nincs második torrentindítás a felirat miatt |
 | **Lejátszás indítása** | A fájl első és utolsó darabja azonnali | Ugyanígy, az upstream határidő-képletével (SP02, mérve gyorsabb indulás); a korábbi 3+3 darabos indulás `RELAY_START_POLICY=legacy` és `RELAY_READAHEAD_POLICY=legacy` értékkel visszaállítható |
 | **Letöltöttség és előzmény jelzése** | Torrentszinten | Fájlszintű `file_progress` (`⚡ Letöltve`, kikapcsolható); félkész vagy sorozat-évadcsomagnál korábban elindított torrentnél **`🕒 Legutóbb használt`** előresorolás közvetlenül a 100%-ban letöltöttek után, lejátszáskori stream-cache frissítéssel és napi 180 napos előzmény-takarítással (`PLAYBACK_HISTORY_RETENTION_DAYS`, [leírás](./docs/feature/last-used-torrent.md)) |
@@ -282,7 +282,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-18, a MANUAL mód közvetlen belépése a `fix/manual-tls` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1202 passed**.
+Utolsó ellenőrzött eredmény (2026-12-18, nagy ASS feliratok darabonkénti átalakítása a `fix/large-ass-subtitles` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1207 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 

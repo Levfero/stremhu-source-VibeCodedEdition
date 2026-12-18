@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 from urllib.parse import quote
 
 import content_types
@@ -47,9 +49,9 @@ from app.modules.stream.dependencies import (
 from app.modules.stream.schemas import StreamToken
 from app.modules.stream.service import parse_range_header
 from app.modules.stream.utils.subtitles import (
-    ass_to_vtt_cooperative,
+    SubtitleTooLargeError,
+    ass_chunks_to_vtt,
     decode_subtitle_text,
-    decode_subtitle_text_cooperative,
 )
 
 router = APIRouter(
@@ -191,6 +193,9 @@ async def stream(
 # a nagyobb nyers fájl cache nélkül, Range-támogatással streamelődik.
 _SUBTITLE_INLINE_RAW_MAX_BYTES = 2 * 1024 * 1024
 
+# Az ASS-forrás darabonként halad át a konverteren, csak az eredmény marad a memóriában.
+_SUBTITLE_MAX_CONVERTED_CHARS = 16 * 1024 * 1024
+
 # BM-2: a feliratcache háttértárát a konfiguráció választja ki (Redis URL esetén megosztott
 # Redis-cache, különben folyamaton belüli cache). A kulcsonkénti KeyedLock csak a párhuzamos
 # letöltéseket állítja sorba, a cache belső szerkezetét nem védi.
@@ -221,13 +226,13 @@ def _decode_subtitle_text(raw_bytes: bytes) -> str:
     return decode_subtitle_text(raw_bytes)
 
 
-async def _collect_subtitle_bytes(
+async def _subtitle_chunks(
     file,
     stream_token: StreamToken,
     user_id: str,
     request: Request,
-) -> bytes:
-    """A teljes feliratfájl összegyűjtése. Részleges tartalom esetén kivételt dob."""
+) -> AsyncGenerator[bytes]:
+    """A teljes feliratfájl darabonként. Részleges tartalom esetén a végén kivételt dob."""
     iterator = await file.stream(
         playback_id=stream_token.playback_id,
         user_id=user_id,
@@ -236,18 +241,45 @@ async def _collect_subtitle_bytes(
         stream_end_byte=file.size - 1,
         raise_errors=True,
     )
-    chunks: list[bytes] = []
     total = 0
-    async for chunk in iterator:
-        total += len(chunk)
-        if total > file.size:
-            raise SubtitleIncompleteError("A felirat hosszabb a vártnál.")
-        chunks.append(chunk)
+    async with aclosing(cast(AsyncGenerator[bytes], iterator)) as chunks:
+        async for chunk in chunks:
+            total += len(chunk)
+            if total > file.size:
+                raise SubtitleIncompleteError("A felirat hosszabb a vártnál.")
+            yield chunk
     if total != file.size:
         raise SubtitleIncompleteError(
             f"A felirat nem teljes ({total}/{file.size} bájt)."
         )
-    return b"".join(chunks)
+
+
+async def _collect_subtitle_bytes(
+    file,
+    stream_token: StreamToken,
+    user_id: str,
+    request: Request,
+) -> bytes:
+    """A teljes feliratfájl összegyűjtése. Részleges tartalom esetén kivételt dob."""
+    return b"".join(
+        [chunk async for chunk in _subtitle_chunks(file, stream_token, user_id, request)]
+    )
+
+
+def _subtitle_too_large(stream_token: StreamToken, source_bytes: int) -> Response:
+    logger.warning(
+        "operation=subtitle-convert result=too-large indexer=%s torrent=%s file_index=%s source_bytes=%s limit=%s",
+        stream_token.indexer_id,
+        stream_token.torrent_id,
+        stream_token.file_index,
+        source_bytes,
+        config.subtitle_max_source_bytes,
+    )
+    return Response(
+        status_code=422,
+        content="A felirat túl nagy a konverzióhoz.",
+        media_type="text/plain; charset=utf-8",
+    )
 
 
 def _subtitle_unavailable() -> Response:
@@ -402,19 +434,7 @@ async def stream_subtitle(
 
         if convert_to_vtt:
             if file.size > config.subtitle_max_source_bytes:
-                logger.warning(
-                    "operation=subtitle-convert result=too-large indexer=%s torrent=%s file_index=%s source_bytes=%s limit=%s",
-                    stream_token.indexer_id,
-                    stream_token.torrent_id,
-                    stream_token.file_index,
-                    file.size,
-                    config.subtitle_max_source_bytes,
-                )
-                return Response(
-                    status_code=422,
-                    content="A felirat túl nagy a konverzióhoz.",
-                    media_type="text/plain; charset=utf-8",
-                )
+                return _subtitle_too_large(stream_token, file.size)
 
             if request.method == "HEAD":
                 return _apply_capitalized_headers(
@@ -425,19 +445,30 @@ async def stream_subtitle(
                     )
                 )
 
-            try:
-                raw_bytes = await _collect_subtitle_bytes(
-                    file, stream_token, user.id, request
-                )
-            except Exception as e:
-                logger.warning("operation=subtitle-collect %s", network_error_fields(e))
-                return _subtitle_unavailable()
+            read_error: Exception | None = None
+
+            async def source_chunks() -> AsyncGenerator[bytes]:
+                nonlocal read_error
+                try:
+                    async with aclosing(
+                        _subtitle_chunks(file, stream_token, user.id, request)
+                    ) as chunks:
+                        async for chunk in chunks:
+                            yield chunk
+                except Exception as e:
+                    read_error = e
+                    raise
 
             try:
-                vtt_output = await ass_to_vtt_cooperative(
-                    await decode_subtitle_text_cooperative(raw_bytes)
+                vtt_output, has_content = await ass_chunks_to_vtt(
+                    source_chunks, _SUBTITLE_MAX_CONVERTED_CHARS
                 )
+            except SubtitleTooLargeError:
+                return _subtitle_too_large(stream_token, file.size)
             except Exception as e:
+                if e is read_error:
+                    logger.warning("operation=subtitle-collect %s", network_error_fields(e))
+                    return _subtitle_unavailable()
                 logger.warning("operation=subtitle-convert %s", network_error_fields(e))
                 return Response(
                     status_code=422,
@@ -447,7 +478,7 @@ async def stream_subtitle(
 
             vtt_bytes = vtt_output.encode("utf-8")
             has_cues = "-->" in vtt_output
-            if not has_cues and raw_bytes.strip():
+            if not has_cues and has_content:
                 # Üres konverziós eredményt (nem üres forrásnál) nem tárolunk sikerként. A néző
                 # ilyenkor nem lát feliratot, ezért legyen nyoma, melyik fájllal van gond.
                 logger.warning(
@@ -455,7 +486,7 @@ async def stream_subtitle(
                     stream_token.indexer_id,
                     stream_token.torrent_id,
                     stream_token.file_index,
-                    len(raw_bytes),
+                    file.size,
                 )
             elif await _subtitle_cache.put(
                 final_key, media_type, disp_name, vtt_bytes

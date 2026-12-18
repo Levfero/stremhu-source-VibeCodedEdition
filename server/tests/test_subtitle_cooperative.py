@@ -1,16 +1,19 @@
+"""A folyamból dolgozó ASS → VTT konverzió azonos az egyben futóval, és nem tartja fel az event loopot."""
+
 import asyncio
 
 import pytest
 
 from app.modules.stream.utils import subtitles
 from app.modules.stream.utils.subtitles import (
+    SubtitleTooLargeError,
+    ass_chunks_to_vtt,
     ass_to_vtt,
-    ass_to_vtt_cooperative,
     decode_subtitle_text,
-    decode_subtitle_text_cooperative,
 )
 
 HEADER = "[Script Info]\nTitle: x\n\n[V4+ Styles]\nStyle: Default,Arial\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+NO_LIMIT = 10**9
 
 
 def ass(newline: str) -> str:
@@ -25,56 +28,97 @@ def ass(newline: str) -> str:
     return HEADER.replace("\n", newline) + newline.join(lines) + newline
 
 
+def chunked(raw: bytes, size: int, opened: list[int] | None = None):
+    async def open_chunks():
+        if opened is not None:
+            opened.append(1)
+        for start in range(0, len(raw), size):
+            yield raw[start : start + size]
+
+    return open_chunks
+
+
 @pytest.mark.anyio
-@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r", " "])
-@pytest.mark.parametrize("chars_per_slice", [1, 7, 64, 4096, 32 * 1024])
-async def test_cooperative_conversion_is_identical_to_sync(newline, chars_per_slice):
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r", "\u2028"])
+@pytest.mark.parametrize("chunk_size", [1, 7, 64, 4096, 1024 * 1024])
+async def test_streamed_conversion_is_identical_to_sync(newline, chunk_size):
     content = ass(newline)
-    assert await ass_to_vtt_cooperative(content, chars_per_slice) == ass_to_vtt(content)
+    result = await ass_chunks_to_vtt(chunked(content.encode(), chunk_size), NO_LIMIT)
+    assert result == (ass_to_vtt(content), True)
 
 
 @pytest.mark.anyio
-async def test_cooperative_conversion_of_empty_input_matches_sync():
-    assert await ass_to_vtt_cooperative("") == ass_to_vtt("") == "WEBVTT\n"
+@pytest.mark.parametrize(("raw", "has_content"), [(b"", False), (b" \n ", False), (b"x", True)])
+async def test_source_without_cues(raw, has_content):
+    assert await ass_chunks_to_vtt(chunked(raw, 1), NO_LIMIT) == ("WEBVTT\n", has_content)
 
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "raw",
+    ("raw", "passes"),
     [
-        "﻿Árvíztűrő tükörfúrógép\n".encode() * 50,
-        "Árvíztűrő tükörfúrógép\n".encode() * 50,
-        "Árvíztűrő tükörfúrógép\n".encode("cp1250") * 50,
-        "Árvíztűrő\n".encode() * 40 + b"\xff",  # invalid UTF-8 only at the very end
-        "Árvíztűrő".encode()[:-1],  # truncated multibyte sequence at the end
+        (("\ufeff" + ass("\n")).encode(), 1),
+        (ass("\n").encode("cp1250"), 2),
+        (ass("\n").encode() + b"\xff", 2),  # csak a legvégén hibás UTF-8
+        (ass("\n").encode() + "ő".encode()[:-1], 2),  # félbevágott karakter a végén
     ],
 )
-async def test_cooperative_decode_matches_sync_rule_across_slice_boundaries(monkeypatch, raw):
-    monkeypatch.setattr(subtitles, "_DECODE_BYTES_PER_SLICE", 3)
-    assert await decode_subtitle_text_cooperative(raw) == decode_subtitle_text(raw)
+async def test_streamed_decoding_follows_the_sync_rule(monkeypatch, raw, passes):
+    monkeypatch.setattr(subtitles, "_BYTES_PER_SLICE", 3)
+    opened: list[int] = []
+    result, _ = await ass_chunks_to_vtt(chunked(raw, 1000, opened), NO_LIMIT)
+    assert result == ass_to_vtt(decode_subtitle_text(raw))
+    assert len(opened) == passes
 
 
 @pytest.mark.anyio
-async def test_event_loop_runs_between_conversion_slices():
-    content = ass("\n")
+async def test_event_loop_runs_between_conversion_slices(monkeypatch):
+    monkeypatch.setattr(subtitles, "_BYTES_PER_SLICE", 1024)
+    raw = ass("\n").encode()
     beats = 0
-    stop = asyncio.Event()
 
     async def heartbeat():
         nonlocal beats
-        while not stop.is_set():
+        while True:
             beats += 1
             await asyncio.sleep(0)
 
     task = asyncio.create_task(heartbeat())
     await asyncio.sleep(0)
     before = beats
-    raw = content.encode()
-    slices = len(raw) // 1024
-    result = await ass_to_vtt_cooperative(await decode_subtitle_text_cooperative(raw), 1024)
+    await ass_chunks_to_vtt(chunked(raw, len(raw)), NO_LIMIT)
     during = beats - before
-    stop.set()
-    await task
-    assert result == ass_to_vtt(content)
-    # One heartbeat per yielded slice: the loop was not blocked for the whole conversion.
-    assert during >= slices
+    task.cancel()
+    # Szeletenként legalább egy ütem: a konverzió egészére nem állt meg az event loop.
+    assert during >= len(raw) // 1024
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("raw", [ass("\n").encode(), b"[Events]\n" + b"x" * 5000])
+async def test_kept_text_is_bounded(raw):
+    with pytest.raises(SubtitleTooLargeError):
+        await ass_chunks_to_vtt(chunked(raw, 100), 1000)
+
+
+def test_layers_and_frames_of_the_same_sign_become_one_cue():
+    def line(start: str, end: str, text: str) -> str:
+        return f"Dialogue: 0,0:00:{start},0:00:{end},Sign,,0,0,0,,{{\\pos({start},1)}}{text}"
+
+    vtt = ass_to_vtt(
+        "\n".join(
+            [
+                "[Events]",
+                line("01.00", "01.04", "Iskola"),
+                line("01.00", "01.04", "Iskola"),  # másik réteg
+                line("01.04", "01.08", "Iskola"),  # következő képkocka
+                line("01.02", "01.06", "Szia"),  # közben más felirat
+                line("01.08", "01.12", "Iskola"),
+                line("05.00", "06.00", "Iskola"),  # később újra megjelenik
+            ]
+        )
+    )
+    assert vtt == (
+        "WEBVTT\n\n00:00:01.000 --> 00:00:01.120\nIskola\n"
+        "\n00:00:01.020 --> 00:00:01.060\nSzia\n"
+        "\n00:00:05.000 --> 00:00:06.000\nIskola\n"
+    )

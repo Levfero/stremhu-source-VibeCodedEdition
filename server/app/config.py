@@ -182,10 +182,10 @@ class Config(BaseSettings):
     # Ennyi ideig fejezheti be az előtöltést a terv, miután a lejátszó lecsatlakozott vagy a LAN-on
     # a fájl végéig pufferelt (0 = azonnali törlés).
     next_episode_prefetch_grace_seconds: float = Field(default=30.0, ge=0.0)
-    # Felirat: ASS->VTT konverzióra és memóriába gyűjtésre engedett max. forrásméret
-    # A sok rajzolt feliratot tartalmazó anime-ASS 8 MiB-nál is nagyobb lehet; 32 MiB konverziója
-    # szeletelve kb. 150 ms, és átmenetileg kb. 150 MiB memóriát használ.
-    subtitle_max_source_bytes: int = Field(default=32 * 1024 * 1024, gt=0)
+    # Felirat: ASS->VTT konverzióra engedett max. forrásméret
+    # A képkockánként díszített anime-ASS 80 MiB-nál is nagyobb lehet. A forrás darabonként halad
+    # át a konverteren, ezért a korlát a munka és a letöltés mennyiségét fogja, nem a memóriát.
+    subtitle_max_source_bytes: int = Field(default=256 * 1024 * 1024, gt=0)
     # Feliratcache összesített bájtkerete (folyamaton belüli memória)
     subtitle_cache_max_bytes: int = Field(default=32 * 1024 * 1024, gt=0)
     # BM-2: a Redis-alapú feliratcache URL-je (opcionális); ha üres, a folyamaton belüli cache működik.

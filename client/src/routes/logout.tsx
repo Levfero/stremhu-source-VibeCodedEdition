@@ -1,5 +1,6 @@
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { toast } from 'sonner'
 
 import {
   Item,
@@ -8,6 +9,7 @@ import {
   ItemTitle,
 } from '@/shared/components/ui/item'
 import { Spinner } from '@/shared/components/ui/spinner'
+import { parseApiError } from '@/shared/lib/utils'
 import { useLogout } from '@/shared/queries/auth'
 import { getMe } from '@/shared/queries/me'
 
@@ -28,15 +30,31 @@ function LogoutRoute() {
   const navigate = useNavigate()
   const { mutateAsync: logout } = useLogout()
 
-  const handleLogout = async () => {
-    await logout()
-    setTimeout(() => {
-      navigate({ to: '/login' })
-    }, 1000)
-  }
-
   useEffect(() => {
+    let active = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const handleLogout = async () => {
+      try {
+        await logout()
+        if (!active) return
+        timer = setTimeout(() => {
+          navigate({ to: '/login' })
+        }, 1000)
+      } catch (error) {
+        if (!active) return
+        // A munkamenet még él: hibaüzenettel visszavisszük a felhasználót a kezdőoldalra.
+        toast.error(parseApiError(error))
+        navigate({ to: '/', replace: true })
+      }
+    }
+
     handleLogout()
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
   }, [])
 
   return (

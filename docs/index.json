@@ -2245,6 +2245,80 @@
       ]
     },
     {
+      "path": "docs/feature/audit-confirmed-bugs.md",
+      "doc_id": "feature-audit-confirmed-bugs",
+      "title": "Igazolt audithibák javítása — indexerek teljes letöltése, H&R-lista, kijelentkezés, évtartományok, felhasználókezelés",
+      "kind": "feature-reference",
+      "status": "implemented",
+      "audience": [
+        "developer",
+        "ai-agent"
+      ],
+      "tags": [
+        "audit",
+        "indexers",
+        "full-download",
+        "bithumen",
+        "H&R",
+        "logout",
+        "SeriesParser",
+        "users",
+        "roles",
+        "M6",
+        "M8",
+        "M13",
+        "M30",
+        "H6"
+      ],
+      "source_commit": "8557b249",
+      "baseline": "origin/main@8557b249",
+      "verification": "fix/audit-confirmed-bugs (baseline 8557b249), konténerben: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1169 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres; 2026-12-18",
+      "structure_reviewed": "2026-12-18",
+      "related_docs": [
+        "docs/feature/audit-hh3-bm5-cl09-to8.md",
+        "docs/feature/README.md",
+        "docs/AI-INDEX.md"
+      ],
+      "source_paths": [
+        "server/app/modules/indexers/service.py",
+        "server/app/modules/torrents/service.py",
+        "server/app/modules/indexer_definitions/integrations/bithumen.py",
+        "server/app/modules/torrent_streams/utils/series_parser.py",
+        "server/app/modules/users/service.py",
+        "server/app/modules/stremio/utils.py",
+        "client/src/routes/logout.tsx",
+        "server/tests/test_confirmed_audit_fixes.py",
+        "client/src/routes/logout.test.tsx"
+      ],
+      "sections": [
+        {
+          "title": "Cél és hatókör",
+          "anchor": "doc-cel",
+          "level": 2
+        },
+        {
+          "title": "Javított hibák",
+          "anchor": "doc-javitasok",
+          "level": 2
+        },
+        {
+          "title": "Kritikus invariánsok",
+          "anchor": "doc-invariansok",
+          "level": 2
+        },
+        {
+          "title": "Tesztek és ellenőrzés",
+          "anchor": "doc-tesztek",
+          "level": 2
+        },
+        {
+          "title": "Korlátok",
+          "anchor": "doc-korlatok",
+          "level": 2
+        }
+      ]
+    },
+    {
       "path": "docs/feature/audit-hh3-bm5-cl09-to8.md",
       "doc_id": "feature-audit-hh3-bm5-cl09-to8",
       "title": "Audit-javítások (HH-3, BM-5, CL-09, TO-8) — users-perzisztencia, header-normalizálás, CSRF-döntés, scheduler-tesztek",

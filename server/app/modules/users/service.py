@@ -14,6 +14,7 @@ from app.modules.attribute_exclusions.schemas.internal import (
 from app.modules.attribute_exclusions.service import AttributeExclusionsService
 from app.modules.media_attributes.schemas.internal import MediaAttributeFilter
 from app.modules.roles.constants import UserRoleKey
+from app.modules.roles.seeds import DEFAULT_ROLES
 from app.modules.users.models import UserModel
 from app.modules.users.repository import UsersRepository
 from app.modules.users.schemas.internal import UserCreate, UserUpdate
@@ -45,6 +46,9 @@ class UsersService:
         payload: UserCreate,
     ) -> UserModel:
         self._check_exist_username(payload.username)
+        self._check_role(payload.role_id)
+        if payload.smart_filter_grouping_preference_id:
+            self._check_grouping_preference(payload.smart_filter_grouping_preference_id)
 
         password_hash = None
         if payload.password is not None:
@@ -64,7 +68,11 @@ class UsersService:
             enable_smart_filter=payload.enable_smart_filter,
             enable_stream_deduplication=payload.enable_stream_deduplication,
             enable_catalog_search=payload.enable_catalog_search,
+            smart_filter_grouping_preference_id=payload.smart_filter_grouping_preference_id or None,
+            smart_filter_limit=payload.smart_filter_limit,
+            enable_fallback_subtitles=payload.enable_fallback_subtitles,
             enable_downloaded_marker=payload.enable_downloaded_marker,
+            max_concurrent_streams=payload.max_concurrent_streams,
         )
 
         return self._users_repository.create(user)
@@ -100,8 +108,14 @@ class UsersService:
         update_data = payload.model_dump(exclude_unset=True)
         password_changed = "password" in update_data
 
+        self._check_required_fields(update_data)
+
         if "username" in update_data:
-            self._check_exist_username(update_data["username"])
+            self._check_exist_username(update_data["username"], user_id)
+
+        if "role_id" in update_data:
+            self._check_role(update_data["role_id"])
+            self._check_last_admin(user, update_data["role_id"])
 
         if "password" in update_data:
             password = update_data.pop("password")
@@ -114,19 +128,7 @@ class UsersService:
             preference_id = update_data.pop("smart_filter_grouping_preference_id")
 
             if preference_id:
-                preference = self._preferences_service.find_by_id(preference_id)
-                if not preference:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"Érvénytelen kategória: {preference_id}",
-                    )
-
-                if not preference.allow_best_torrent_grouping:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail="Ez a kategória nem használható az okos szűrőhöz.",
-                    )
-
+                self._check_grouping_preference(preference_id)
                 user.smart_filter_grouping_preference_id = preference_id
             else:
                 user.smart_filter_grouping_preference_id = None
@@ -192,9 +194,49 @@ class UsersService:
             ),
         )
 
-    def _check_exist_username(self, username: str) -> None:
+    def _check_grouping_preference(self, preference_id: str) -> None:
+        preference = self._preferences_service.find_by_id(preference_id)
+        if not preference:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Érvénytelen kategória: {preference_id}",
+            )
+
+        if not preference.allow_best_torrent_grouping:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ez a kategória nem használható az okos szűrőhöz.",
+            )
+
+    def _check_required_fields(self, update_data: dict[str, object]) -> None:
+        """A kötelező mezők elhagyhatók a kérésből, de nem üríthetők ki."""
+        columns = UserModel.__table__.c
+        for key, value in update_data.items():
+            if value is None and key in columns and not columns[key].nullable:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"A(z) „{key}” mező nem lehet üres.",
+                )
+
+    def _check_role(self, role_id: str) -> None:
+        if role_id not in {role.id for role in DEFAULT_ROLES}:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Érvénytelen jogosultság.",
+            )
+
+    def _check_last_admin(self, user: UserModel, new_role_id: str) -> None:
+        if user.role_id != UserRoleKey.ADMIN or new_role_id == UserRoleKey.ADMIN:
+            return
+        if self._users_repository.count_by_role(UserRoleKey.ADMIN) <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Az utolsó adminisztrátor jogosultsága nem vonható vissza.",
+            )
+
+    def _check_exist_username(self, username: str, own_id: str | None = None) -> None:
         existing_user = self._users_repository.find_by_username(username)
-        if existing_user:
+        if existing_user and existing_user.id != own_id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ez a felhasználónév már foglalt.",

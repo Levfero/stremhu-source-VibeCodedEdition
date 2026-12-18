@@ -32,6 +32,9 @@ class UsersRepository:
     def count(self) -> int:
         return self.db.query(UserModel).count()
 
+    def count_by_role(self, role_id: str) -> int:
+        return self.db.query(UserModel).filter_by(role_id=role_id).count()
+
     def create(self, user: UserModel) -> UserModel:
         self.db.add(user)
         self.db.flush()

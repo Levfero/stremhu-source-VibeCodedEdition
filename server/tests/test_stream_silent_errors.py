@@ -31,7 +31,7 @@ def get_subtitle(monkeypatch):
     monkeypatch.setattr(stream_router, "isolated_db_session", fixture_db)
     monkeypatch.setattr(stream_router, "create_auth_service", lambda db: auth)
 
-    def call(source: bytes, missing: int = 0):
+    def call(source: bytes, missing: int = 0, name: str = "x.vtt"):
         async def read(**_):
             async def chunks():
                 yield source
@@ -46,7 +46,7 @@ def get_subtitle(monkeypatch):
         token = generate_stream_token(
             StreamToken(indexer_id="ncore", torrent_id="123", file_index=4, playback_id="p")
         )
-        return TestClient(app).get(f"/api/secret-key/subtitles/{token}/x.vtt")
+        return TestClient(app).get(f"/api/secret-key/subtitles/{token}/{name}")
 
     stream_router._subtitle_cache.clear()
     yield call
@@ -94,6 +94,17 @@ def test_interrupted_source_is_temporary_not_unconvertible(get_subtitle, caplog)
     assert "operation=subtitle-collect" in caplog.text
     # A félbemaradt eredmény nem kerülhet a gyorsítótárba.
     assert get_subtitle(b"[Events]\n" + DIALOGUE).text.count("-->") == 1
+
+
+@pytest.mark.parametrize("repeat", [1, 60_000])  # memóriából, illetve 2 MiB fölött folyamként
+def test_original_ass_is_served_byte_for_byte(get_subtitle, repeat):
+    source = b"[Events]\n" + DIALOGUE.replace(b"Szia", rb"{\an8\pos(960,40)}Szia") * repeat
+
+    response = get_subtitle(source, name="x.ass")
+
+    assert response.status_code == 200
+    assert response.content == source
+    assert response.headers["content-type"].startswith("text/x-ssa")
 
 
 def test_heavily_typeset_anime_subtitle_fits_the_default_limit(get_subtitle):

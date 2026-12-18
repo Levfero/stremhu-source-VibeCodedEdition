@@ -5,6 +5,7 @@ import sys
 from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import AsyncMock, Mock
+from urllib.parse import quote, unquote
 
 import pytest
 from fastapi import HTTPException, Request
@@ -22,7 +23,7 @@ from app.modules.stream.schemas import SUBTITLE_PLAYBACK_ID
 from app.modules.stream.utils.stream_token import parse_stream_token
 from app.modules.stremio import router as stremio_router
 from app.modules.stremio.enums import MediaType
-from app.modules.stremio.schemas import ImdbStreamId, StremioStream
+from app.modules.stremio.schemas import ImdbStreamId, StremioStream, StremioSubtitle
 from app.modules.stremio.service import StremioService, invalidate_stream_cache
 from app.modules.stremio.tvdb_resolver import TvdbResolver
 from app.modules.torrent_streams.schemas import TorrentStream
@@ -263,3 +264,77 @@ async def test_other_clients_keep_the_short_id_even_after_a_nuvio_request(user_a
 
     assert listed == fetched
     assert listed[0]["id"] == "100-1"
+
+
+# --- Eredeti és konvertált ASS/SSA ---
+
+MIB = 1024 * 1024
+ORIGINAL, CONVERTED = "Mellékelt", "Mellékelt (konvertált)"
+
+
+def _typeset(**kwargs: Any) -> TorrentStream:
+    return _torrent_stream("100", ["film.mkv", "Film őszi.ASS"], **kwargs)
+
+
+def test_ass_is_offered_converted_and_original_with_the_same_token():
+    converted, original = StremioStream.from_imdb_torrent_stream(_typeset()).subtitles or []
+
+    assert (converted.label, original.label) == (CONVERTED, ORIGINAL)
+    assert (converted.id, original.id) == ("100-1", "100-1-original")
+    base, name = original.url.rsplit("/", 1)
+    assert unquote(name) == "Film őszi.ASS"
+    assert converted.url == f"{base}/{quote('Film őszi.vtt')}"
+
+
+def test_numbering_and_forced_marker_count_each_file_once():
+    torrent_stream = _torrent_stream(
+        "100", ["film.mkv", "film.hun.ass", "film.hun.forced.ass", "film.magyar.srt"]
+    )
+    labels = _labels(StremioStream.from_imdb_torrent_stream(torrent_stream))
+
+    assert sorted(label or "" for label in labels) in (
+        ["Mellékelt", "Mellékelt (Forced)", "Mellékelt (konvertált)", "Mellékelt (konvertált) (Forced)", "Mellékelt 2"],
+        ["Mellékelt", "Mellékelt (Forced)", "Mellékelt (konvertált) (Forced)", "Mellékelt 2", "Mellékelt 2 (konvertált)"],
+    )
+
+
+@pytest.mark.anyio
+async def test_borrowed_ass_keeps_both_variants_and_the_converted_mark():
+    streams = await _service(_without_subtitle(), _typeset()).get_streams(_user(), MOVIE_ID)
+
+    assert _labels(streams[0]) == ["Másik forrásból - nCore (konvertált)", "Másik forrásból - nCore"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("user_agent", "size", "expected"),
+    [
+        ("Nuvio/1.2.0", 1 * MIB, [ORIGINAL, CONVERTED]),
+        ("Nuvio/1.2.0", 17 * MIB, [CONVERTED, ORIGINAL]),  # telefonnak és tévének túl nagy
+        ("okhttp/5.3.2", 79 * MIB, [ORIGINAL, CONVERTED]),  # asztali mpv
+        (BROWSER_USER_AGENT, 1 * MIB, [CONVERTED, ORIGINAL]),
+        (None, 1 * MIB, [CONVERTED, ORIGINAL]),
+    ],
+)
+async def test_first_subtitle_is_the_one_the_client_can_show(user_agent, size, expected):
+    service = _service(_typeset(file_size=size))
+    request = _request(user_agent)
+    common: dict[str, Any] = {
+        "request": request, "media_type": MediaType.MOVIE, "parsed_id": MOVIE_ID,
+        "stremio_service": service, "user": _user(),
+    }
+    for _ in range(2):  # a közös cache-elt lista sorrendje nem változhat meg
+        listed = (await stremio_router.streams(**common)).streams[0].subtitles or []
+        fetched = (await stremio_router.subtitles(**common)).subtitles
+        assert [sub.label for sub in listed] == expected
+        assert [(sub.id, sub.url) for sub in fetched] == [(sub.id, sub.url) for sub in listed]
+
+
+def test_only_the_converted_neighbour_moves_behind_its_original():
+    torrent_stream = _torrent_stream("100", ["film.mkv", "a.hun.srt", "b.hun.ass", "c.hun.ass"])
+    subtitles = StremioStream.from_imdb_torrent_stream(torrent_stream).subtitles or []
+    names = [unquote(s.url.rsplit("/", 1)[1]) for s in StremioSubtitle.originals_first(subtitles, None)]
+
+    assert names.index("b.hun.vtt") == names.index("b.hun.ass") + 1
+    assert names.index("c.hun.vtt") == names.index("c.hun.ass") + 1
+    assert len(names) == 5

@@ -213,6 +213,20 @@ sequenceDiagram
 
 Több azonos címkéjű feliratnál sorszám különböztet (`Mellékelt 2`), a kényszerített felirat `(Forced)` utótagot kap.
 
+**Az ASS/SSA felirat két változatban szerepel** (`feature/original-ass-subtitles` ág, 2026-12-18):
+
+| Változat | Címke | Mire jó |
+| :--- | :--- | :--- |
+| Eredeti fájl | `Mellékelt` | A táblák a helyükön, az eredeti stílussal jelennek meg, ha a lejátszó ismeri az ASS formátumot |
+| WebVTT-re alakítva | `Mellékelt (konvertált)` | Minden lejátszóban működik, de a pozíciók és a stílus nélkül |
+
+- **Sorrend:** a Nuvio alkalmazásainál az eredeti az első, mert maguktól az első megfelelő nyelvűt választják, és meg tudják jeleníteni. Minden más kliensnél a konvertált az első.
+- **Nagy feliratok:** a telefonos és Android TV-s Nuvio 16 MiB fölött a konvertáltat kapja elsőként. Az asztalinál nincs korlát.
+- **Minden ASS/SSA két sort kap, az egyszerű is.** A lista a `.torrent` adataiból készül, ekkor csak a fájl neve és mérete ismert; hogy van-e benne pozicionált tábla, csak a letöltése után derülne ki.
+- **A két változat tokenje azonos,** a formátumot az URL végén álló fájlnév dönti el (`.ass` vagy `.vtt`).
+- **Betűkészletek:** a torrentben lévő betűkészleteket a szerver nem küldi el, ezért az eredeti változat betűtípusa eltérhet.
+- **Ellenőrzés (2026-12-18, konténerben):** Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1218 passed** / 64 snapshot. A Nuvio ASS-támogatása a nyilvános forráskódjából származik (asztali: mpv; Android: libass); valódi klienssel még nem lett kipróbálva.
+
 | Terület | Upstream `8c99c7d` | Fork `origin/main@5927d7d2` | `feature/borrowed-subtitle-label` |
 | :--- | :--- | :--- | :--- |
 | Feliratcímke | Nincs külső felirat | Nyelvfelismerésből (`Hungarian`, `Hungarian (Torrent)`), forrástól függetlenül | A forrás szerint (`StremioSubtitle.from_torrent_stream`, `as_borrowed`) |

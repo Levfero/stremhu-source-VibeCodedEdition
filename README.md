@@ -65,7 +65,7 @@
 | **Tracker-sorrend** | Seeder szerinti top-lista | Trackerenként váltakozó (fair) kiválasztás, legfeljebb 40 jelöltig |
 | **HunTorrent keresés** | A `/browse/` oldal HTML-jéből olvas; a HunTorrent ma már csak üres vázat ad, a találatokat a böngésző tölti be kódolva, így minden keresés hibaüzenet nélkül 0 találatot ad (`@8c99c7d`-on; az upstream `main` később, `bc33b67`-ban átvette a `server_search=1` javítást) | `server_search=1`: a HunTorrent a találatokat szerveroldalon, a megszokott táblázatos vagy poszter HTML-ben adja; IMDb- és szöveges keresés, lapozás, regressziós teszttel |
 | **Hangsáv- és feliratjelölés** | Kategóriából becsült nyelv | Tech Info / MediaInfo elemző: valós `🇯🇵 Jap`, `🇬🇧 Eng`, `🇭🇺 Hun` sávok, téves `ENG` eltávolítása, `💬 🇭🇺 Felirat` jelölés |
-| **Külső feliratok** | — | `.srt`, `.vtt`, `.ass`, `.ssa` a torrentből; ASS/SSA → WebVTT, kooperatív (szeletelt) konverzióval |
+| **Külső feliratok** | — | `.srt`, `.vtt`, `.ass`, `.ssa` a torrentből; ASS/SSA → WebVTT, kooperatív (szeletelt) konverzióval; a lejátszóban `Mellékelt` vagy `Másik forrásból - <tracker>` címkével ([leírás](./docs/feature/torrent-subtitles.md#doc-6-felirat-forrasa-es-azonositoja)) |
 | **Aktív lejátszás követése** | — | A felirat a ténylegesen lejátszott torrenthez tartozik; nincs második torrentindítás a felirat miatt |
 | **Lejátszás indítása** | A fájl első és utolsó darabja azonnali | Ugyanígy, az upstream határidő-képletével (SP02, mérve gyorsabb indulás); a korábbi 3+3 darabos indulás `RELAY_START_POLICY=legacy` és `RELAY_READAHEAD_POLICY=legacy` értékkel visszaállítható |
 | **Letöltöttség és előzmény jelzése** | Torrentszinten | Fájlszintű `file_progress` (`⚡ Letöltve`, kikapcsolható); félkész vagy sorozat-évadcsomagnál korábban elindított torrentnél **`🕒 Legutóbb használt`** előresorolás közvetlenül a 100%-ban letöltöttek után, lejátszáskori stream-cache frissítéssel és napi 180 napos előzmény-takarítással (`PLAYBACK_HISTORY_RETENTION_DAYS`, [leírás](./docs/feature/last-used-torrent.md)) |
@@ -180,6 +180,7 @@ flowchart TD
 **Külső feliratok**
 - `.srt`, `.vtt`, `.ass`, `.ssa` a torrentből; az ASS/SSA szerveroldalon WebVTT-re alakul, mert a webes és tévés lejátszók az ASS-t nem kezelik.
 - **CR13/c:** a dekódolás (256 KiB-os szeletek, UTF-8-sig, hibánál cp1250) és a konverzió (~32 K karakteres, sorvégen vágott szeletek) között a szerver visszaadja a vezérlést az event loopnak; a kimenet bájtra azonos a korábbival. A gyorsítótár keret 32 MiB, csak teljes (bájtpontos) feliratfájl kerül bele.
+- **Forrás jelölése:** a lejátszott torrent feliratfájlja `Mellékelt`, a másik torrentből kölcsönzött `Másik forrásból - <tracker>` címkét kap. A felirat URL-je állandó, így a Nuvio a kétféle úton megkapott azonos feliratot egy sorba vonja össze ([leírás](./docs/feature/torrent-subtitles.md#doc-6-felirat-forrasa-es-azonositoja)).
 - **Aktív lejátszás (`stream/active_playback.py`, CR09):** a felirat a ténylegesen lejátszott torrenthez tartozik, így nem indul második torrent a felirat miatt. A regiszter hitelesítés után ír, véges és TTL-es.
 
 **Relay és lejátszás**
@@ -281,7 +282,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-17, HH-3/BM-5/CL-09/TO-8 audit-javítások a `fix/audit-hh3-bm5-cl09-to8` ágon, a BM-5 nagy kezdőbetűs header-workaroundja megtartva): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1079 passed**.
+Utolsó ellenőrzött eredmény (2026-12-18, feliratforrás-jelölés a `feature/borrowed-subtitle-label` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1135 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 

@@ -4,13 +4,13 @@ title: "Fejlesztői és AI Agent Dokumentáció: feature/torrent-subtitles"
 kind: "feature-reference"
 status: "historical-reference"
 audience: ["developer", "ai-agent"]
-tags: ["subtitle", "srt", "ass", "ssa", "vtt", "active-playback", "range", "fallback"]
+tags: ["subtitle", "srt", "ass", "ssa", "vtt", "active-playback", "range", "fallback", "label", "nuvio"]
 source_commit: null
 baseline: "8c99c7d"
 verification: "structure-only"
 structure_reviewed: "2026-11-03"
 related_docs: ["docs/feature/README.md", "docs/feature/audio-subtitle-detection.md"]
-source_paths: ["server/app/modules/stream/router.py", "server/app/modules/stream/utils/subtitles.py", "server/app/modules/stream/active_playback.py"]
+source_paths: ["server/app/modules/stream/router.py", "server/app/modules/stream/utils/subtitles.py", "server/app/modules/stream/active_playback.py", "server/app/modules/stremio/schemas.py", "server/app/modules/stremio/service.py", "server/app/modules/stremio/router.py", "server/tests/test_subtitle_source_labels.py"]
 ---
 
 # Fejlesztői és AI Agent Dokumentáció: `feature/torrent-subtitles`
@@ -18,7 +18,7 @@ source_paths: ["server/app/modules/stream/router.py", "server/app/modules/stream
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Korábbi feature technikai referenciája. A tartalom és a mérések nem kaptak most új runtime-verifikációt; aktuális működéshez kövesd a forráskódot.
+> **Státusz:** Korábbi feature technikai referenciája; az 1–5. fejezet tartalma és mérései nem kaptak új runtime-verifikációt. A feliratok jelenlegi jelölését és azonosítóját a [6. fejezet](#doc-6-felirat-forrasa-es-azonositoja) írja le.
 
 **Kapcsolódó:** [README.md](README.md) · [audio-subtitle-detection.md](audio-subtitle-detection.md)
 
@@ -30,6 +30,7 @@ source_paths: ["server/app/modules/stream/router.py", "server/app/modules/stream
 - [3. Architektúra és Folyamatábrák](#doc-3-architektura-es-folyamatabrak)
 - [4. Modulonkénti Részletes Működés és Kritikus Invariánsok](#doc-4-modulonkenti-reszletes-mukodes-es-kritikus-invariansok)
 - [5. Hidegindítási és Keresési Teljesítmény-Optimalizációk (Smart Anime Gating & Lazy Dynamic Alias)](#doc-5-hideginditasi-es-keresesi-teljesitmeny-optimalizaciok-smart-anime-gating-lazy-dynamic-alias)
+- [6. A felirat forrásának jelölése és egységes azonosítója](#doc-6-felirat-forrasa-es-azonositoja)
 
 </details>
 
@@ -194,6 +195,47 @@ sequenceDiagram
 4. **Teljesítménymérési Eredmény:**
    - A cold start átlagos válaszideje **9 068 ms-ról 3 835 ms-ra csökkent (-57.7%)**, amivel a fork a korábbi lemaradását ledolgozva gyorsabb lett még a minimális funkciókészletű Upstream referenciánál is (3 892 ms), miközben a meleg lekérdezési idő **3.2 ms** maradt (~360-szoros gyorsulás a memóriabeli gyorsítótárral).
 
+
+<!-- doc-anchor:doc-6-felirat-forrasa-es-azonositoja -->
+<a id="doc-6-felirat-forrasa-es-azonositoja"></a>
+## 6. A felirat forrásának jelölése és egységes azonosítója
+
+> **Státusz:** Implementálva a `feature/borrowed-subtitle-label` ágon (PR-baseline: `origin/main@5927d7d2`, 2026-12-18).
+
+**Cél:** a lejátszó feliratlistájából kiderüljön, hogy a felirat a lejátszott torrentből vagy egy másikból származik, és ugyanaz a felirat ne jelenjen meg kétszer.
+
+| Felirat forrása | Címke a lejátszóban |
+| :--- | :--- |
+| A videófájlba ágyazott felirat | A lejátszó olvassa ki és jelöli; a szerver nem küldi |
+| Külön feliratfájl a lejátszott torrentben | `Mellékelt` |
+| Feliratfájl egy másik torrentben (kölcsönzés) | `Másik forrásból - nCore` (a forrás indexer nevével) |
+| Nem derült ki, melyik torrent játszik | `Magyar` |
+
+Több azonos címkéjű feliratnál sorszám különböztet (`Mellékelt 2`), a kényszerített felirat `(Forced)` utótagot kap.
+
+| Terület | Upstream `8c99c7d` | Fork `origin/main@5927d7d2` | `feature/borrowed-subtitle-label` |
+| :--- | :--- | :--- | :--- |
+| Feliratcímke | Nincs külső felirat | Nyelvfelismerésből (`Hungarian`, `Hungarian (Torrent)`), forrástól függetlenül | A forrás szerint (`StremioSubtitle.from_torrent_stream`, `as_borrowed`) |
+| Felirat-URL | Nincs | Keresésenként új (`playback_id` a streammel közös) | Állandó (`SUBTITLE_PLAYBACK_ID`) |
+| Felirat `id` a Nuvio alkalmazásainál | Nincs | `torrent_id-fájlindex` | Megegyezik az URL-lel |
+| Kölcsönzés „Teljes torrent letöltése” mellett | Nincs kölcsönzés | A streamlistában tiltott, a `/subtitles` végponton mégis megtörtént | Mindkét helyen tiltott |
+| Egyidejű lejátszások korlátja | Nincs feliratletöltés | A kölcsönzött felirat letöltése lejátszásnak számított | A feliratletöltés nem számít lejátszásnak |
+
+**Működés és kritikus invariánsok:**
+
+- **Két útvonal, egy felirat:** a szerver a feliratot a stream `subtitles` mezőjében és a `/subtitles` végponton is elküldi. A Nuvio ezeket az `id` és az URL alapján vonja össze, ezért mindkettőnek egyeznie kell.
+- **Az `id` csak a Nuvio telefonos, asztali és Android TV-s alkalmazásánál egyezik meg az URL-lel** (`Nuvio/…` és `okhttp/…` User-Agent). A többi kliens a rövid azonosítót kapja, mert az okostévés, böngészős változat kiírja az `id`-t, az URL pedig tartalmazza az API-kulcsot.
+- **A streamlista közös cache-ből jön:** a címkét és az `id`-t mindig másolaton kell módosítani (`model_copy`).
+- **Kölcsönzött címke csak ismert lejátszásnál:** ha a kliens nem küld `videoSize` vagy `filename` paramétert, a szerver legfeljebb 0,4 s-ig vár az aktív lejátszásra. Ha így sem derül ki, melyik torrent játszik, a címke semleges.
+- **A kölcsönzésről egyetlen helyen, a `get_streams()` dönt:** a `/subtitles` végpont csak azt adja vissza, amit a lejátszott stream már megkapott. Korábban a végpont külön is keresett feliratot, és figyelmen kívül hagyta a „Teljes torrent letöltése” beállítást, így egy felirat miatt egy másik torrent teljes letöltése is elindulhatott.
+- **Ismeretlen lejátszásnál sem ad feliratot teljes letöltésű forrásból,** ha több torrent közül nem derül ki, melyik játszik.
+- **A `(Forced)` szó nem fordítható le:** a Nuvio erről ismeri fel a kényszerített feliratot.
+
+**Ellenőrzés (2026-12-18, konténerben):** Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1135 passed** / 64 snapshot, ebből 16 új eset a [`server/tests/test_subtitle_source_labels.py`](../../server/tests/test_subtitle_source_labels.py) fájlban.
+
+**Korlátok:** a Nuvio viselkedése a nyilvános forráskódjából (2026-12-18-i állapot) származik; valódi klienssel még nem lett végigpróbálva. A Nuvio 2026-11-18 előtti változatai a külön lekért feliratnál még nem írják ki a címkét.
+
+---
 
 ## Korlátok
 

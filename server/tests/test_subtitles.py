@@ -175,15 +175,15 @@ async def test_get_subtitles_played_stream_matching_and_fallback():
     )
     assert subs2_disabled == []
 
-    # 3. Ha be van kapcsolva az enable_fallback_subtitles=True: fallback a video1 feliratára
+    # 3. A kölcsönzésről a get_streams() dönt: ha bekapcsolt opció mellett sem adott feliratot
+    # a video2-höz, a külön lekérés sem kölcsönözhet.
     user.enable_fallback_subtitles = True
     subs2_enabled = await service.get_subtitles(
         user=user,
         parsed_id=parsed_id,
         extra="filename=video2.mkv&videoSize=300000",
     )
-    assert len(subs2_enabled) == 1
-    assert subs2_enabled[0].id == "t1-sub"
+    assert subs2_enabled == []
 
 
 
@@ -256,7 +256,7 @@ def test_stremio_stream_includes_subtitles():
         == "http://localhost:7070/api/key/subtitles/token/01.ass"
     )
     assert stremio_stream.subtitles[0].lang == "hun"
-    assert stremio_stream.subtitles[0].label == "Hungarian (Torrent)"
+    assert stremio_stream.subtitles[0].label == "Mellékelt"
 
 
 def test_ass_to_vtt_conversion():

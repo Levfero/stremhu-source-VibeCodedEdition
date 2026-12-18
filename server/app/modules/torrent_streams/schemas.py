@@ -12,7 +12,7 @@ from app.modules.indexer_accounts.schemas import IndexerAccountRef, IndexerDefin
 from app.modules.indexers.schemas.internal import IndexerTorrent
 from app.modules.media_attributes.models import MediaAttributeModel
 from app.modules.media_attributes.parser import parse_torrent_name
-from app.modules.stream.schemas import StreamToken
+from app.modules.stream.schemas import SUBTITLE_PLAYBACK_ID, StreamToken
 from app.modules.stream.utils.stream_token import generate_stream_token
 from app.modules.torrent_files.schemas import TorrentFileSnapshot
 from app.modules.torrent_streams.utils.resolver_helpers import (
@@ -55,6 +55,8 @@ class TorrentStreamSubtitle(BaseModel):
     url: str
     lang: str
     label: str | None = None
+    # Annak az indexernek a neve, amelynek a torrentjéből a felirat származik
+    indexer_name: str | None = None
 
     # PA09/a: a felirat-URL lusta aláírása; a spec a slots dataclassban él, nincs
     # __init__-csomagolás és nincs kulcs-os dict a példányonként.
@@ -65,14 +67,12 @@ class TorrentStreamSubtitle(BaseModel):
         if self.url or self._sub_sign is None:
             return
         spec = self._sub_sign
-        if spec.playback_id is None:
-            spec.playback_id = str(uuid.uuid4())
         sub_stream_token = generate_stream_token(
             StreamToken(
                 indexer_id=spec.indexer_id,
                 torrent_id=spec.torrent_id,
                 file_index=self.file_index,
-                playback_id=spec.playback_id,
+                playback_id=SUBTITLE_PLAYBACK_ID,
                 imdb_id=spec.imdb_id,
                 series_info=spec.series_info,
             )
@@ -134,17 +134,9 @@ class TorrentStream(BaseModel):
         self._sign = None
 
     def ensure_urls(self) -> None:
-        """A stream és a feliratai URL-jeinek lusta aláírása egyetlen hívással; a
-        playback_id-t megosztja stream és feliratok között."""
-        pid: str | None = None
-        if self._sign is not None:
-            if self._sign.playback_id is None:
-                self._sign.playback_id = str(uuid.uuid4())
-            pid = self._sign.playback_id
+        """A stream és a feliratai URL-jeinek lusta aláírása egyetlen hívással."""
         self.ensure_play_url()
         for subtitle in self.subtitles or []:
-            if subtitle._sub_sign is not None and subtitle._sub_sign.playback_id is None:
-                subtitle._sub_sign.playback_id = pid
             subtitle.ensure_url()
 
     def copy_play_url_from(self, other: "TorrentStream") -> None:
@@ -202,7 +194,7 @@ class TorrentStream(BaseModel):
                         indexer_id=indexer_id,
                         torrent_id=torrent_file.torrent_id,
                         file_index=sub_file.index,
-                        playback_id=playback_id,
+                        playback_id=SUBTITLE_PLAYBACK_ID,
                     )
                 )
 
@@ -225,6 +217,7 @@ class TorrentStream(BaseModel):
                         url=f"{app_url}/api/{api_key}/subtitles/{sub_stream_token}/{encoded_name}",
                         lang=lang,
                         label=label,
+                        indexer_name=indexer_torrent.indexer_account.indexer_definition.name,
                     )
                 )
 
@@ -321,6 +314,7 @@ class TorrentStream(BaseModel):
         indexer_id = indexer_torrent.indexer_account.indexer_id
         torrent_id = torrent_file.torrent_id
         file_index = torrent_file_info.index
+        indexer_name = indexer_torrent.indexer_account.indexer_definition.name
 
         matched_subs = resolver.resolve_subtitles(torrent_file_info)
         subtitles: list[TorrentStreamSubtitle] = []
@@ -348,6 +342,7 @@ class TorrentStream(BaseModel):
                 url="",
                 lang=lang,
                 label=label,
+                indexer_name=indexer_name,
             )
             subtitle._sub_sign = SubSignSpec(
                 indexer_id=indexer_id,
@@ -361,7 +356,6 @@ class TorrentStream(BaseModel):
             )
             subtitles.append(subtitle)
 
-        indexer_name = indexer_torrent.indexer_account.indexer_definition.name
         real_info_hash = (
             torrent_file.info.info_hash
             if getattr(torrent_file, "info", None) and torrent_file.info.info_hash

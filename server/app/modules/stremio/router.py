@@ -32,6 +32,17 @@ router = APIRouter(
     tags=["Stremio"],
 )
 
+# A Nuvio telefonos, asztali és Android TV-s alkalmazása (az asztali az OkHttp alapértékével).
+_NUVIO_APP_USER_AGENTS = ("nuvio/", "okhttp/")
+
+
+def _uses_url_as_subtitle_id(request: Request) -> bool:
+    """A Nuvio alkalmazásai a streamhez csatolt és a külön lekért feliratot csak akkor
+    vonják össze, ha az id megegyezik az URL-lel. A többi kliens rövid id-t kap: a Nuvio
+    okostévés (böngészős) változata kiírná az API-kulcsot tartalmazó URL-t."""
+    user_agent = request.headers.get("user-agent", "").lower()
+    return user_agent.startswith(_NUVIO_APP_USER_AGENTS)
+
 
 @router.get(
     "/manifest.json",
@@ -64,6 +75,7 @@ def configure(
     response_model=StremioStreams,
 )
 async def streams(
+    request: Request,
     media_type: Annotated[MediaType, Path(..., description="A média típusa")],
     parsed_id: Annotated[StreamId, Depends(get_parsed_stream_id)],
     stremio_service: Annotated[StremioService, Depends(get_stremio_service)],
@@ -71,6 +83,16 @@ async def streams(
 ) -> StremioStreams:
     logger.info(f"[StremioRouter] Stream kérés érkezett: {media_type=}, {parsed_id=}")
     streams = await stremio_service.get_streams(user, parsed_id)
+    if _uses_url_as_subtitle_id(request):
+        # A lista a közös cache-ből jön, ezért másolatot módosítunk
+        streams = [
+            stream.model_copy(
+                update={"subtitles": [sub.with_url_as_id() for sub in stream.subtitles]}
+            )
+            if stream.subtitles
+            else stream
+            for stream in streams
+        ]
     return StremioStreams(streams=streams)
 
 
@@ -98,6 +120,8 @@ async def subtitles(
         extra=extra,
         query_params=dict(request.query_params),
     )
+    if _uses_url_as_subtitle_id(request):
+        stremio_subs = [sub.with_url_as_id() for sub in stremio_subs]
     return StremioSubtitles(subtitles=stremio_subs)
 
 

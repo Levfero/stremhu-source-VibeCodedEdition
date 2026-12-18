@@ -58,7 +58,7 @@ Az audit és a terv régi feladathatárai az eredeti készítés történetét �
 |---|---|---|
 | Anime, TVDB, Kitsu, MAL, TMDB, IMDb, alias, abszolút epizód | [anime](feature/anime-tvdb-kitsu-support.md), [search/filter](feature/search-filter-tmdb-tvdb.md) | `stremio/tvdb_resolver.py`, `stremio/utils.py`, `torrent_streams/utils/series_parser.py`, `stream_file_resolver.py` |
 | Katalógus, catalog, meta, movie/series, címkeresés | [catalog search](feature/stremio-catalog-search.md) | `stremio/catalogs_service.py`, `torrent_source_provider/service.py` |
-| Felirat, subtitle, SRT, ASS, SSA, VTT, konverzió, active playback | [torrent subtitles](feature/torrent-subtitles.md) | `stream/router.py`, `stream/utils/subtitles.py`, `stream/active_playback.py` |
+| Felirat, subtitle, SRT, ASS, SSA, VTT, konverzió, active playback, kölcsönzött felirat, `Mellékelt`, `Másik forrásból`, dupla felirat a Nuvióban, `SUBTITLE_PLAYBACK_ID` | [torrent subtitles](feature/torrent-subtitles.md) | `stream/router.py`, `stream/utils/subtitles.py`, `stream/active_playback.py`, `stremio/schemas.py`, `stremio/service.py`, `stremio/router.py` |
 | Hangsáv, japán, magyar, NFO, Tech Info, MediaInfo | [audio/subtitle detection](feature/audio-subtitle-detection.md) | `media_attributes/tech_info_parser.py`, `torrent_streams/service.py` |
 | HTTP pooling, cookie, indexer, login, relogin | [audit/terv](feature/stability-and-optimization/README.md), CR07/11/15 | `indexer_definitions/base_indexer_definition.py`, `indexer_definitions/dependencies.py` |
 | Libtorrent, Relay, peers, piece, prefetch, resume, timeout | [audit/terv](feature/stability-and-optimization/README.md), CR01/13/17 | `relay/service.py`, `relay/entities.py`, `torrents/background_tasks.py` |

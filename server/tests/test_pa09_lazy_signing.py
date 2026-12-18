@@ -15,6 +15,7 @@ from app.common.torrent_info import (
     sanitize_filename_for_content_type,
 )
 from app.modules.indexer_accounts.schemas import IndexerAccountRef, IndexerDefinitionRef
+from app.modules.stream.schemas import SUBTITLE_PLAYBACK_ID
 from app.modules.torrent_streams import schemas as schemas_module
 from app.modules.torrent_streams.profile import StreamProfile
 from app.modules.torrent_streams.schemas import TorrentStream
@@ -87,7 +88,9 @@ def test_from_imdb_id_lazy_then_ensure(monkeypatch: pytest.MonkeyPatch) -> None:
     assert calls == []
     stream.ensure_urls()
     assert len(calls) == 1 + len(stream.subtitles or [])
-    assert calls[0].playback_id == calls[-1].playback_id
+    # A felirat állandó azonosítót kap, hogy az URL-je új keresés után is azonos legyen
+    assert stream.subtitles
+    assert calls[-1].playback_id == SUBTITLE_PLAYBACK_ID != calls[0].playback_id
     assert stream.play_url.startswith("https://a/api/k/stream/tok")
     for sub in stream.subtitles or []:
         assert sub.url.startswith("https://a/api/k/subtitles/tok/")

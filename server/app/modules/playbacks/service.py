@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 from app.modules.playback_histories.service import PlaybackHistoriesService
 from app.modules.playbacks.schemas.internal import Playback
 from app.modules.relay.service import RelayService
+from app.modules.stream.schemas import SUBTITLE_PLAYBACK_ID
 from app.modules.users.models import UserModel
 
 
@@ -17,7 +18,11 @@ class PlaybacksService:
 
     def get_active_playbacks(self) -> list[Playback]:
         active_streams = self._relay_service.get_active_streams()
-        streams_by_playback = {stream.playback_id: stream for stream in active_streams}
+        streams_by_playback = {
+            stream.playback_id: stream
+            for stream in active_streams
+            if stream.playback_id != SUBTITLE_PLAYBACK_ID
+        }
 
         active_playbacks: list[Playback] = []
 
@@ -49,7 +54,8 @@ class PlaybacksService:
         user_playback_ids = {
             stream.playback_id
             for stream in active_streams
-            if stream.user_id == user.id and stream.playback_id != current_playback_id
+            if stream.user_id == user.id
+            and stream.playback_id not in (current_playback_id, SUBTITLE_PLAYBACK_ID)
         }
 
         if len(user_playback_ids) >= user.max_concurrent_streams:

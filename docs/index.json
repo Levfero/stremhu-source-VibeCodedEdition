@@ -2750,7 +2750,9 @@
         "vtt",
         "active-playback",
         "range",
-        "fallback"
+        "fallback",
+        "label",
+        "nuvio"
       ],
       "source_commit": null,
       "baseline": "8c99c7d",
@@ -2763,7 +2765,11 @@
       "source_paths": [
         "server/app/modules/stream/router.py",
         "server/app/modules/stream/utils/subtitles.py",
-        "server/app/modules/stream/active_playback.py"
+        "server/app/modules/stream/active_playback.py",
+        "server/app/modules/stremio/schemas.py",
+        "server/app/modules/stremio/service.py",
+        "server/app/modules/stremio/router.py",
+        "server/tests/test_subtitle_source_labels.py"
       ],
       "sections": [
         {
@@ -2799,6 +2805,11 @@
         {
           "title": "5. Hidegindítási és Keresési Teljesítmény-Optimalizációk (Smart Anime Gating & Lazy Dynamic Alias)",
           "anchor": "doc-5-hideginditasi-es-keresesi-teljesitmeny-optimalizaciok-smart-anime-gating-lazy-dynamic-alias",
+          "level": 2
+        },
+        {
+          "title": "6. A felirat forrásának jelölése és egységes azonosítója",
+          "anchor": "doc-6-felirat-forrasa-es-azonositoja",
           "level": 2
         }
       ]

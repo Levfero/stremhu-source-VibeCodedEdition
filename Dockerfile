@@ -32,6 +32,17 @@ RUN ARCH="${TARGETARCH:-$(dpkg --print-architecture)}" && \
     *) echo "wireproxy: unsupported architecture ${ARCH}" >&2; exit 1 ;; \
   esac
 
+# ---- Python-függőségek (a uv.lock pontos verzióival, fejlesztői csomagok nélkül) ----
+FROM ghcr.io/astral-sh/uv:0.13.5 AS uv
+
+FROM python:3.12-slim-bookworm AS python-deps
+
+COPY --from=uv /uv /usr/local/bin/uv
+WORKDIR /app
+COPY server/pyproject.toml server/uv.lock ./
+RUN UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy \
+  uv sync --frozen --no-dev --compile-bytecode --no-cache
+
 # ---- Runtime Stage ----
 FROM python:3.12-slim-bookworm AS runtime
 
@@ -46,11 +57,7 @@ RUN echo "precedence ::ffff:0:0/96  100" >> /etc/gai.conf
 
 WORKDIR /app
 
-COPY server/requirements.txt ./
-
-RUN python -m venv /opt/venv && \
-  /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
-
+COPY --from=python-deps /opt/venv /opt/venv
 COPY --from=node-build /app/client/dist ./client
 COPY --from=wireproxy /out/wireproxy /usr/local/bin/wireproxy
 

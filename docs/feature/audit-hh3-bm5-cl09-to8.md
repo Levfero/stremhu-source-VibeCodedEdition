@@ -84,6 +84,8 @@ A döntést a `server/app/main.py` kommentje rögzíti a `SessionCookieMiddlewar
 
 A `Secure` jelző csak ilyen kérésnél marad el (`server/app/common/session_cookie.py`). Fordított proxy mögött a böngésző `https://` origint küld, ezért ott a süti védett marad, akkor is, ha a proxy HTTP-n beszél a szerverrel. A `SameSite=Lax` és az Origin-ellenőrzés a közvetlen címen is érvényes, ezért CSRF-token továbbra sem kell.
 
+A kivétel célja, hogy aki tévedésből választja a „Reverse Proxy” módot, vagy rossz domaint ad meg, ne zárja ki magát a felületről. A közvetlen címen belépve visszaválthat helyi módra; ezután a titkosítatlan cím kivétele azonnal megszűnik.
+
 <!-- doc-anchor:doc-to8 -->
 <a id="doc-to8"></a>
 ## TO-8 — determinisztikus scheduler-tesztek

@@ -282,7 +282,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-18, a MANUAL mód közvetlen belépése a `fix/manual-tls` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1184 passed**.
+Utolsó ellenőrzött eredmény (2026-12-18, a MANUAL mód közvetlen belépése a `fix/manual-tls` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1202 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 
@@ -293,7 +293,7 @@ npm run format
 npm run build
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-18, igazolt audithibák javítása a `fix/audit-confirmed-bugs` ágon): vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres.
+`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-18, maradék audithibák javítása a `fix/audit-remaining` ágon): vitest 15 tesztfájl / 48 teszt, lint, format és build sikeres.
 
 **Dokumentáció**
 - Belépési pont: [docs/README.md](./docs/README.md)

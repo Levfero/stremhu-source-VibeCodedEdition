@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.common import database, session_origin
 from app.config import config
 from app.main import app
+from app.modules.network.service import NetworkService
+from app.modules.network.ssl.service import SslService
 from app.modules.roles.models import RoleModel
 from app.modules.settings.models import SettingModel
 from app.modules.settings.schemas.internal import NetworkSettings
@@ -82,6 +84,28 @@ def test_direct_address_supports_the_whole_session(serve):
     assert client.post("/api/auth/logout", headers={"Origin": DIRECT}).status_code == 200
     assert client.get("/api/me/").json() is None
     assert not client.cookies
+
+
+def test_admin_locked_out_by_a_wrong_proxy_can_switch_back_to_local_mode(serve, monkeypatch):
+    """A kivétel célja: aki tévedésből választotta a proxys módot, ne zárja ki magát a felületről."""
+    restarts: list[bool] = []
+
+    async def offline_certificate(self, host_ip):
+        return self._generate_self_signed_certificate_fallback(host_ip)
+
+    monkeypatch.setattr(SslService, "get_local_ip_certificate", offline_certificate)
+    monkeypatch.setattr(NetworkService, "_schedule_restart", lambda _: restarts.append(True))
+    serve(MANUAL)
+    client = TestClient(app, base_url=DIRECT)
+    login(client, DIRECT)
+
+    response = client.post("/api/network/setup", headers={"Origin": DIRECT}, json={"mode": "local"})
+
+    assert response.status_code == 200
+    assert response.json()["appUrl"] == "https://192.0.2.1:7070"
+    assert restarts == [True]
+    # Helyi módban már TLS fut, ezért a titkosítatlan cím kivétele azonnal megszűnik.
+    assert login(client, DIRECT).status_code == 403
 
 
 @pytest.mark.parametrize(

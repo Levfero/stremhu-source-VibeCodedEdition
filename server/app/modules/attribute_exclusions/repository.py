@@ -12,6 +12,9 @@ class AttributeExclusionsRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def is_media_attribute(self, attribute_id: str) -> bool:
+        return self.db.get(MediaAttributeModel, attribute_id) is not None
+
     def create(
         self,
         payload: AttributeExclusionCreate,

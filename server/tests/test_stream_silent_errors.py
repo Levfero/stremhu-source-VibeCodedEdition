@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import config
 from app.main import app
 from app.modules.stream import router as stream_router
 from app.modules.stream.schemas import StreamToken
@@ -71,6 +72,29 @@ def test_empty_conversion_is_logged_without_names_or_keys(get_subtitle, caplog, 
         assert "indexer=ncore torrent=123 file_index=4" in messages[0]
     assert "titkos-cim" not in caplog.text
     assert "secret-key" not in caplog.text
+
+
+def test_subtitle_above_the_size_limit_is_rejected_and_logged(get_subtitle, caplog, monkeypatch):
+    source = b"[Events]\n" + DIALOGUE
+    monkeypatch.setattr(config, "subtitle_max_source_bytes", len(source) - 1)
+    with caplog.at_level(logging.WARNING):
+        response = get_subtitle(source)
+
+    assert response.status_code == 422
+    assert "result=too-large indexer=ncore torrent=123 file_index=4" in caplog.text
+    assert "titkos-cim" not in caplog.text
+
+
+def test_heavily_typeset_anime_subtitle_fits_the_default_limit(get_subtitle):
+    drawing = rb"Dialogue: 0,0:00:01.00,0:00:02.00,Sign,,0,0,0,,{\an7\p1}m " + b"100 200 l 300 400 " * 500 + b"\n"
+    source = b"[Events]\n" + drawing * (9 * 1024 * 1024 // len(drawing)) + DIALOGUE
+    assert len(source) > 8 * 1024 * 1024
+
+    response = get_subtitle(source)
+
+    assert response.status_code == 200
+    assert response.text.count("-->") == 1
+    assert "Szia" in response.text
 
 
 @pytest.mark.parametrize("path", ["stream", "subtitles"])

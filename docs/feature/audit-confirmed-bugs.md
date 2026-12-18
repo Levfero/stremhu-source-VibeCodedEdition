@@ -7,7 +7,7 @@ audience: ["developer", "ai-agent"]
 tags: ["audit", "indexers", "full-download", "bithumen", "H&R", "logout", "SeriesParser", "users", "roles", "M6", "M8", "M13", "M30", "H6"]
 source_commit: "8557b249"
 baseline: "origin/main@8557b249"
-verification: "fix/audit-confirmed-bugs (baseline 8557b249), konténerben: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1164 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres; 2026-12-18"
+verification: "fix/audit-confirmed-bugs (baseline 8557b249), konténerben: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1169 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres; 2026-12-18"
 structure_reviewed: "2026-12-18"
 related_docs: ["docs/feature/audit-hh3-bm5-cl09-to8.md", "docs/feature/README.md", "docs/AI-INDEX.md"]
 source_paths: ["server/app/modules/indexers/service.py", "server/app/modules/torrents/service.py", "server/app/modules/indexer_definitions/integrations/bithumen.py", "server/app/modules/torrent_streams/utils/series_parser.py", "server/app/modules/users/service.py", "server/app/modules/stremio/utils.py", "client/src/routes/logout.tsx", "server/tests/test_confirmed_audit_fixes.py", "client/src/routes/logout.test.tsx"]
@@ -73,7 +73,7 @@ A 2026-12-18-i teljes forrásátvizsgálás sok gyanút sorolt fel. Ez a munka c
 
 - `server/tests/test_confirmed_audit_fixes.py`: 22 eset. A javítások nélkül az érintett esetek elbuknak; az M6 és az M13 tesztje külön-külön visszavont javítással is.
 - `client/src/routes/logout.test.tsx`: a valódi útvonalfán futtatja a sikeres és a sikertelen kijelentkezést; az utóbbi a régi kódon elbukik.
-- Teljes futás konténerben, 2026-12-18: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest 1164 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres.
+- Teljes futás konténerben, 2026-12-18: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest 1169 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres.
 
 <!-- doc-anchor:doc-korlatok -->
 <a id="doc-korlatok"></a>

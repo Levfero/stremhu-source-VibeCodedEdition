@@ -2272,7 +2272,7 @@
       ],
       "source_commit": "8557b249",
       "baseline": "origin/main@8557b249",
-      "verification": "fix/audit-confirmed-bugs (baseline 8557b249), konténerben: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1164 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres; 2026-12-18",
+      "verification": "fix/audit-confirmed-bugs (baseline 8557b249), konténerben: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1169 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres; 2026-12-18",
       "structure_reviewed": "2026-12-18",
       "related_docs": [
         "docs/feature/audit-hh3-bm5-cl09-to8.md",

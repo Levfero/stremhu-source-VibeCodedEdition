@@ -426,7 +426,7 @@ class TvdbResolver:
                 unique_candidates = list(dict.fromkeys(filter(None, candidates)))
 
                 for title in unique_candidates:
-                    tvmaze_url = f"https://api.tvmaze.com/singlesearch/shows?q={title}"
+                    tvmaze_url = f"https://api.tvmaze.com/singlesearch/shows?q={quote(title)}"
                     try:
                         tvmaze_resp = await client.get(tvmaze_url)
                         if tvmaze_resp.status_code == 200:

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { TrashIcon } from 'lucide-react'
 import type { MouseEvent } from 'react'
+import { toast } from 'sonner'
 
 import { useConfirmDialog } from '@/features/confirm/use-confirm-dialog'
 import { Button } from '@/shared/components/ui/button'
@@ -11,6 +12,7 @@ import {
   ItemTitle,
 } from '@/shared/components/ui/item'
 import type { UserResponse } from '@/shared/lib/source/source-client'
+import { parseApiError } from '@/shared/lib/utils'
 import { useUserDelete } from '@/shared/queries/users'
 
 type UserItemProps = {
@@ -33,7 +35,12 @@ export function UserItem(props: UserItemProps) {
       title: `Biztos törölni szeretnéd?`,
       description: `"${user.username}" törlése végleges és nem lehetséges visszaállítani!`,
       onConfirm: async () => {
-        await deleteUser(user.id)
+        try {
+          await deleteUser(user.id)
+        } catch (error) {
+          toast.error(parseApiError(error))
+          throw error
+        }
       },
     })
   }

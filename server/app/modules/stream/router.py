@@ -9,6 +9,7 @@ from fastapi import (
     APIRouter,
     Depends,
     Header,
+    HTTPException,
     Request,
     Response,
 )
@@ -154,6 +155,17 @@ async def stream(
                 media_type=media_type,
             )
         )
+
+    # Az előkészítés közben más lejátszás is elindulhatott. Innen a Stream regisztrálásáig nincs
+    # várakozás, ezért két egyszerre induló kérés közül csak a korlátba férő indulhat el.
+    try:
+        playbacks_service.check_playback_limit(
+            user=user,
+            current_playback_id=stream_token.playback_id,
+        )
+    except HTTPException:
+        remove_active_playback_if_matches(user.id, stream_token.indexer_id, stream_token.torrent_id, record_id)
+        raise
 
     iterator = await file.stream(
         playback_id=stream_token.playback_id,

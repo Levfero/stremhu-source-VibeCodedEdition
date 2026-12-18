@@ -106,9 +106,11 @@ class TorrentFileModel(Base):
         if getattr(self, "_cached_info", None) is not None:
             return self._cached_info  # type: ignore[return-value]
         info_hash = getattr(self, "info_hash", None)
-        if info_hash and info_hash in _TORRENT_INFO_CACHE:
-            self._cached_info = _TORRENT_INFO_CACHE[info_hash]
-            return self._cached_info
+        # Egyetlen olvasás: másik szál a két lépés között kiüríthetné a bejegyzést.
+        cached = _TORRENT_INFO_CACHE.get(info_hash) if info_hash else None
+        if cached is not None:
+            self._cached_info = cached
+            return cached
         self._cached_info = self._torrent_info(self.torrent_bytes)
         return self._cached_info
 

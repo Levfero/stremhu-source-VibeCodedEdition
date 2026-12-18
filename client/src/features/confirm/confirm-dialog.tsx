@@ -26,6 +26,8 @@ export function ConfirmDialog(dialog: OpenedDialog & ConfirmDialog) {
       e.stopPropagation()
 
       await dialog.handleConfirm(dialog.id)
+    } catch {
+      // A hibát a művelet már jelezte; a párbeszédablak nyitva marad, hogy újra lehessen próbálni.
     } finally {
       setIsSubmitting(false)
     }

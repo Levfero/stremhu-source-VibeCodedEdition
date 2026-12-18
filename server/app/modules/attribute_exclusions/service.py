@@ -20,6 +20,13 @@ class AttributeExclusionsService:
         self,
         payload: AttributeExclusionCreate,
     ) -> AttributeExclusionModel:
+        # Ismeretlen vagy más típusú (pl. indexer) azonosítóból nem készíthető érvényes válasz.
+        if not self.repository.is_media_attribute(payload.attribute_id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Érvénytelen tulajdonság.",
+            )
+
         self._ensure_not_exists(payload.attribute_id, payload.user_id)
 
         model = self.repository.create(payload)

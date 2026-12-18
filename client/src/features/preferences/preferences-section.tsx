@@ -14,6 +14,7 @@ import { Link } from '@tanstack/react-router'
 import { GrabIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
 import { SETTINGS_PREFERENCES_NAME } from '@/routes/_protected/settings/preferences/route'
 import { SortableWrapper } from '@/shared/components/sortable-wrapper'
@@ -30,6 +31,7 @@ import {
 import { ItemMedia } from '@/shared/components/ui/item'
 import { Separator } from '@/shared/components/ui/separator'
 import type { PreferenceResponse } from '@/shared/lib/source/source-client'
+import { parseApiError } from '@/shared/lib/utils'
 
 type PreferencesSectionProps = {
   preferences: PreferenceResponse[]
@@ -69,7 +71,12 @@ export function PreferencesSection(props: PreferencesSectionProps) {
     const reordered = arrayMove(items, oldIndex, newIndex)
     setItems(reordered)
 
-    await onReorder(reordered.map((item) => item.id))
+    try {
+      await onReorder(reordered.map((item) => item.id))
+    } catch (error) {
+      setItems(items)
+      toast.error(parseApiError(error))
+    }
   }
 
   return (

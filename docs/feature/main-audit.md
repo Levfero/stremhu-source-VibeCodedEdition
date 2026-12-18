@@ -23,7 +23,7 @@ source_paths: ["server/app/common/async_utils.py", "server/app/modules/torrent_s
 >   - PA01–PA04: javítva és mérve (`b9271843`);
 >   - PA05 és PA06: javítva és mérve (`d1e8b97d`); a PA06 a javítás előtt reprodukálva.
 > - A PA10 javítva, mérve és beolvasztva a `main`-be (`b542e73c`, #28); az eredményfájlok a [`main-audit/results/`](main-audit/results/) könyvtárban találhatók (`pa10-*`).
-> - A PA07–PA08 mérve, elvetve; a PA09 a `perf/pa09-lazy-token-is-video` ágon implementálva és mérve ([részletek](pa09-lazy-token-is-video.md)).
+> - A PA07–PA08 mérve, elvetve; a PA09 mérve és beolvasztva a `main`-be (`f5e49b16`, #38; [részletek](pa09-lazy-token-is-video.md)).
 
 **Kapcsolódó:** [Streamgyorsítás (SP01–SP10)](stream-performance.md) · [Stabilitási munkacsomag (CR01–CR19)](stability-and-optimization.md)
 
@@ -221,7 +221,7 @@ A PR-diff baseline-ja a `main` (`b6ffb925`). A funkcióeredet baseline-ja az ups
 <a id="pa09"></a>
 ### PA09 — Kisebb tételek (mérve, nem módosítva)
 
-- **Branch-állapot (2026-12-15):** a `perf/pa09-lazy-token-is-video` ágon implementálva és mérve (lusta tokenaláírás a service-határon + O(1) videó-ellenőrzés); részletek és mérési eredmények a [PA09 feature-referenciában](pa09-lazy-token-is-video.md). A `main`-be még nincs beolvasztva.
+- **Állapot (2026-12-15):** implementálva, mérve és beolvasztva a `main`-be (`f5e49b16`, #38): lusta tokenaláírás a service-határon és O(1) videó-ellenőrzés; részletek és mérési eredmények a [PA09 feature-referenciában](pa09-lazy-token-is-video.md).
 
 - Az `is_video` (`content_types`) fájlonként fut, a feloldás kb. 4%-a.
 - A tokenaláírás (itsdangerous, HMAC) a feloldás kb. 5–8%-a.

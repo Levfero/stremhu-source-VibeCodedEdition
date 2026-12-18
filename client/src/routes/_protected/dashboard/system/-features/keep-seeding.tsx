@@ -106,7 +106,7 @@ export function KeepSeeding() {
     e.stopPropagation()
 
     await confirmDialog.confirm({
-      title: 'Biztos lefuttatod a manuális ellenőrzést?',
+      title: 'Biztosan lefuttatod a manuális ellenőrzést?',
       description:
         'A futtatás ellenére a hajnalban időzített futtatás is le fog futni.',
       onConfirm: async () => {

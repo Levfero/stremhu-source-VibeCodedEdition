@@ -1,4 +1,4 @@
-"""AW-1: a boot sync fail-closed viselkedése — hibás lépésnél a hiba terjed."""
+"""AW-1: a boot sync fail-closed viselkedése — ha egy lépés hibázik, a hiba továbbterjed."""
 
 import pytest
 from fastapi import FastAPI

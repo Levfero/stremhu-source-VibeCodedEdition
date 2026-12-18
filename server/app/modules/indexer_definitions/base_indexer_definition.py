@@ -361,7 +361,7 @@ class BaseIndexerDefinition(ABC):
         self, imdb_id: str, page: int | None = None
     ) -> IndexerDefinitionFindTorrentsResult:
         """
-        Keresést hajt végre az indexer-en és visszaadja a találatokat.
+        Keresést hajt végre az indexeren, és visszaadja a találatokat.
 
         Visszatér:
         - torrents: a talált torrentek listája IndexerDefinitionTorrent-ként

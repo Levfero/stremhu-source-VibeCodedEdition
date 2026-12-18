@@ -2,7 +2,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
-# A Vite build hashelt asseteket ide írja; ezek folyton cserélődnek.
+# A Vite build ide írja a hashelt nevű asseteket: ha a tartalmuk változik, a nevük is,
+# ezért tartósan cache-elhetők.
 _ASSETS_PREFIX = "assets/"
 _IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
 _NO_CACHE = "no-cache"

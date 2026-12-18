@@ -30,8 +30,8 @@ convention = {
 def _resolve_server_tz() -> zoneinfo.ZoneInfo:
     """Feloldja a szerver időzónáját: STREMHU_TZ, majd TZ, egyébként tzlocal.
 
-    Az env felülírás importkor egyszer olvasódik; érvénytelen zónanév
-    szándékosan dobhat hibát importnál (nincs csendes visszaesés).
+    A környezeti változókat importkor, egyszer olvassa be; érvénytelen zónanévnél
+    szándékosan már az import hibát dob (nincs csendes visszaesés az alapértékre).
     """
     name = os.environ.get("STREMHU_TZ") or os.environ.get("TZ") or tzlocal.get_localzone_name()
     return zoneinfo.ZoneInfo(name)
@@ -41,8 +41,8 @@ class UTCDateTime(TypeDecorator[datetime]):
     impl = DateTime
     cache_ok = True
 
-    # Időzóna-felülírás: STREMHU_TZ, ha nincs, akkor TZ; ha egyik sincs, a mai
-    # viselkedés (tzlocal.get_localzone_name()). Importkor egyszer dől el.
+    # Időzóna-felülírás: STREMHU_TZ, ennek hiányában TZ; ha egyik sincs megadva, a
+    # rendszer időzónája érvényes (tzlocal.get_localzone_name()). Importkor dől el.
     SERVER_TZ = _resolve_server_tz()
 
     def process_bind_param(self, value: datetime | None, dialect) -> datetime | None:

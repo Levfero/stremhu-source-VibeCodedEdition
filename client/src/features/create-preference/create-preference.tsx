@@ -42,10 +42,10 @@ export const CreatePreference = withForm({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Preferencia konfiguráció létrehozása</CardTitle>
+          <CardTitle>Preferenciakonfiguráció létrehozása</CardTitle>
           <CardDescription>
-            Válaszd ki, milyen preferencia-konfigurációt szeretnél létrehozni,
-            majd módosítsd a konfigurációt.
+            Válaszd ki, milyen preferenciakonfigurációt szeretnél létrehozni,
+            majd állítsd be.
           </CardDescription>
         </CardHeader>
         <Separator />

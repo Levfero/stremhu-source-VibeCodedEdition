@@ -32,7 +32,7 @@ source_paths: []
 
 <!-- doc-nav:end -->
 
-A stabilitási és teljesítményjavítási terv ([`docs/feature/stability-and-optimization/archive/m01-m18-implementation-plan.md`](stability-and-optimization/archive/m01-m18-implementation-plan.md)) valamennyi modulja implementálásra került és éles adatokkal háromutas A/B/C benchmarkkal validálva lett.
+A stabilitási és teljesítményjavítási terv ([`docs/feature/stability-and-optimization/archive/m01-m18-implementation-plan.md`](stability-and-optimization/archive/m01-m18-implementation-plan.md)) valamennyi modulja elkészült, és éles adatokon, háromutas A/B/C benchmarkkal validáltuk.
 
 <!-- doc-anchor:doc-elkeszult-fejlesztesi-es-stabilitasi-modulok -->
 <a id="doc-elkeszult-fejlesztesi-es-stabilitasi-modulok"></a>

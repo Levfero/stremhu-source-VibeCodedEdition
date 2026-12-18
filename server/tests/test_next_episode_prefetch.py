@@ -138,8 +138,8 @@ def make_torrent(
     for index, (name, size) in enumerate(files):
         torrent.files[index] = make_file(torrent, index, name, size, offset)
         offset += size
-    # Egy VALÓDI, élő Stream az 1. fájlon, hogy a has_active_streams őr true legyen;
-    # a note_watch_progress közvetlen hívói így nem futnak bele a 272. soros race-be.
+    # Egy VALÓDI, élő Stream az 1. fájlon, hogy a has_active_streams feltétel teljesüljön;
+    # így a note_watch_progress közvetlen hívói nem futnak versenyhelyzetbe.
     Stream("s", "p", "u", torrent, torrent.files[0], 0, torrent.files[0].file_info.size - 1)
     torrent.torrent_info = TorrentInfo(
         info_hash="0" * 40, name=torrent_name, size=offset, piece_size=piece_size,
@@ -798,8 +798,8 @@ def test_subfolder_episode_subtitle_pieces_normal_playback_and_cache_upgrade(ena
         ("Subs/01.ass", 64 * 1024),
         ("Subs/02.ass", 64 * 1024),
     ])
-    # Első hívás series_info nélkül -> üres lista (nincs stem-egyezés), de a cache
-    # nem ragadhat be üresre, ha később érkezik series_info.
+    # Első hívás series_info nélkül -> üres lista (nincs egyező fájlnév), de a cache-ben
+    # nem ragadhat bent az üres eredmény, ha később már van series_info.
     assert torrent.files[0].get_matched_subtitle_pieces() == []
 
     sub1_piece = torrent.files[2].start_piece_index
@@ -818,7 +818,7 @@ def test_subfolder_episode_subtitle_pieces_normal_playback_and_cache_upgrade(ena
 
 
 def test_subfolder_episode_subtitle_prefetched_for_next_episode(enabled):
-    # A feliratfájlok külön darabokra essenek (1 MiB darabméret, 1 MiB padding köztük).
+    # A feliratfájlok külön darabokba kerüljenek (1 MiB-os darabméret, köztük 1 MiB kitöltés).
     torrent, _, _ = make_torrent([
         ("Anime - 01.mkv", 10 * MIB),
         ("Anime - 02.mkv", 10 * MIB),
@@ -861,7 +861,7 @@ def test_cross_season_transition_in_multi_season_pack_with_subfolder_sub(enabled
     assert next_file.index == 2
     assert next_series.season == 2 and next_series.episode == 1
 
-    # End-to-end prefetch: S01E13 -> S02E01 + Season 02/Subs/01.ass darabja is bekerül!
+    # Teljes előtöltés: S01E13 -> S02E01, és a Season 02/Subs/01.ass darabja is bekerül!
     torrent.files[0].streams = {}
     Stream("s13", "p", "u", torrent, torrent.files[1], 0, 9 * MIB, series_info=s1e13)
     torrent.note_watch_progress(
@@ -906,7 +906,7 @@ def test_cross_season_guards_missing_ep_flat_pack_ambiguity_specials_multiep():
         t_gap.torrent_info, t_gap.files[0].file_info, SeriesInfo(season=1, episode=1)
     ) is None
 
-    # 2. Évadjelzés nélküli 1-évados pakk -> S01E13 után NEM ugrik vissza 01.mkv-ra.
+    # 2. Évadjelzés nélküli, egyévados csomag -> S01E13 után NEM ugrik vissza a 01.mkv-ra.
     t_flat, _, _ = make_torrent(
         [
             ("Show - 01.mkv", 10 * MIB),
@@ -918,7 +918,7 @@ def test_cross_season_guards_missing_ep_flat_pack_ambiguity_specials_multiep():
         t_flat.torrent_info, t_flat.files[1].file_info, SeriesInfo(season=1, episode=13)
     ) is None
 
-    # 3. Kétértelmű S02E01 (2 találat) -> no-op.
+    # 3. Kétértelmű S02E01 (2 találat) -> nem történik semmi.
     t_ambig, _, _ = make_torrent(
         [
             ("Season 01/Show - S01E13.mkv", 10 * MIB),

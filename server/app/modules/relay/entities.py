@@ -165,7 +165,7 @@ class Torrent:
                                 and dst.has_active_streams
                             )
                         ):
-                            # Másik, idegen epizódra váltott a lejátszó: az elavult terv törlődik.
+                            # A lejátszó egy másik, a tervtől független epizódra váltott: az elavult terv törlődik.
                             self._prefetch_plan = None
                             self._prefetch_grace_until = None
                             clear_wakeup = True
@@ -186,8 +186,9 @@ class Torrent:
                             if self._prefetch_plan is not None:
                                 grace_until = getattr(self, "_prefetch_grace_until", None)
                                 if grace_until is None:
-                                    # LAN-os EOF-pufferelés / Range-szünet: a már fixen lekorlátozott
-                                    # terv legfeljebb grace_seconds ideig fejezheti be a darabjait.
+                                    # A lejátszó a LAN-on a fájl végéig pufferelt, vagy két Range-kérés
+                                    # között szünet van: a már rögzített, korlátos terv legfeljebb
+                                    # grace_seconds ideig töltheti még le a darabjait.
                                     self._prefetch_grace_until = now + grace_seconds
                                     arm_delay = grace_seconds
                                 elif now >= grace_until:
@@ -236,11 +237,11 @@ class Torrent:
                 self._update_prioritize_pieces(self._default_piece_priority)
 
             if plan_was_active and self._prefetch_plan is None:
-                # Ha a get_deadlines() most zárta le a befejezett tervet, azonnal álljon vissza a keret.
+                # Ha a get_deadlines() most zárta le a befejezett tervet, azonnal álljon vissza a kapcsolati keret.
                 self.service.apply_torrent_connection_policy(self)
 
             if self._prefetch_plan is None and self._prefetch_pieces:
-                # A tervnek nincs több életterülete: a visszaállítás megtörtént, töröljük a tulajdonjogát.
+                # A terv lezárult, és a prioritások visszaálltak: a darabok már nem az előtöltéshez tartoznak.
                 with self._prefetch_lock:
                     if self._prefetch_plan is None:
                         self._prefetch_pieces.clear()
@@ -355,7 +356,7 @@ class Torrent:
             # 4. jegyzet: a head-tartomány soha ne lógjon át a következő fájl végén.
             head_end = min(next_file.start_piece_index + head_pieces, next_file.end_piece_index + 1)
             # Indításkritikus prioritási sorrend: első darab -> utolsó peremdarab (MKV Cues / MP4 moov)
-            # -> párosított feliratdarabok -> a maradék head darabok sorban.
+            # -> párosított feliratdarabok -> a fájl elejének többi darabja, sorrendben.
             ordered_pieces = tuple(
                 dict.fromkeys(
                     (

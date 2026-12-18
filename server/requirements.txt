@@ -33,7 +33,7 @@ acme==5.11.0
 rich==15.0.0
 email-validator==2.4.0
 prometheus-client==0.27.0
-# BM-2: opcionális Redis feliratcache backend (szerverenkénti megosztáshoz).
+# BM-2: opcionális, Redis-alapú feliratcache (a worker folyamatok közötti megosztáshoz).
 redis>=5,<6
 
 # Development tools

@@ -331,13 +331,13 @@ app.add_middleware(
 
 app.add_middleware(SensitiveResponsePolicy)
 app.add_middleware(RequestIDMiddleware)
-app.add_middleware(MetricsMiddleware)  # last add_middleware => outermost; a /metrics-endpoint kizárt
+app.add_middleware(MetricsMiddleware)  # utoljára hozzáadva, ezért a legkülső; a /metrics végpontot nem méri
 
 app.include_router(api_router)
 
 
-# Prometheus scrape: hitelesítés nélkül, mert nem tartalmaz személyes adatot;
-# ugyanaz az álláspont, mint az /api/health operációs végpontnál.
+# Prometheus-lekérdezés: hitelesítés nélkül elérhető, mert nem tartalmaz személyes
+# adatot; ugyanaz az elv, mint az /api/health üzemeltetési végpontnál.
 @app.get("/metrics", include_in_schema=False)
 def metrics_endpoint() -> Response:
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)

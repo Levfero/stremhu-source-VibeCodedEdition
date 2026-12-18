@@ -137,8 +137,8 @@ export function OtherPreferences() {
             <CardTitle>Találatok összevonása</CardTitle>
             <CardDescription>
               Több tracker (pl. nCore, HunTorrent, Majomparádé) azonos tartalmú
-              release-ek intelligens összevonása egyetlen találattá, összesített
-              seederekkel.
+              release-einek intelligens összevonása egyetlen találattá,
+              összesített seederekkel.
             </CardDescription>
           </CardHeader>
           <CardContent>

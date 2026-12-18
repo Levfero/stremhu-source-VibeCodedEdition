@@ -67,7 +67,7 @@ function RouteComponent() {
             <ItemTitle>Kizárt tulajdonságok</ItemTitle>
             <ItemDescription>
               A kliensekben megjelenő listában nem fognak szerepelni azok a
-              torrentek, amik tartalmaznák a kizárt tulajdonságot.
+              torrentek, amelyek a kizárt tulajdonságot tartalmazzák.
             </ItemDescription>
           </div>
           {exclusions.map((exclusion) => (

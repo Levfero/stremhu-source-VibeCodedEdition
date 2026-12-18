@@ -77,7 +77,7 @@ export function Speed() {
           (uploadSpeed !== null && !Number.isFinite(uploadSpeed))
         ) {
           toast.error(
-            'Érvénytelen sebességérték. Kérlek ellenőrizd a beállításokat.',
+            'Érvénytelen sebességérték. Kérlek, ellenőrizd a beállításokat.',
           )
           return // do NOT call updateSetting
         }

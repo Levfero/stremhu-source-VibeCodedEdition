@@ -75,7 +75,7 @@
 | **Gyorsítótár** | Rövid tracker-cache | IMDb-keresés 1800 s, szöveges keresés 300 s TTL, generációs stream-cache; tech-info cache 3600 s; lejárt trackerlista azonnal, háttérfrissítéssel, 24 órás kemény határig (SP07) |
 | **Torrent-VPN** | — | Beépített WireGuard (pl. Proton P2P szerver) csak a torrentforgalomhoz: feltöltés és kapcsoló a webes felületen, extra Docker-jogosultság nélkül; kapcsolatvesztéskor a torrentforgalom leáll (kill switch); több szerver automatikus átállással és sebességteszt a felületen; a streamelés és a felület a szokásos hálózaton marad ([útmutató](./docs/vpn-beallitas.md)) |
 | **Napló és diagnosztika** | Csak a konténer kimenete | Admin felületi naplónéző (titokszűrt, memóriabeli, letölthető) és ideiglenes event-loop akadásfigyelő GC-méréssel, újraindítás nélkül; 2 óra után magától kikapcsol ([leírás](./docs/feature/admin-log-viewer.md)) |
-| **Hibakezelés és kérés-korreláció** | — | 401-válaszra egyszeri `/login`-átirányítás single-flight őrzetéssel; NaN- és tartomány-védelem az űrlapokban; `X-Request-ID` middleware és `[req=...]` naplókorreláció a szerveren ([leírás](./docs/feature/audit-high-impact.md)) |
+| **Hibakezelés és kérés-korreláció** | — | 401-es válasznál egyetlen átirányítás a `/login` oldalra (single-flight védelemmel); `NaN`- és tartományellenőrzés az űrlapokon; `X-Request-ID` middleware és `[req=...]` naplókorreláció a szerveren ([leírás](./docs/feature/audit-high-impact.md)) |
 | **Webes felület** | Fix 1 s-os frissítés | Adaptív frissítés: 1,5 s aktív letöltésnél, 5 s egyébként, háttérben szünetel |
 
 ### 1.2 Stabilitási és biztonsági munkacsomagok (CR01–CR19)
@@ -162,7 +162,7 @@ flowchart TD
 | Katalógus | `t-12345`, szabad szöveg | `t-<torrent_id>` torrentkeresés; szabad szöveg: trackerkeresés, fair kiválasztás (≤40), `SeriesParser` szűrés | — |
 
 **Fájlszintű feloldás és deduplikáció**
-- **`StreamFileResolver`:** a torrent fájljában keresi az évad/epizód szerint illeszkedő videófájlt (évadmappák, abszolút számozás), és párosítja a hozzá tartozó feliratfájlokat. Normál résznél a `BD Menü`, `Extras`, `NCED` jellegű fájlokat kizárja, a 0. évadnál (Specials) engedi.
+- **`StreamFileResolver`:** a torrent fájlfájában keresi az évad/epizód szerint illeszkedő videófájlt (évadmappák, abszolút számozás), és párosítja a hozzá tartozó feliratfájlokat. Normál résznél a `BD Menü`, `Extras`, `NCED` jellegű fájlokat kizárja, a 0. évadnál (Specials) engedi.
 - **`SeriesParser`:** `SxxExx`, évadlisták, tartományok és abszolút epizódszámok értelmezése a torrentnévből.
 - **Deduplikáció:** erős kulcs az `(info_hash, file_index)`; azonos hash különböző fájljai (például két epizód) sosem vonódnak össze. Hash nélkül a tisztított név és a méret adja a tartalék kulcsot. Az összevont találat seederszáma összegződik, a trackerek felsorolva jelennek meg; letöltött forrásnál a lejátszási URL a letöltött forrásra mutat.
 - **Fair interleaving:** szöveges keresésnél trackerenként seeder szerint rendezve, váltakozva választ, legfeljebb 40 jelöltig, hogy egy domináns tracker ne szorítsa ki a többit.
@@ -254,7 +254,7 @@ A „/” két független mérési sorozat mediánját választja el. A számok 
 
 A számok a megnevezett szintetikus profilra érvényesek; valós trackeren, valós swarmon és távoli kapcsolaton a nyereség nincs mérve.
 
-**Relay seed-megtartás, következő-epizód előtöltés és PA09:** helyi Docker Desktop A/B kapuk szintetikus 2 × 128 MiB évadcsomagon (`4 MiB` darabok, `22 Mbit/s`, rotált karok) és szintetikus streamlista-fixture-ön (`--network none`).
+**Relay seed-megtartás, következő-epizód előtöltés és PA09:** helyi Docker Desktop A/B kapuk szintetikus, 2 × 128 MiB-os évadcsomagon (`4 MiB` darabok, `22 Mbit/s`, rotált karok) és szintetikus streamlista-fixture-ön (`--network none`).
 
 | Mérés | Profil / kapu | before / C0 | after / C1 | Bizonyíték |
 | :--- | :--- | :--- | :--- | :--- |
@@ -281,7 +281,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-17, HH-3/BM-5/CL-09/TO-8 audit-javítások a `fix/audit-hh3-bm5-cl09-to8` ágon, BM-5 capitalizált header-workaround megtartva): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1079 passed**.
+Utolsó ellenőrzött eredmény (2026-12-17, HH-3/BM-5/CL-09/TO-8 audit-javítások a `fix/audit-hh3-bm5-cl09-to8` ágon, a BM-5 nagy kezdőbetűs header-workaroundja megtartva): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1079 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 

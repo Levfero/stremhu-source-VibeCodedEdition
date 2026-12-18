@@ -18,7 +18,7 @@ source_paths: ["server/app/config.py", "server/app/scheduler.py", "server/app/mo
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Implementálva a `feature/last-used-torrent` ágon (`main@10b79200` felett), beolvasztásra vár.
+> **Státusz:** Beolvasztva a `main`-be (`36837493`, #34, 2026-12-14); eredeti ág: `feature/last-used-torrent` (`main@10b79200` felett).
 
 **Kapcsolódó:** [Letöltött jelölő](downloaded-marker.md) · [Fő README](../../README.md)
 

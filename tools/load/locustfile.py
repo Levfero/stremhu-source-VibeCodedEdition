@@ -20,7 +20,7 @@ API_KEY = os.environ.get("STREMHU_API_KEY", "synthetic-api-key")
 RESULTS_JSONL = os.environ.get("LOAD_RESULTS_JSONL", "load-results.jsonl")
 RUN_LABEL = os.environ.get("LOAD_RUN_LABEL", "unlabeled")
 SESSION_COOKIE = os.environ.get("STREMHU_SESSION")
-# LOCAL HTTPS mód ön/aláírt tanúsítvánnyal fut; a hitelesítést a futtató iktathatja ki.
+# A helyi HTTPS mód önaláírt tanúsítvánnyal fut; a tanúsítvány ellenőrzését a futtató kikapcsolhatja.
 TLS_VERIFY = os.environ.get("STREMHU_TLS_VERIFY", "true").lower() != "false"
 
 STREAM_TOKEN = "synthetic-stream-token"

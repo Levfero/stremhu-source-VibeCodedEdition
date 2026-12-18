@@ -187,7 +187,7 @@ flowchart TD
 ### 4.4. Relay Boundary Piece Buffer Kiterjesztés (`server/app/modules/relay/entities.py`)
 - Az ExoPlayer (Android, Google TV, Nuvio, Stremio mobil) a videofájl fejlécét (start) és az index-táblázatát (MKV Cues, MP4 moov atom a fájl végén) kéri be induláskor.
 - A `_set_file_boundary_priorities` metódus korábban csak 1 darabot kért az elejéről és végéről azonnali prioritással (`deadline = 0`).
-- Az új implementáció dinamikusan `min(3, total_pieces // 2)` darabot rangsorol azonnalra mind a fájl elejéről, mind a fájl végéről, megakadályozva a pufferelési timeoutot és biztosítva az azonnali lejátszásindítást.
+- Az új implementáció dinamikusan `min(3, total_pieces // 2)` darabot sorol azonnali prioritásra a fájl elejéről és a végéről is, így megelőzi a pufferelési időtúllépést, és a lejátszás azonnal elindulhat.
 
 <!-- doc-anchor:doc-45-evadcsomag-es-tracker-gyorsitotar-strategia-serverappmodulesindexersservicepy -->
 <a id="doc-45-evadcsomag-es-tracker-gyorsitotar-strategia-serverappmodulesindexersservicepy"></a>

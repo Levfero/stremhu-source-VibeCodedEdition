@@ -18,7 +18,7 @@ source_paths: ["server/app/common/log_buffer.py", "server/app/common/loop_diagno
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Implementálva a `feature/admin-log-viewer` ágon (`ae664758`), a `main`-be még nincs beolvasztva.
+> **Státusz:** Beolvasztva a `main`-be (`b5fdeefa`, #31, 2026-11-29); eredeti ág: `feature/admin-log-viewer` (`ae664758`).
 
 **Kapcsolódó:** [Main teljesítményaudit](main-audit.md)
 

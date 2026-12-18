@@ -165,26 +165,28 @@ class Config(BaseSettings):
     relay_readahead_max_pieces: int = Field(default=128, ge=4)
     # A határidők darabméret-független lépésköze: ennyi bájt/s-os letöltést feltételez.
     relay_readahead_assumed_rate_bytes: int = Field(default=8_000_000, gt=0)
-    # TODO-01 (relay-seed-retention): aktív lejátszás alatt a libtorrent ne dobja a 100%-seed
-    # kapcsolatokat; inaktív (idle) torrentre a stock viselkedés visszaáll. Alapból bekapcsolva;
-    # RELAY_PEER_RETENTION=false visszaállítja a korábbi viselkedést.
+    # TODO-01 (relay-seed-retention): aktív lejátszás alatt a libtorrent ne bontsa a seedekkel
+    # (100%-os peerekkel) élő kapcsolatokat; lejátszás után visszaáll a gyári viselkedés. Alapból
+    # bekapcsolva; RELAY_PEER_RETENTION=false visszaállítja a korábbi viselkedést.
     relay_peer_retention: bool = True
     relay_peer_retention_grace_seconds: float = Field(default=60.0, gt=0)
-    # Next-episode prefetch (feature/next-episode-prefetch): ugyanaz a torrent, csak head + perem +
-    # feliratdarabok. Alapból bekapcsolva; NEXT_EPISODE_PREFETCH=false visszaállítja a korábbi utat.
+    # Következő epizód előtöltése (feature/next-episode-prefetch): csak ugyanabból a torrentből, és
+    # csak a fájl elejét, az utolsó darabját és a feliratdarabokat tölti elő. Alapból bekapcsolva;
+    # NEXT_EPISODE_PREFETCH=false visszaállítja a korábbi viselkedést.
     next_episode_prefetch: bool = True
     next_episode_prefetch_threshold: float = Field(default=0.8, ge=0.5, le=0.95)
     next_episode_prefetch_head_bytes: int = Field(default=12 * 1024 * 1024, gt=0)
     next_episode_prefetch_max_pieces: int = Field(default=48, ge=4)
     next_episode_prefetch_min_bytes: int = Field(default=4 * 1024 * 1024, gt=0)
     next_episode_prefetch_min_seconds: float = Field(default=20.0, gt=0)
-    # Korlátos befejezési türelmi ablak lecsatlakozás / LAN-os EOF-pufferelés után (0 = azonnali törlés).
+    # Ennyi ideig fejezheti be az előtöltést a terv, miután a lejátszó lecsatlakozott vagy a LAN-on
+    # a fájl végéig pufferelt (0 = azonnali törlés).
     next_episode_prefetch_grace_seconds: float = Field(default=30.0, ge=0.0)
     # Felirat: ASS->VTT konverzióra és memóriába gyűjtésre engedett max. forrásméret
     subtitle_max_source_bytes: int = Field(default=8 * 1024 * 1024, gt=0)
     # Feliratcache összesített bájtkerete (folyamaton belüli memória)
     subtitle_cache_max_bytes: int = Field(default=32 * 1024 * 1024, gt=0)
-    # BM-2: opcionális Redis feliratcache URL; üresen a folyamatlokális cache az alapértelmezés.
+    # BM-2: a Redis-alapú feliratcache URL-je (opcionális); ha üres, a folyamaton belüli cache működik.
     subtitle_cache_redis_url: str | None = Field(
         default=None,
         validation_alias=AliasChoices(

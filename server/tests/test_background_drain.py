@@ -41,7 +41,7 @@ asyncio.run(main())
 
 
 def test_drain_task_raises_exception():
-    # Kivételt dobó feladat: a gather(return_exceptions=True) elnyeli, a drain lezár.
+    # Kivételt dobó feladat: a gather(return_exceptions=True) elnyeli a hibát, a drain befejeződik.
     code = """
 import asyncio
 from app.common import async_utils
@@ -65,7 +65,7 @@ asyncio.run(main())
 
 
 def test_drain_task_cancelled():
-    # Kívülről megszakított feladat: a finished callback a cancel ágon fut.
+    # Kívülről megszakított feladat: a befejezési callback megszakításkor is lefut.
     code = """
 import asyncio
 from app.common import async_utils
@@ -93,7 +93,7 @@ asyncio.run(main())
 
 
 def test_drain_mixed_failing_ok_cancelled():
-    # Hiba + sikeres + megszakított vegyes halom: a drain lezár, a halmaz üres.
+    # Hibás, sikeres és megszakított feladat vegyesen: a drain befejeződik, a halmaz kiürül.
     code = """
 import asyncio
 from app.common import async_utils

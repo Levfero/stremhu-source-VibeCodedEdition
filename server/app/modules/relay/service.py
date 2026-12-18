@@ -132,7 +132,7 @@ class RelayService:
         self._loop = asyncio.get_running_loop()
         self.priority_update_queue: asyncio.Queue[str] = asyncio.Queue()
         # TODO-01 (relay-seed-retention): aktív lejátszás alatt megtartott seed-kapcsolatok;
-        # az idle-teardown egy korlátos task, a close_native() lezárja.
+        # az üresjárati visszaállítás egyetlen, korlátos task, amelyet a close_native() állít le.
         self._retention_touched_hashes: set[libtorrent.sha1_hash] = set()
         self._retention_idle_task: asyncio.Task[None] | None = None
         self._retention_active = False
@@ -214,7 +214,7 @@ class RelayService:
         previous = handles.pop(info_hash, None)
         if previous is not None:
             previous.cancel()
-        # Kis 0.05 s ráhagyás a monotonic-óra és az event loop timer közti kerekítésre.
+        # Kis, 0,05 s-os ráhagyás a monotonic óra és az event loop időzítője közti kerekítési eltérésre.
         handles[info_hash] = self._loop.call_later(
             max(0.0, delay_seconds) + 0.05,
             self._fire_prefetch_grace_wakeup,
@@ -402,10 +402,11 @@ class RelayService:
         return {"close_redundant_connections": not active, "seeding_outgoing_connections": not active}
 
     def update_peer_retention(self) -> None:
-        """TODO-01 Layer 1: aktív stream alatt tartsa a seed-kapcsolatokat, idle-ban álljon vissza.
+        """TODO-01, 1. réteg: aktív stream alatt megtartja a seed-kapcsolatokat, utána visszaállítja a gyári beállítást.
 
-        Csak a tranziciókor hívja a libtorrent-beállítást; a VPN fail-closed és a lezárt
-        session mellett no-op. Az idle-teardown egy korlátos task, nem tick-enkénti munka.
+        A libtorrent beállításait csak állapotváltáskor módosítja; ha a VPN-szabály még nem él
+        (fail-closed) vagy a session már lezárult, nem tesz semmit. Az üresjárati visszaállítás
+        egyetlen, korlátos task, nem minden ciklusban elvégzett munka.
         """
         if not config.relay_peer_retention or getattr(self, "_closed", False) or getattr(self, "_network_policy", None) is None:
             return
@@ -461,11 +462,12 @@ class RelayService:
         self._retention_touched_hashes.clear()
 
     async def recover_stalled_peer_list(self, info_hash: str) -> bool:
-        """TODO-01 Layer 2: a `connect_candidates == 0` holtállapot fastresume-újratöltése.
+        """TODO-01, 2. réteg: a `connect_candidates == 0` holtállapot feloldása fastresume-újratöltéssel.
 
-        A 4-feltételes ujjlenyomat mellett Future-alapú, 2 s-os resume-rögzítéssel; ha a
-        rögzítés nem sikerül, a torrentet SOHA nem távolítja el. Az alert.params-t nem
-        tartjuk meg: a resume bájtokat azonnal szerializáljuk (process_alerts mintája).
+        Csak akkor fut, ha a holtállapot mind a négy feltétele teljesül. A resume-adatot egy
+        Future-ön keresztül, legfeljebb 2 s-ig várja; ha nem kapja meg, a torrentet SOHA nem
+        távolítja el. Az alert.params-ot nem tartjuk meg: a resume-bájtokat azonnal
+        szerializáljuk (ahogy a process_alerts is).
         """
         sha1 = self._parse_info_hash(info_hash)
         if not getattr(self, "_accepting", True) or getattr(self, "_closed", False):

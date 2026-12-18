@@ -494,8 +494,8 @@ def test_episode_with_menu_title_is_resolved():
 
 
 def test_multiseason_pack_alternate_episodes_does_not_pick_wrong_season():
-    # Valós Family Guy többévados pakk regresszió: S02E01 (alternate_episodes=[8]) nem
-    # választhatja ki a nagyobb Season 4/08.avi vagy S06E08/S07E08/S08E08 fájlokat.
+    # Regresszió egy valós, többévados Family Guy csomagból: az S02E01 (alternate_episodes=[8])
+    # nem választhatja ki a nagyobb Season 4/08.avi vagy S06E08/S07E08/S08E08 fájlokat.
     files = [
         make_file("Family Guy/Season 1/07.avi", 0, size=1600),
         make_file("Family Guy/Season 2/01.avi", 1, size=1590),
@@ -523,7 +523,7 @@ def test_multiseason_pack_alternate_episodes_does_not_pick_wrong_season():
     assert resolved is not None
     assert resolved.path == "Family Guy/Season 2/01.avi"
 
-    # Explicit S01E08 fájlnév sem illeszkedhet S02E01 (alt=[8])-re, még ha nincs is 2. évad.
+    # A kifejezetten S01E08 nevű fájl sem illeszkedhet az S02E01-re (alt=[8]), akkor sem, ha nincs 2. évad.
     t_s1_only = TorrentInfo(
         info_hash="hash_s1_explicit",
         name="Show Pack",

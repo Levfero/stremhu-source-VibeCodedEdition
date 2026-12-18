@@ -1,4 +1,4 @@
-"""Prometheus-nyíltvonalú metrikák: kérésszám, késleltetés és háttérfeladat-mérő.
+"""Prometheus-metrikák: a kérések száma és késleltetése, valamint a háttérfeladatok száma.
 
 A gyűjtők importkor egyszer regisztrálódnak; a middleware tiszta ASGI (nem
 BaseHTTPMiddleware), hogy a streamelt média-/feliratválaszokat ne pufferelje.
@@ -28,18 +28,18 @@ BACKGROUND_TASKS_GAUGE = Gauge(
 
 
 def observe_background_tasks() -> None:
-    """A mértéket a háttérfeladat-halmaz aktuális méretéből frissíti."""
+    """A háttérfeladat-mérőt a feladathalmaz aktuális méretére állítja."""
     from app.common.async_utils import _background_tasks
 
     BACKGROUND_TASKS_GAUGE.set(len(_background_tasks))
 
 
 class MetricsMiddleware:
-    """Kérésszámláló, késleltetés-hisztogram és háttérmérő a HTTP-kéréseken.
+    """Kérésszámláló, késleltetés-hisztogram és háttérfeladat-mérő a HTTP-kérésekhez.
 
-    A /metrics-endpoint kérése kimarad (ne mérje önmagát); a numerikus/UUID
-    szegmens-szerű útvonalrészeket {id}-ra csukjuk, hogy a címkék száma ne
-    robbanjon fel.
+    A /metrics végpont kérései kimaradnak (ne mérje önmagát); az azonosítónak
+    látszó útvonalszegmensek helyére {id} kerül, hogy a címkék száma ne nőjön
+    korlátlanul.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -60,8 +60,8 @@ class MetricsMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         except Exception:
-            # Kezeletlen kivétel után is kerüljön metrika: ha a válasz nem
-            # kezdődött el, a status 500-as; ezután dobjuk tovább.
+            # Kezeletlen kivételnél is készüljön metrika: 500-as státusszal
+            # számoljuk, majd a kivételt továbbdobjuk.
             status_holder["code"] = 500
             raise
         finally:
@@ -74,19 +74,19 @@ class MetricsMiddleware:
 
     @staticmethod
     def _normalize_path(path: str) -> str:
-        """ID-szerű szegmenseket {id}-ra csuk a címkerobbanás ellen.
+        """Az azonosítónak látszó szegmenseket {id}-re cseréli, hogy kevés címke legyen.
 
-        Numerikus, UUID, 32/40-hex (pl. torrent info_hash) és 8+ karakter
-        hosszú alfanumerikus szegmenscserét hajt végre; a szegmens végén álló
-        kiterjesztés (pl. .json) érintetlen marad, a statikus, rövid szegmensek
-        (api, health, torznab) pedig nem csukódnak össze.
+        A numerikus, az UUID formátumú, a 32/40 jegyű hexadecimális (pl. torrent
+        info_hash) és a legalább 8 karakteres alfanumerikus szegmenseket cseréli le;
+        a szegmens végén álló kiterjesztés (pl. .json) és a rövid, statikus
+        szegmensek (api, health, torznab) változatlanok maradnak.
         """
         return _PATH_SEGMENT_ID_RE.sub("/{id}", path)
 
 
-# UUID | 32/40-hex | tisztán numerikus | 8+ karakter alfanumerikus ID; a
-# nézőtekerő csak szegmenshatárt (/, pont vagy a vég) enged, így a .json
-# kiterjesztés megmarad és a rövid statikus szegmensek kimaradnak.
+# UUID | 32/40 jegyű hexa | tisztán numerikus | legalább 8 karakteres alfanumerikus
+# azonosító; az előretekintés (lookahead) csak szegmenshatárt (/, pont vagy a szöveg
+# vége) enged, így a .json kiterjesztés megmarad, a rövid statikus szegmensek kimaradnak.
 _PATH_SEGMENT_ID_RE = re.compile(
     r"/"
     r"(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"

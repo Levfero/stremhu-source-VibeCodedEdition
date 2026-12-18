@@ -128,6 +128,6 @@ def build_feed_item(source: TorrentSource, category: TorznabCategory) -> FeedIte
         categories=[category],
         enclosure=FeedItemEnclosure(
             url=magnet, length=torrent.size
-        ),  # Ez ideiglenes, magnet link nem megy privát trackerekkel. Következő PR-ben jön a .torrent letöltő feature.
+        ),  # Ideiglenes megoldás: a magnet link privát trackerekkel nem működik. A .torrent-letöltés a következő PR-ben jön.
         attributes=_attributes(source, category, magnet),
     )

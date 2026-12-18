@@ -179,9 +179,9 @@ async def stream(
 # a nagyobb nyers fájl cache nélkül, Range-támogatással streamelődik.
 _SUBTITLE_INLINE_RAW_MAX_BYTES = 2 * 1024 * 1024
 
-# BM-2: a feliratcache backendet a konfiguráció választja (Redis URL -> megosztott
-# Redis cache; üresen -> folyamatlokális cache). A per-kulcs KeyedLock csak a
-# párhuzamos letöltést serializálja, a cache-szerkezetet nem.
+# BM-2: a feliratcache háttértárát a konfiguráció választja ki (Redis URL esetén megosztott
+# Redis-cache, különben folyamaton belüli cache). A kulcsonkénti KeyedLock csak a párhuzamos
+# letöltéseket állítja sorba, a cache belső szerkezetét nem védi.
 _subtitle_cache: SubtitleCacheBackend = create_subtitle_cache()
 _subtitle_locks = KeyedLock()
 

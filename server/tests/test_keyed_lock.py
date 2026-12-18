@@ -1,4 +1,4 @@
-"""KeyedLock: kulcsonkénti lock-életgyűrű, ref-counting és takarítás."""
+"""KeyedLock: a kulcsonkénti lockok életciklusa, referenciaszámlálása és takarítása."""
 
 import asyncio
 
@@ -6,8 +6,8 @@ import pytest
 
 from app.common.keyed_lock import KeyedLock
 
-# Megjegyzés: same-coroutine beágyazást NEM tesztelünk — az asyncio.Lock
-# nem reáns, ezért a kulcson belüli önmagába ágyazódás holtpontot adna.
+# Megjegyzés: az azonos korutinon belüli egymásba ágyazást NEM teszteljük — az asyncio.Lock
+# nem reentráns, ezért ugyanannak a kulcsnak az ismételt zárolása holtpontot okozna.
 
 
 @pytest.mark.anyio
@@ -18,7 +18,7 @@ async def test_acquire_release_cleans_up_at_zero():
         assert lock._ref_counts["a"] == 1
     assert "a" not in lock._locks
     assert "a" not in lock._ref_counts
-    # Új belépés a bejegyzést újra létrehozza.
+    # Az újabb belépés ismét létrehozza a bejegyzést.
     async with lock("a"):
         assert "a" in lock._locks
         assert lock._ref_counts["a"] == 1
@@ -41,7 +41,7 @@ async def test_distinct_keys_do_not_block_each_other():
 
     task_a = asyncio.create_task(holder())
     await asyncio.wait_for(held.wait(), timeout=1.0)
-    # B „b” kulcsa nem blokkol, míg A még „a”-t tart.
+    # A „b” kulcsra nem kell várni, amíg egy másik task az „a” kulcsot fogja.
     await asyncio.wait_for(other(), timeout=1.0)
     release.set()
     await asyncio.wait_for(task_a, timeout=1.0)
@@ -55,7 +55,7 @@ async def test_same_key_serializes_across_tasks():
     async def first():
         async with lock("a"):
             order.append("first")
-            await asyncio.sleep(0)  # engedjük a második task-nak, hogy várakozzon
+            await asyncio.sleep(0)  # hagyjuk, hogy a második task várakozni kezdjen
 
     async def second():
         async with lock("a"):
@@ -80,7 +80,7 @@ async def test_cleanup_deferred_until_last_holder_releases():
     await asyncio.wait_for(entered.wait(), timeout=1.0)
     assert lock._ref_counts["a"] == 1
 
-    # B elindul: ref-count 2 lesz, majd a lockon várakozik.
+    # B elindul: a referenciaszám 2 lesz, B pedig a lockra vár.
     release_b = asyncio.Event()
     task_b = asyncio.create_task(_second_holder(lock, "a", release_b))
     for _ in range(100):
@@ -89,13 +89,13 @@ async def test_cleanup_deferred_until_last_holder_releases():
         await asyncio.sleep(0.01)
     assert lock._ref_counts["a"] == 2
 
-    # A engedi: ref 1, a bejegyzés még megmarad (B még a lock birtokosa).
+    # A elengedi a lockot: a referenciaszám 1, a bejegyzés megmarad (most már B birtokolja).
     release.set()
     await asyncio.wait_for(task_a, timeout=1.0)
     assert lock._ref_counts["a"] == 1
     assert "a" in lock._locks
 
-    # B befejez: ref 0, takarítás.
+    # B is végez: a referenciaszám 0, a bejegyzés törlődik.
     release_b.set()
     await asyncio.wait_for(task_b, timeout=1.0)
     assert "a" not in lock._locks

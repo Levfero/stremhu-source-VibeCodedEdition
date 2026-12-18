@@ -118,7 +118,7 @@ export function SubtitleSettingsCard() {
               <p className="text-destructive font-medium">
                 ⚠️ Figyelem: Mivel a feliratfájl megszerzéséhez a másik
                 torrentből is le kell tölteni néhány adatdarabot (piece-t), a
-                tracker oldalon két külön torrent seedkötelezettként jelenik meg
+                tracker oldalán két külön torrent jelenik meg seedkötelezettként
                 (Hit'n'Run)! A modern <code>.mkv</code> kiadások többsége
                 egyébként már beágyazva tartalmazza a feliratot.
               </p>

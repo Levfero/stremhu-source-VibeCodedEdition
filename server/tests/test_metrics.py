@@ -1,4 +1,4 @@
-"""/metrics: prometheus-nyiltvonalu kimenet, hitelesites nelkul, es a middleware szamitasi magatartasa."""
+"""/metrics: hitelesítés nélküli, Prometheus-formátumú kimenet, és a middleware számlálási viselkedése."""
 
 import asyncio
 from collections.abc import Awaitable, Callable

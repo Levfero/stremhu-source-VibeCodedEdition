@@ -100,7 +100,7 @@ def resolve_next_episode_target(
 
     Először ugyanazon évad következő epizódját keresi (``E+1`` és anime ``alt+1``).
     Ha az nem létezik (``None``), ``season >= 1``, az aktuális évadban nincs magasabb
-    epizód, és a következő évad 1. részére (``S+1, E01``) **pontosan egy** egyértelmű
+    epizód, és a következő évad 1. részére (``S+1, E01``) **pontosan egy**
     találat van ugyanabban a torrentben, akkor azt adja vissza (TODO-05). Kétértelműség,
     hiányzó köztes rész vagy önmagára mutató többepizódos fájl esetén ``None``.
     """
@@ -117,7 +117,7 @@ def resolve_next_episode_target(
             return None
         return resolved, same_season
 
-    # TODO-05: évadközi átlépés többévados egybe-pakkban (S01E13 -> S02E01), csak ha
+    # TODO-05: évadközi átlépés többévados csomagban (S01E13 -> S02E01), csak ha
     # valóban évadzáróról van szó és pontosan egy egyértelmű S+1 E01 találat van.
     if series.season < 1:
         return None
@@ -148,7 +148,7 @@ def resolve_next_episode_series(
     series: SeriesInfo,
     imdb_id: str | None = None,
 ) -> SeriesInfo:
-    """Megállapítja, hogy a feloldott ``next_file`` azonos évadbeli (``E+1``) vagy ``S+1 E01``."""
+    """Megállapítja, hogy a ``next_file`` az évad következő része (``E+1``) vagy a következő évad első része (``S+1 E01``)."""
     same_season = build_same_season_next_series(series)
     same_match = StreamFileResolver(torrent_info, same_season, imdb_id=imdb_id).resolve()
     if same_match is not None and same_match.index == next_file.index:

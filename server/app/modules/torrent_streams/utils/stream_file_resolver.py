@@ -249,11 +249,11 @@ class StreamFileResolver:
                     if 1 in self.alt_seasons_set:
                         return 2
 
-        # 2. Abszolút epizódszámozás egyezése (pl. anime: Ep 39 vagy flat pakkban Ep 13 ami S02E01)
+        # 2. Abszolút epizódszámozás egyezése (pl. anime: Ep 39, vagy évadmappa nélküli csomagban az Ep 13, ami valójában S02E01)
         # Csak akkor engedjük, ha nincsenek alternatív évadpárok (azokat a 3. pont kezeli).
-        # Ha a fájlnévben explicit évad szerepel (pl. S06E08, S07E08, S01E08), vagy a fájl a
-        # célévad későbbi mappájában van (Noragami S02/13), vagy több külön évadmappából álló
-        # pakk (pl. Family Guy Season 1..8) későbbi évadmappájában van, ott a számozás relatív!
+        # Ha a fájlnév kifejezetten megadja az évadot (pl. S06E08, S07E08, S01E08), ha a fájl a
+        # keresett, nem első évad mappájában van (Noragami S02/13), vagy ha egy több évadmappából
+        # álló csomag (pl. Family Guy Season 1..8) későbbi évadmappájában van, a számozás relatív!
         if (
             not self.alt_seasons_set
             and self.alt_episodes_set

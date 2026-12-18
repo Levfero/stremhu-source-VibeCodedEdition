@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import humanize
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, PrivateAttr
 from pydantic.alias_generators import to_camel
 from pydash import compact
 
@@ -35,6 +36,13 @@ DOWNLOADED_MARKER = "⚡ Letöltve"
 DOWNLOADED_BANNER = "⚡ Helyben tárolva (Azonnali lejátszás)"
 LAST_USED_MARKER = "🕒 Legutóbb használt"
 LAST_USED_BANNER = "🕒 Legutóbb használt forrás"
+
+# A szerver által adott feliratok címkéi. A videóba ágyazott feliratot a lejátszó maga
+# olvassa ki és jelöli, ahhoz innen nem megy címke.
+ATTACHED_SUBTITLE_LABEL = "Mellékelt"
+BORROWED_SUBTITLE_LABEL = "Másik forrásból"
+# Ha nem derül ki, melyik torrent játszik, nem állítjuk, hogy a felirat honnan való
+UNKNOWN_SOURCE_SUBTITLE_LABEL = "Magyar"
 
 # ──────────────────────────────────────────────
 # Manifest schemas
@@ -159,6 +167,55 @@ class StremioSubtitle(BaseModel):
     lang: str
     label: str | None = None
 
+    # A címke újraépítéséhez kellenek; a válaszba nem kerülnek bele.
+    _indexer_name: str | None = PrivateAttr(default=None)
+    _label_suffix: str = PrivateAttr(default="")
+
+    @classmethod
+    def from_torrent_stream(
+        cls, torrent_stream: TorrentStream
+    ) -> list[StremioSubtitle] | None:
+        """A torrent saját feliratai „Mellékelt” címkével.
+
+        Az azonos címkéjűeket sorszám különbözteti meg. A „(Forced)” angolul marad, mert a
+        Nuvio erről a szóról ismeri fel a kényszerített feliratot.
+        """
+        if not torrent_stream.subtitles:
+            return None
+
+        subtitles: list[StremioSubtitle] = []
+        seen: Counter[bool] = Counter()
+        for sub in torrent_stream.subtitles:
+            is_forced = "(forced)" in (sub.label or "").lower()
+            seen[is_forced] += 1
+            number = f" {seen[is_forced]}" if seen[is_forced] > 1 else ""
+            suffix = f"{number}{' (Forced)' if is_forced else ''}"
+
+            subtitle = cls(
+                id=sub.id,
+                url=sub.url,
+                lang=sub.lang,
+                label=f"{ATTACHED_SUBTITLE_LABEL}{suffix}",
+            )
+            subtitle._indexer_name = sub.indexer_name
+            subtitle._label_suffix = suffix
+            subtitles.append(subtitle)
+        return subtitles
+
+    def as_borrowed(self) -> StremioSubtitle:
+        """Ugyanez a felirat egy másik torrent lejátszásához, a forrás indexer nevével."""
+        source = f" - {self._indexer_name}" if self._indexer_name else ""
+        return self._relabeled(f"{BORROWED_SUBTITLE_LABEL}{source}")
+
+    def as_unknown_source(self) -> StremioSubtitle:
+        return self._relabeled(UNKNOWN_SOURCE_SUBTITLE_LABEL)
+
+    def with_url_as_id(self) -> StremioSubtitle:
+        return self.model_copy(update={"id": self.url})
+
+    def _relabeled(self, label: str) -> StremioSubtitle:
+        return self.model_copy(update={"label": f"{label}{self._label_suffix}"})
+
 
 class StremioStream(BaseModel):
     model_config = ConfigDict(
@@ -182,20 +239,6 @@ class StremioStream(BaseModel):
         file_size = f"💾 {humanize.naturalsize(torrent_stream.file_size, binary=True, format='%.2f')}"
         is_marked = show_downloaded_marker and torrent_stream.is_persisted_torrent
 
-        stremio_subtitles = (
-            [
-                StremioSubtitle(
-                    id=sub.id,
-                    url=sub.url,
-                    lang=sub.lang,
-                    label=sub.label,
-                )
-                for sub in torrent_stream.subtitles
-            ]
-            if torrent_stream.subtitles
-            else None
-        )
-
         return cls(
             name=" | ".join(compact([DOWNLOADED_MARKER if is_marked else None, file_size])),
             description="\n".join(
@@ -207,7 +250,7 @@ class StremioStream(BaseModel):
                 )
             ),
             url=torrent_stream.play_url,
-            subtitles=stremio_subtitles,
+            subtitles=StremioSubtitle.from_torrent_stream(torrent_stream),
             behavior_hints=BehaviorHints(
                 filename=cls._build_behavior_filename(
                     file_name=torrent_stream.file_name,
@@ -353,25 +396,11 @@ class StremioStream(BaseModel):
             media_attributes=media_attributes,
         )
 
-        stremio_subtitles = (
-            [
-                StremioSubtitle(
-                    id=sub.id,
-                    url=sub.url,
-                    lang=sub.lang,
-                    label=sub.label,
-                )
-                for sub in torrent_stream.subtitles
-            ]
-            if torrent_stream.subtitles
-            else None
-        )
-
         return cls(
             name=name,
             description=description,
             url=torrent_stream.play_url,
-            subtitles=stremio_subtitles,
+            subtitles=StremioSubtitle.from_torrent_stream(torrent_stream),
             behavior_hints=BehaviorHints(
                 filename=behavior_filename,
                 binge_group=binge_group,

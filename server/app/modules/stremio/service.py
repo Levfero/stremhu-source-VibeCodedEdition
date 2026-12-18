@@ -475,7 +475,7 @@ class StremioService:
         if profile.enable_fallback_subtitles:
             fallback_subtitles = next(
                 (
-                    s.subtitles
+                    [sub.as_borrowed() for sub in s.subtitles]
                     for ts, s in zip(torrent_streams, stremio_streams, strict=False)
                     if s.subtitles and self._can_borrow_subtitle(ts)
                 ),
@@ -591,21 +591,21 @@ class StremioService:
         playable_streams = [
             s for s in streams if s.url is not None or s.subtitles is not None
         ]
-        distinct_sub_urls = {
-            sub.url for s in playable_streams if s.subtitles for sub in s.subtitles
+        # A címke is számít: ugyanaz a felirat az egyik streamnél mellékelt, a másiknál kölcsönzött
+        distinct_subs = {
+            (sub.url, sub.label)
+            for s in playable_streams
+            if s.subtitles
+            for sub in s.subtitles
         }
         has_stream_without_subs = any(not s.subtitles for s in playable_streams)
+        depends_on_played_stream = len(playable_streams) > 1 and (
+            len(distinct_subs) > 1 or has_stream_without_subs
+        )
 
-        # Ha több különböző torrent van, és a kliens (pl. Nuvio)
-        # nem küldött videoSize/filename paramétert, megnézzük az aktív lejátszást
-        if (
-            played_stream is None
-            and len(playable_streams) > 1
-            and (
-                len(distinct_sub_urls) > 1
-                or (not enable_fallback and has_stream_without_subs)
-            )
-        ):
+        # Ha a válasz függ attól, melyik torrent játszik, és a kliens nem küldött
+        # videoSize/filename paramétert, megnézzük az aktív lejátszást
+        if played_stream is None and depends_on_played_stream:
             valid_binge_groups = {
                 s.behavior_hints.binge_group
                 for s in playable_streams
@@ -635,7 +635,7 @@ class StremioService:
             if enable_fallback:
                 for s in playable_streams:
                     if s != played_stream and s.subtitles:
-                        return s.subtitles
+                        return [sub.as_borrowed() for sub in s.subtitles]
             return []
 
         # Ha még nem indult el lejátszás, csak akkor adunk vissza feliratot,
@@ -643,6 +643,8 @@ class StremioService:
         if enable_fallback or not has_stream_without_subs:
             for s in playable_streams:
                 if s.subtitles:
+                    if depends_on_played_stream:
+                        return [sub.as_unknown_source() for sub in s.subtitles]
                     return s.subtitles
         return []
 

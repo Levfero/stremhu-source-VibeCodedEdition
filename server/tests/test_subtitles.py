@@ -184,6 +184,7 @@ async def test_get_subtitles_played_stream_matching_and_fallback():
     )
     assert len(subs2_enabled) == 1
     assert subs2_enabled[0].id == "t1-sub"
+    assert subs2_enabled[0].label == "Másik forrásból"
 
 
 
@@ -256,7 +257,7 @@ def test_stremio_stream_includes_subtitles():
         == "http://localhost:7070/api/key/subtitles/token/01.ass"
     )
     assert stremio_stream.subtitles[0].lang == "hun"
-    assert stremio_stream.subtitles[0].label == "Hungarian (Torrent)"
+    assert stremio_stream.subtitles[0].label == "Mellékelt"
 
 
 def test_ass_to_vtt_conversion():

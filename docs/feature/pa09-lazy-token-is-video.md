@@ -57,7 +57,7 @@ A [main teljesítményaudit](main-audit.md#pa09) két kisebb, korábban már kim
 - **Halasztott aláírás (`server/app/modules/torrent_streams/schemas.py`):** a `TorrentStream.from_imdb_id()` feloldáskor nem generál `playback_id`-t és nem hívja a `generate_stream_token()` függvényt. A szükséges aláírási adatok `slots=True` beállítású `StreamSignSpec` és `SubSignSpec` adatosztályokba (`PrivateAttr`) kerülnek, így nincs példányonkénti szótárallokáció és nincs Python `__init__`-csomagolás sem.
 - **Aláírás csak a megmaradó streamekre (`server/app/modules/torrent_streams/service.py`):** a `TorrentStreamsService.find_by_imdb()` a szűrés, a rendezés, a duplikátum-összevonás és az okos szűrő **után**, közvetlenül a visszatérés előtt hívja meg a `torrent_stream.ensure_urls()` metódust minden megmaradó streamre. Így a service-ből soha nem kerül ki aláíratlan (`play_url=""`) objektum, a levágott streamek és felirataik pedig egyáltalán nem írnak alá.
 - **Kooperatív átadás (PA01 invariáns):** az aláírási ciklus minden elem után meghívja az `await cooperative.checkpoint()` pontot, így nagy (pl. 300 streames) listánál a HMAC-számítás sem blokkolja egyben az event loopot.
-- **Közös `playback_id` és memóriatisztítás:** az `ensure_urls()` egyetlen `uuid.uuid4()` értéket állít elő a streamhez és az összes hozzá tartozó magyar felirathoz, majd a sikeres aláírás után törli a belső `_sign` / `_sub_sign` hivatkozásokat.
+- **`playback_id` és memóriatisztítás:** az `ensure_urls()` egyetlen `uuid.uuid4()` értéket állít elő a streamhez (eredetileg a feliratokhoz is ezt használta; azok a `feature/borrowed-subtitle-label` óta [állandó azonosítót](torrent-subtitles.md#doc-6-felirat-forrasa-es-azonositoja) kapnak), majd a sikeres aláírás után törli a belső `_sign` / `_sub_sign` hivatkozásokat.
 - **Duplikátum-összevonás korai aláírás nélkül:** a `_deduplicate_torrent_streams()` a `primary.play_url = stream.play_url` helyett a `primary.copy_play_url_from(stream)` metódust hívja, amely a belső aláírási specifikációt (a `file_index`-szel együtt) adja át anélkül, hogy idő előtt aláírást indítana.
 - **Változatlan `from_torrent_id()`:** a közvetlen torrent-alapú út nem végez szűrést vagy okos szűrést, ezért ott az aláírás szándékosan mohó maradt.
 
@@ -68,7 +68,7 @@ flowchart LR
     C --> D["Összevonás (copy_play_url_from, 0 aláírás)"]
     D --> E["Okos szűrő (felesleges streamek eldobása)"]
     E --> F["ensure_urls() + cooperative.checkpoint()"]
-    F --> G["Kész TorrentStream lista (aláírt URL-ek és közös playback_id)"]
+    F --> G["Kész TorrentStream lista (aláírt URL-ek)"]
 ```
 
 ### PA09/b — O(1) kiterjesztés-alapú videó-ellenőrzés
@@ -91,7 +91,7 @@ Az upstream funkcióeredet-baseline (`s4pp1/stremhu-source@8c99c7d`) helyben ell
 |---|---|---|---|
 | Tokenaláírás (`from_imdb_id`) | Mohó, feloldáskor (`generate_stream_token`) | Mohó, feloldáskor (stream + magyar felirat-tokenek) | Lusta (`StreamSignSpec`/`SubSignSpec`), aláírás csak a `find_by_imdb()` végén a túlélőkre, kooperatív `checkpoint()`-tal |
 | Tokenaláírás (`from_torrent_id`) | Mohó | Mohó | Változatlan (mohó; nincs szűrési szakasz) |
-| `playback_id` generálása | Mohó (`uuid4` minden forrásra) | Mohó | Lusta (`ensure_urls()` állítja elő, stream és feliratok között megosztva) |
+| `playback_id` generálása | Mohó (`uuid4` minden forrásra) | Mohó | Lusta (`ensure_urls()` állítja elő; a feliratoké azóta állandó) |
 | Deduplikáció `play_url` átvétele | Nincs összevonás (fork-funkció) | `primary.play_url = stream.play_url` | `primary.copy_play_url_from(stream)` (korai aláírás nélkül) |
 | Videó-ellenőrzés | `content_types.get_content_type()` fájlonként | Ugyanez (`torrent_info.py`, `relay/entities.py`, `resolver_helpers.py` szanitizációval) | Közös O(1) `has_video_extension()` (`VIDEO_EXTENSIONS` frozenset) a `common/torrent_info.py`-ban, egységes szanitizációval |
 
@@ -111,7 +111,7 @@ Az upstream funkcióeredet-baseline (`s4pp1/stremhu-source@8c99c7d`) helyben ell
 
 **Kritikus invariánsok:**
 - **Bájtazonos kimenet:** a streamlista tartalma, sorrendje, feliratai és dekódolt tokenmezői (a véletlen `playback_id`-tól eltekintve) változatlanok.
-- **Közös `playback_id`:** egy adott stream lejátszási tokenje és az összes hozzá tartozó magyar felirat tokenje ugyanazt a `playback_id`-t kapja.
+- **`playback_id`:** a lejátszási token keresésenként egyedi. A felirattokenek eredetileg ugyanezt kapták; a `feature/borrowed-subtitle-label` óta állandó `SUBTITLE_PLAYBACK_ID`-t használnak ([részletek](torrent-subtitles.md#doc-6-felirat-forrasa-es-azonositoja)).
 - **Service-határ:** a `TorrentStreamsService.find_by_imdb()` visszatérésekor minden megmaradó stream és felirat URL-je alá van írva; aláíratlan üres URL nem szivárog ki a hívókhoz (Stremio, Kodi).
 - **Event-loop válaszkészség (PA01):** a halasztott aláírási ciklus `CooperativeSlice` checkpointtal adja át a vezérlést, így nagy listánál sem okoz több tíz milliszekundumos akadást.
 - **Pydantic-kompatibilitás:** a `TorrentStream(play_url=...)`, `TorrentStream(playUrl=...)`, `TorrentStreamSubtitle(url=...)` és a `model_dump()` / `model_dump(by_alias=True)` változatlanul működik.
@@ -161,7 +161,7 @@ A futtatott ellenőrzések (`5e87f31c`):
 - **pytest (`server/tests`):** **1005 passed** / 64 snapshot.
 - **Új viselkedési tesztek ([`server/tests/test_pa09_lazy_signing.py`](../../server/tests/test_pa09_lazy_signing.py), 15 teszt):**
   - `has_video_extension()` és `is_video()`: videó és nem-videó kiterjesztések, kis-/nagybetű-függetlenség, kiterjesztés nélküli név, valamint `#`, `?` és szóköz karakterek (pl. `Anime #01.mkv`, `What?.mkv`);
-  - `TorrentStream.from_imdb_id()`: feloldáskor 0 `generate_stream_token()` hívás, majd `ensure_urls()` után pontosan `1 + feliratok száma` aláírás, azonos `playback_id`-val;
+  - `TorrentStream.from_imdb_id()`: feloldáskor 0 `generate_stream_token()` hívás, majd `ensure_urls()` után pontosan `1 + feliratok száma` aláírás (a felirat állandó `playback_id`-val);
   - `TorrentStreamsService.find_by_imdb()`: `enable_smart_filter=True` és `720p` kizárás mellett kizárólag a megmaradó stream és felirata ír alá, a levágott találat nem;
   - `_deduplicate_torrent_streams()`: összevonás közben 0 aláírás, majd a győztes stream `ensure_urls()` hívásakor a győztes `torrent_id`-val történik az aláírás;
   - Pydantic-szerződés: `TorrentStream(..., playUrl=...)` alias validáció és `model_dump()` / `model_dump(by_alias=True)`.

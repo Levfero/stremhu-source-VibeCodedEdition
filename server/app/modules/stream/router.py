@@ -9,6 +9,7 @@ from fastapi import (
     APIRouter,
     Depends,
     Header,
+    HTTPException,
     Request,
     Response,
 )
@@ -154,6 +155,17 @@ async def stream(
                 media_type=media_type,
             )
         )
+
+    # Az előkészítés közben más lejátszás is elindulhatott. Innen a Stream regisztrálásáig nincs
+    # várakozás, ezért két egyszerre induló kérés közül csak a korlátba férő indulhat el.
+    try:
+        playbacks_service.check_playback_limit(
+            user=user,
+            current_playback_id=stream_token.playback_id,
+        )
+    except HTTPException:
+        remove_active_playback_if_matches(user.id, stream_token.indexer_id, stream_token.torrent_id, record_id)
+        raise
 
     iterator = await file.stream(
         playback_id=stream_token.playback_id,
@@ -390,6 +402,14 @@ async def stream_subtitle(
 
         if convert_to_vtt:
             if file.size > config.subtitle_max_source_bytes:
+                logger.warning(
+                    "operation=subtitle-convert result=too-large indexer=%s torrent=%s file_index=%s source_bytes=%s limit=%s",
+                    stream_token.indexer_id,
+                    stream_token.torrent_id,
+                    stream_token.file_index,
+                    file.size,
+                    config.subtitle_max_source_bytes,
+                )
                 return Response(
                     status_code=422,
                     content="A felirat túl nagy a konverzióhoz.",

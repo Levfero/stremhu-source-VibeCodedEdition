@@ -2272,7 +2272,7 @@
       ],
       "source_commit": "8557b249",
       "baseline": "origin/main@8557b249",
-      "verification": "fix/audit-confirmed-bugs (baseline 8557b249), konténerben: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1169 passed; kliens: vitest 13 tesztfájl / 46 teszt, lint, format és build sikeres; 2026-12-18",
+      "verification": "fix/audit-remaining (baseline 823d5f25), konténerben: Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, teljes pytest 1184 passed; kliens: vitest 15 tesztfájl / 48 teszt, lint, format és build sikeres; 2026-12-18",
       "structure_reviewed": "2026-12-18",
       "related_docs": [
         "docs/feature/audit-hh3-bm5-cl09-to8.md",
@@ -2280,6 +2280,10 @@
         "docs/AI-INDEX.md"
       ],
       "source_paths": [
+        "server/app/modules/indexer_definitions/base_indexer_definition.py",
+        "server/app/modules/stream/router.py",
+        "server/tests/test_indexer_login_loop.py",
+        "server/tests/test_remaining_audit_fixes.py",
         "server/app/modules/indexers/service.py",
         "server/app/modules/torrents/service.py",
         "server/app/modules/indexer_definitions/integrations/bithumen.py",
@@ -2299,6 +2303,16 @@
         {
           "title": "Javított hibák",
           "anchor": "doc-javitasok",
+          "level": 2
+        },
+        {
+          "title": "Második kör",
+          "anchor": "doc-masodik-kor",
+          "level": 2
+        },
+        {
+          "title": "Ellenőrzött, de nem javított tételek",
+          "anchor": "doc-nem-javitott",
           "level": 2
         },
         {

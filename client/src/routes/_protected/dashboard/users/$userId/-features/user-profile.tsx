@@ -107,7 +107,12 @@ export function UserProfile(props: UserProfileProps) {
         </>
       ),
       onConfirm: async () => {
-        await deleteUser(user.id)
+        try {
+          await deleteUser(user.id)
+        } catch (error) {
+          toast.error(parseApiError(error))
+          throw error
+        }
         navigate({ to: '/dashboard/users' })
       },
     })

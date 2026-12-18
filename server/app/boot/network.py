@@ -33,6 +33,9 @@ def write_certs_to_disk(fullchain: str, privkey: str) -> tuple[Path, Path]:
     key_path = config.certificates_dir / "privkey.pem"
 
     cert_path.write_text(fullchain, encoding="utf-8")
+    # A privát kulcsot csak a szervert futtató felhasználó olvashatja.
+    key_path.touch(mode=0o600)
+    key_path.chmod(0o600)
     key_path.write_text(privkey, encoding="utf-8")
 
     return cert_path, key_path

@@ -241,4 +241,5 @@ Több azonos címkéjű feliratnál sorszám különböztet (`Mellékelt 2`), a 
 
 - HEAD + `.vtt`-kérés `.ass/.ssa` forrásra nem konvertál: a convert-HEAD ágon nincs `Content-Length` (a GET konvertál és cache-el). Szándékos eltérés, hogy a HEAD ne futtasson konverziót.
 - Ha egy nem üres ASS/SSA fájlból egyetlen feliratsor sem nyerhető ki (pl. hiányzik az `[Events]` szakasz), a lejátszó üres feliratot kap. A szerver ezt nem gyorsítótárazza, és `operation=subtitle-convert result=empty` figyelmeztetést naplóz az indexer, a torrent és a fájlindex azonosítójával, fájlnév és API-kulcs nélkül.
+- A szerver legfeljebb 32 MiB-os ASS/SSA fájlt alakít át (`SUBTITLE_MAX_SOURCE_BYTES`). Nagyobb fájlnál 422-es választ ad, ezt a Nuvio „A kérés meghiúsult: HTTP 422” üzenettel jelzi, a naplóba pedig `operation=subtitle-convert result=too-large` kerül. A korlát korábban 8 MiB volt, és a túllépését semmi nem naplózta.
 - A helyesen aláírt, de egy korábbi verzió által kiadott, más felépítésű stream token 400-as választ kap, nem 500-ast.

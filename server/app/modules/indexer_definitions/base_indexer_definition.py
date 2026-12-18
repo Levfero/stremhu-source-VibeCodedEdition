@@ -2,6 +2,7 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextvars import ContextVar
 from http.cookiejar import Cookie
 
 import httpx
@@ -56,6 +57,11 @@ _DEFAULT_HEADERS = {
     ),
 }
 
+
+# A bejelentkezés saját kérései közben igaz. Ilyenkor a „lejárt munkamenet” jelzés nem indíthat
+# újabb bejelentkezést: az ugyanarra a futó bejelentkezésre, vagyis önmagára várna, és a tracker
+# a szerver újraindításáig beragadna.
+_login_in_progress: ContextVar[bool] = ContextVar("indexer_login_in_progress", default=False)
 
 # CR15/b: korlátos letöltésnél követett átirányítások felső határa (terv: legfeljebb 10).
 _MAX_BOUNDED_REDIRECTS = 10
@@ -196,6 +202,13 @@ class IndexerClient(httpx.AsyncClient):
         # Hitelesítési hibák detektálása a kliens szintű válaszon
         auth_error = self._definition._detect_authentication_error(response)
 
+        if isinstance(auth_error, AuthSessionError) and _login_in_progress.get():
+            first = response.history[0] if response.history else response
+            if first.request.method == "GET":
+                # A bejelentkező űrlap lekérése: itt a login oldal a várt válasz.
+                return response
+            auth_error = AuthCredentialError()
+
         match auth_error:
             case AuthSessionError():
                 # Újra-bejelentkezés (a cookie-k frissülnek a kliensben)
@@ -204,6 +217,12 @@ class IndexerClient(httpx.AsyncClient):
                 # Kérés újraindítása (az új cookie-k automatikusan bekerülnek!)
                 async with self._definition._semaphore:
                     response = await send()
+
+                # A login oldal tartalma nem értelmezhető találatként: hiba, nem „0 találat”.
+                if self._definition._detect_authentication_error(response) is not None:
+                    raise AuthenticationException(
+                        f"A(z) {self._definition.name} az újra-bejelentkezés után sem fogadta el a munkamenetet."
+                    )
             case AuthCredentialError(message=message):
                 raise AuthenticationException(
                     message
@@ -415,6 +434,7 @@ class BaseIndexerDefinition(ABC):
                     "Érvénytelen 2FA titkos kulcs (TOTP) formátum."
                 )
 
+        login_token = _login_in_progress.set(True)
         try:
             await self._login(
                 IndexerDefinitionLoginPayload(
@@ -427,6 +447,8 @@ class BaseIndexerDefinition(ABC):
             summary = network_error_fields(exc)
             self.logger.error("%s %s", safe_endpoint_label(self.id, "login"), summary)
             raise IndexerDefinitionException(f"{self.name} hálózati bejelentkezési hiba ({summary.kind}).") from None
+        finally:
+            _login_in_progress.reset(login_token)
 
         if not is_first_login and self._indexer_account_storage:
             try:

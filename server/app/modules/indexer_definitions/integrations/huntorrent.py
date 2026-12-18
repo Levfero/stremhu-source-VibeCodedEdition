@@ -158,7 +158,9 @@ class HunTorrentIndexerDefinition(BaseIndexerDefinition):
         # A CSRF tokent mi magunk kérjük le a /login/ oldalról, ez nem munkamenet
         # hiba. Enélkül a kliens újra-bejelentkezést indítana, ami ismét ide
         # vezetne: végtelen bejelentkezési hurok.
-        if request_path.startswith(self.login_path):
+        # Az eredeti kérés címe számít: átirányítás után a response.request már a /login/ kérése.
+        original = response.history[0] if response.history else response
+        if original.request.url.path.startswith(self.login_path):
             return None
 
         # Bármely más kérés a /login/-ra fut ki: lejárt a munkamenet.

@@ -1940,7 +1940,7 @@
       ],
       "source_commit": "f5e49b16",
       "baseline": "origin/main@f5e49b16 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)",
-      "verification": "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1030 passed / 64 snapshot (25 prefetch-teszt); Docker Desktop C0/C1 phase1only bizonyíték (C0 0 ep-2 darab, C1/0 pontosan 32-34 + 63); continuous/chunked blokkolva külön origin/main libtorrent seed-bontási viselkedés miatt; 2026-12-15",
+      "verification": "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1030 passed / 64 snapshot (25 prefetch-teszt); Docker Desktop C0/C1 phase1only bizonyíték (C0 0 ep-2 darab, C1/0 pontosan 32-34 + 63); a continuous/chunked kapu ekkor még blokkolva volt a libtorrent seed-bontási viselkedése miatt; 2026-12-15 (a blokkolót a #40 oldotta fel, 2026-12-16)",
       "structure_reviewed": "2026-12-15",
       "related_docs": [
         "docs/feature/stream-performance.md",

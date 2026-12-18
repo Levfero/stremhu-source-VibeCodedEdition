@@ -18,7 +18,7 @@ source_paths: ["client/src/shared/lib/source/source-client-instance.ts", "client
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Implementálva a `fix/audit-high-impact` ágon (`e78ad55e`, `b0642cef`); a `main`-be még nincs beolvasztva. A tételek a [2026-12-17-i teljes audit](../full-audit-2026-12-17.md) lezárt pillanatképéből származnak.
+> **Státusz:** Beolvasztva a `main`-be (`4ed3174d`, #46, 2026-12-17); eredeti ág: `fix/audit-high-impact` (`e78ad55e`, `b0642cef`). A tételek a [2026-12-17-i teljes audit](../full-audit-2026-12-17.md) lezárt pillanatképéből származnak.
 
 **Kapcsolódó:** [Teljes audit 2026-12-17](../full-audit-2026-12-17.md) · [Admin naplónéző](admin-log-viewer.md)
 

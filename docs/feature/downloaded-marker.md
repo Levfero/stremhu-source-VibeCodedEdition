@@ -1,6 +1,6 @@
 # Fejlesztői Dokumentáció: `feature/downloaded-marker`
 
-> **Típus / státusz:** fejlesztői referencia, implementált, beolvasztásra vár. 2026-11-08: a `main` (`84ee1f6`, benne a PR #9) összefésülve, ütközések feloldva, újratesztelve (lásd a 6. és 8. fejezetet).
+> **Típus / státusz:** fejlesztői referencia, implementált, beolvasztva a `main`-be (`0515d989`, #10, 2026-11-08). A beolvasztás előtt a `main` (`84ee1f6`, benne a PR #9) összefésülve, ütközések feloldva, újratesztelve (lásd a 6. és 8. fejezetet).
 > **Hatókör:** a Stremio-találatlista „⚡ Letöltve” jelölőjének ellenőrzése, a katalógusútvonal pótlása és a jelölő felhasználói preferenciává tétele.
 > **Alap:** eredetileg `main` `2615596`; az összefésülés után `main` `84ee1f6` (a `feature/stability-and-optimization` squash merge-e). **Viszonyítási alap (upstream):** [`s4pp1/stremhu-source`](https://github.com/s4pp1/stremhu-source) `8c99c7d`, helyben elérhető.
 

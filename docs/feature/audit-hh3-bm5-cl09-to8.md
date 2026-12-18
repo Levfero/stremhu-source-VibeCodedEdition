@@ -18,7 +18,7 @@ source_paths: ["server/app/modules/users/service.py", "server/app/modules/stream
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md)
 
-> **Státusz:** Implementálva a `fix/audit-hh3-bm5-cl09-to8` ágon (baseline `e0ec6007`, `origin/main`). Egyik tétel sem változtat a viselkedésen: a HH-3 magyarázó kommenteket és tesztet kapott, a BM-5 workaroundja megmaradt, és teszt rögzíti, a CL-09 egy döntést dokumentál, a TO-8 pedig kizárólag teszteket ad hozzá.
+> **Státusz:** Beolvasztva a `main`-be (`140844ff`, #48, 2026-12-17); eredeti ág: `fix/audit-hh3-bm5-cl09-to8` (baseline `e0ec6007`). Egyik tétel sem változtat a viselkedésen: a HH-3 magyarázó kommenteket és tesztet kapott, a BM-5 workaroundja megmaradt, és teszt rögzíti, a CL-09 egy döntést dokumentál, a TO-8 pedig kizárólag teszteket ad hozzá.
 
 **Kapcsolódó:** [Audit-javítások (HH-1, HH-2, HH-4)](audit-high-impact.md) · [Feature-katalógus](README.md)
 

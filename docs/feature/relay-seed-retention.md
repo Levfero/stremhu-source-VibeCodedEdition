@@ -100,7 +100,7 @@ Az upstream funkcióeredet-baseline (`s4pp1/stremhu-source@8c99c7d`) helyben ell
 | Session `close_redundant_connections` / `seeding_outgoing_connections` | Alapérték (`True` / `True`), nem módosított | Alapérték (`True` / `True`), nem módosított | Aktív stream (+ 60 s grace) alatt `False` / `False`, üresjáratban `True` / `True` + érintett finished torrenteken `pause/resume` |
 | Holtállapotú peer-lista (`connect_candidates == 0`) helyreállítása | Nincs | Nincs | `RelayService.recover_stalled_peer_list()` fail-safe fastresume-újratöltés a `StreamService.prepare_for_stream`-ből (`torrent_locks` alatt) |
 | `torrent_removed_alert` kezelés | Nincs | Nincs | `process_alerts()` ébreszti a `_removed_waiters` várakozót |
-| Konfiguráció | Nincs | SP01–SP07, PA09, Next-Episode Prefetch | `RELAY_PEER_RETENTION` (`false`) és `RELAY_PEER_RETENTION_GRACE_SECONDS` (`60.0`) |
+| Konfiguráció | Nincs | SP01–SP07, PA09, Next-Episode Prefetch | `RELAY_PEER_RETENTION` (bevezetésekor `false`, a #41 óta `true`) és `RELAY_PEER_RETENTION_GRACE_SECONDS` (`60.0`) |
 | Diagnosztika és chunked mérőharness | Nincs | `benchmark_sp_next_episode.py` chunked ág `try/except` nélkül, controller 300 karakteres hibavágás | `probe_sp_libtorrent_seed_retention.py`; chunked per-chunk + Phase-2 `try/except`, `t_start_monotonic` és `start.ttfb_s`; controller 1000 karakteres hibavágás |
 
 <!-- doc-anchor:doc-invariansok -->
@@ -109,7 +109,7 @@ Az upstream funkcióeredet-baseline (`s4pp1/stremhu-source@8c99c7d`) helyben ell
 
 | Fájl / szimbólum | Változás | Megőrzött szerződés |
 |---|---|---|
-| [`server/app/config.py`](../../server/app/config.py) | `relay_peer_retention: bool = False`, `relay_peer_retention_grace_seconds: float = 60.0` | Kikapcsolva (`false`) zéró viselkedésváltozás; nincs új kötelező beállítás vagy DB-migráció |
+| [`server/app/config.py`](../../server/app/config.py) | `relay_peer_retention: bool = True` (a #41 óta; előtte `False`), `relay_peer_retention_grace_seconds: float = 60.0` | Kikapcsolva (`false`) zéró viselkedésváltozás; nincs új kötelező beállítás vagy DB-migráció |
 | [`server/app/modules/relay/service.py`](../../server/app/modules/relay/service.py) | `update_peer_retention()`, `_retention_idle_teardown()`, `recover_stalled_peer_list()`, `torrent_removed_alert` ág, `_delete_torrent` és `_release_native` takarítás | Stock H&R seedelés idle-ban; érintetlen seedelő torrentek nem szünetelnek; VPN fail-closed (`_network_policy is None` → no-op); CR17 korlátos állapot és `close_native()` lezárás; `on_save_resume` perzisztencia változatlan |
 | [`server/app/modules/stream/service.py`](../../server/app/modules/stream/service.py) | `prepare_for_stream()` Layer-2 hívás `torrent_locks` alatt | Csak akkor fut, ha a flag aktív, a kért bájt nincs még lemezen és nincs aktív stream |
 | [`server/tests/test_relay_peer_retention.py`](../../server/tests/test_relay_peer_retention.py) | 9 célzott viselkedési teszt | Flag-off no-op, egyszeri tranzíció, idle grace + érintetlen torrent védelme, `pause/resume` cancel-biztonság, `_release_native` task-törlés, Layer-2 happy-path + decoy-hash szűrés + peer-stripping + timeout/cooldown fail-safe |
@@ -226,5 +226,5 @@ A teljes backend ellenőrzési lánc lefutott a `server/` könyvtárból helyi, 
 
 - **Hideg visszatérés (Layer 2) újracsatlakozási ideje:** a fastresume-újratöltés maga ~50 ms, a tényleges újracsatlakozás azonban a tracker válaszidejétől és a swarmtól függ; per-torrent 60 s cooldown védi a trackert az ismételt `event=stopped`/`started` kérésektől.
 - **Aktív lejátszás közbeni ideiglenes kimenő seed-korlát:** amíg legalább egy aktív stream fut (+ 60 s grace), a `seeding_outgoing_connections = False` miatt az üresjáratú seedelő torrentek csak bejövő leecher-kapcsolatokat fogadnak; a kegyidő lejártával azonnal visszaáll a gyári `seeding_outgoing_connections = True` (NAT mögötti kimenő H&R seedelés is zavartalan).
-- **Szintetikus mérés:** a teljes kapu lokális Docker Desktopon, szintetikus swarmmal és szintetikus trackerrel futott; valós tracker- és többklienses próbakör még hátravan (TODO-07), ezt követően külön kis PR-ben dönthető el a `RELAY_PEER_RETENTION` és a `NEXT_EPISODE_PREFETCH` alapértékének bekapcsolása.
+- **Szintetikus mérés:** a teljes kapu lokális Docker Desktopon, szintetikus swarmmal és szintetikus trackerrel futott; valós tracker- és többklienses próbakör még hátravan (TODO-07). A `RELAY_PEER_RETENTION` és a `NEXT_EPISODE_PREFETCH` ettől függetlenül a #41 óta alapértelmezetten be van kapcsolva.
 - **Visszaállás:** `RELAY_PEER_RETENTION=false` azonnali, teljes kikapcsolást ad; nincs adatbázis-migráció vagy sémaváltozás, a branch commitja egy lépésben visszavonható.

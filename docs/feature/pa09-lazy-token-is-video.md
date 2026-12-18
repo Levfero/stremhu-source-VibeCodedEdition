@@ -2,7 +2,7 @@
 doc_id: "feature-pa09-lazy-token-is-video"
 title: "PA09 — lusta tokenaláírás és O(1) videó-ellenőrzés"
 kind: "feature-reference"
-status: "implemented-branch"
+status: "implemented"
 audience: ["developer", "ai-agent"]
 tags: ["PA09", "performance", "token", "is_video", "content_types", "stream-list", "cooperative"]
 source_commit: "5e87f31c"
@@ -18,7 +18,7 @@ source_paths: ["server/app/modules/torrent_streams/schemas.py", "server/app/modu
 <!-- doc-nav:start -->
 **Navigáció:** [Dokumentáció](../README.md) · [AI-index](../AI-INDEX.md) · [Feature-katalógus](README.md)
 
-> **Státusz:** Implementálva és mérve a `perf/pa09-lazy-token-is-video` ágon (`5e87f31c`); a `main`-be még nincs beolvasztva.
+> **Státusz:** Mérve és beolvasztva a `main`-be (`f5e49b16`, #38, 2026-12-15); eredeti ág: `perf/pa09-lazy-token-is-video` (`5e87f31c`).
 
 **Kapcsolódó:** [Main teljesítményaudit (PA09)](main-audit.md#pa09) · [Feature-katalógus](README.md) · [AI-index](../AI-INDEX.md)
 

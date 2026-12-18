@@ -7,7 +7,7 @@ audience: ["developer", "ai-agent"]
 tags: ["prefetch", "relay", "playback", "next-episode", "H&R", "G0", "SP"]
 source_commit: "f5e49b16"
 baseline: "origin/main@f5e49b16 (PR-baseline); s4pp1/stremhu-source@8c99c7d (upstream funkcióeredet)"
-verification: "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1030 passed / 64 snapshot (25 prefetch-teszt); Docker Desktop C0/C1 phase1only bizonyíték (stremhu-source:ne@sha256:a5cd281dc186a36470ff30cc6d3ace2d69982923c90acd6cc4d5a634a4912518: C0 0 ep-2 darab, C1/0 pontosan 32-34 + 63); continuous/chunked kapu blokkolva külön origin/main libtorrent seed-bontási viselkedés miatt; 2026-12-15"
+verification: "Ruff tiszta; basedpyright 0 hiba; teljes pytest 1030 passed / 64 snapshot (25 prefetch-teszt); Docker Desktop C0/C1 phase1only bizonyíték (stremhu-source:ne@sha256:a5cd281dc186a36470ff30cc6d3ace2d69982923c90acd6cc4d5a634a4912518: C0 0 ep-2 darab, C1/0 pontosan 32-34 + 63); a continuous/chunked kapu ekkor még blokkolva volt a libtorrent seed-bontási viselkedése miatt; 2026-12-15 (a blokkolót a #40 oldotta fel, 2026-12-16)"
 structure_reviewed: "2026-12-15"
 related_docs: ["docs/feature/relay-seed-retention.md", "docs/feature/stream-performance.md", "docs/feature/README.md", "docs/AI-INDEX.md"]
 source_paths: ["server/app/config.py", "server/app/modules/relay/entities.py", "server/app/modules/relay/service.py", "server/app/modules/stream/router.py", "server/app/modules/torrent_streams/utils/next_episode_resolver.py", "server/tests/test_next_episode_prefetch.py", "scripts/benchmark_sp_next_episode.py"]
@@ -86,7 +86,7 @@ Az upstream funkcióeredet-baseline (`s4pp1/stremhu-source@8c99c7d`) helyben ell
 | Előtöltési terv és korlátok | Nincs | Nincs | `NextEpisodePrefetchPlan` (`frozen`, `slots`): korlátos head + záró peremdarab + ≤ 6 feliratdarab, automatikus lezárás készre éréskor vagy célfájl indulásakor |
 | Darab-ütemezés (`get_deadlines`) | `upstream` ablak (`0` / `2000+1000·d`) | `edges`/`graded` + `upstream`/`window`/`focus`/`startfocus` egyetlen `have` bitfielddel | Azonnali puffer kiéheztetés-védelmi kapu minden aktív streamen; előtöltési határidők `max(aktív) + 2000` ms-től |
 | G0 prioritás-visszaállítás | Nincs | Csak `window`/`focus`/`startfocus` policy-knál | Az előtöltés tulajdonában lévő, be nem fejezett darabokra az alapértelmezett `upstream` policy alatt is visszaáll `_current_piece_priority`-ra |
-| Konfiguráció | Nincs | SP01–SP07 és PA09 beállítások | 6 új env-beállítás, `NEXT_EPISODE_PREFETCH=false` alapértékkel |
+| Konfiguráció | Nincs | SP01–SP07 és PA09 beállítások | 6 új env-beállítás; a `NEXT_EPISODE_PREFETCH` bevezetésekor `false`, a #41 óta `true`. A hetedik beállítás (`NEXT_EPISODE_PREFETCH_GRACE_SECONDS`) a #43-mal került be |
 
 <!-- doc-anchor:doc-invariansok -->
 <a id="doc-invariansok"></a>
@@ -171,18 +171,18 @@ Paraméterek: `--phase1-only --bitrate-mbit 22 --buffer-s 8`, `fast` profil (`8 
 - **C1 / 0 (`8227e5`):** élő natív libtorrenttel igazoltan **pontosan** a 12 MiB head (`32, 33, 34`) és az 1 záró peremdarab (`63`) töltődött le, **0 db** darab a törzsből (`35–62`), az Ep-1 akadások nem romlottak (`4 / 7,605 s` vs C0 `5 / 7,948 s`), 0 app-traceback, 0 új torrent (`fixture.targets = 1`).
 - **C1 / 1 (`f886af`):** a futás teljes ideje megegyezett a többi körrel (`samples = 29`, ~52 s — bőven a 20 s-os `min_seconds` felett), de a 80%-os pontra elfogytak az élő seed-kapcsolatok (lásd alább az ismert `origin/main` libtorrent-blokkolót; `tracker_announces = 1` maradt mind a 4 körben).
 
-### 2. `continuous` és `chunked` kapu állapota (blokkolva)
+### 2. `continuous` és `chunked` kapu állapota (eredetileg blokkolva, azóta feloldva)
 
 - **`continuous` ([`ne_results_continuous.jsonl`](next-episode-prefetch/evidence/ne_results_continuous.jsonl)):** már a `C0` (`NEXT_EPISODE_PREFETCH=false`, `a8d789`) rep-0 futás is elbukott (`samples = 92`, ~160 s): Phase 1 lefutott (`134 217 728` B), majd Phase 2-ben `get_piece_data(32)` elérte a 120 s-os `relay_piece_timeout_seconds` korlátot, a stream 0 bájtnál bezárult → `RemoteProtocolError: received 0 bytes, expected 134217728`.
 - **`chunked` ([`ne_results_chunked.jsonl`](next-episode-prefetch/evidence/ne_results_chunked.jsonl)):** a `C0` rep-0 futás (`82cf0d`) már Phase 1 legelején (`samples = 1`, ~1,5 s) `httpx` hibával elszállt (a chunked tesztkliens saját indulási hibája, külön vizsgálandó a kapu újraindításakor).
-- **Következmény:** a `NEXT_EPISODE_PREFETCH` alapértéke **`false`** marad mindaddig, amíg a külön ágon javítandó seed-bontási viselkedés után a teljes `continuous` és `chunked` C0/C1 kapu át nem megy.
-- **Blokkoló feloldva (`fix/relay-seed-retention`):** a [relay seed-megtartás referencia](relay-seed-retention.md#doc-gate) Stage-2 Docker Desktop A/B kapuja (`RELAY_PEER_RETENTION=true`) `PASS`: a `continuous` és `chunked` futások 0 hibával és 0 tracebackkel lefutottak, a feloldott `prefetch_unblocked` kapun pedig `C1` (`NEXT_EPISODE_PREFETCH=true`) medián Ep-2 indulása **0,035 s** lett (TTFB **0,016–0,018 s**), szemben a `C0` **4,189 s**-os értékével (TTFB 0,776–2,187 s). Az alapérték bekapcsolása (TODO-02) valós klienses próbakör után, külön kis PR-ben következik.
+- **Akkori következmény:** a `NEXT_EPISODE_PREFETCH` alapértéke a seed-bontási viselkedés javításáig **`false`** maradt.
+- **Blokkoló feloldva (#40):** a [relay seed-megtartás referencia](relay-seed-retention.md#doc-gate) Stage-2 Docker Desktop A/B kapuja (`RELAY_PEER_RETENTION=true`) `PASS`: a `continuous` és `chunked` futások 0 hibával és 0 tracebackkel lefutottak, a feloldott `prefetch_unblocked` kapun pedig `C1` (`NEXT_EPISODE_PREFETCH=true`) medián Ep-2 indulása **0,035 s** lett (TTFB **0,016–0,018 s**), szemben a `C0` **4,189 s**-os értékével (TTFB 0,776–2,187 s). Ezután a #41 mindkét kapcsolót alapértelmezetten bekapcsolta (TODO-02).
 
 <!-- doc-anchor:doc-korlatok -->
 <a id="doc-korlatok"></a>
 ## Korlátok, ismert blokkoló és visszaállás
 
-- **Ismert, PR-en kívüli `origin/main` blokkoló (`PRIO_0` + `is_finished` seed-bontás):** élő `/proc/net/tcp` vizsgálat igazolta egy `C0` (`NEXT_EPISODE_PREFETCH=false`) futás közben, hogy gyors 100%-seed rajon a 4 darabos `upstream` ablak idő előtti befejezésekor a libtorrent `is_finished = True` állapotba vált és `close_redundant_connections = True` miatt bontja a seedeket (`0 ESTABLISHED`, `20 TIME_WAIT` a `6900`-as porton). Ez az `origin/main`-en is fennálló libtorrent-viselkedés külön diagnosztikai próbát és célzott, seedelést nem sértő javítást igényel (globális `close_redundant_connections = False` a 300-as kapcsolati keret védelme miatt nem megengedett).
+- **Megoldott blokkoló (`PRIO_0` + `is_finished` seed-bontás):** élő `/proc/net/tcp` vizsgálat igazolta egy `C0` (`NEXT_EPISODE_PREFETCH=false`) futás közben, hogy gyors 100%-seed rajon a 4 darabos `upstream` ablak idő előtti befejezésekor a libtorrent `is_finished = True` állapotba vált és `close_redundant_connections = True` miatt bontja a seedeket (`0 ESTABLISHED`, `20 TIME_WAIT` a `6900`-as porton). A javítás a #40-nel került a `main`-be ([relay seed-megtartás](relay-seed-retention.md)): a seed-kapcsolatokat csak aktív lejátszás alatt tartja meg, mert a globális `close_redundant_connections = False` a 300-as kapcsolati keret védelme miatt nem megengedett.
 - **Szintetikus mérés:** valós trackerekkel és valódi kliensekkel (Stremio, Nuvio, Android TV, Kodi, VLC) történő próbakör még hátravan.
 - **Hatókör-korlátok:** az animék alternatív `+1` heurisztikája nem folytonos számozásnál nem tölt elő semmit; az `ep+1` streamlista-/metaadat-előmelegítés továbbra sem része a funkciónak (a 30 perces SWR tracker-cache miatt a fájlszintű előtöltés a fő szűk keresztmetszet). Évadközi átlépés (TODO-05) kizárólag többévados csomagban, hiányzó köztes rész nélkül és pontosan egy egyértelmű `S+1, E01` találatnál történik.
 - **Visszaállás:** `NEXT_EPISODE_PREFETCH=false` azonnali kikapcsolás; nincs adatbázis-migráció vagy perzisztált állapot, a branch commitja tisztán visszavonható.

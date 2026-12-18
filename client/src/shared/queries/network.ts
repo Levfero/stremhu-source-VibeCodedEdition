@@ -13,8 +13,8 @@ import {
 
 export const getNetworkSettings = queryOptions({
   queryKey: ['network', 'settings'],
-  queryFn: async () => {
-    const settings = await networkGetSettings()
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const settings = await networkGetSettings({ signal })
     return settings
   },
 })

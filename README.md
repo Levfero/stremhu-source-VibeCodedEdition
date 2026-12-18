@@ -270,30 +270,14 @@ A számok a megnevezett szintetikus profilra érvényesek; valós trackeren, val
 
 ## 6. Fejlesztői ellenőrzés és dokumentáció
 
-**Backend** (a repó gyökeréből, helyi, nem loopback tesztcímmel):
-
-```powershell
-$env:HOST_IP = "<HOST_IP>"
-$env:PYTHONIOENCODING = "utf-8"
-Push-Location server
-.venv\Scripts\python.exe -m ruff check .
-.venv\Scripts\basedpyright.exe
-.venv\Scripts\python.exe -m pytest tests
-Pop-Location
-```
-
-Utolsó ellenőrzött eredmény (2026-12-18, eredeti és konvertált ASS felirat a `feature/original-ass-subtitles` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1218 passed**.
-
-**Frontend** (a `client/` könyvtárban):
+Szükséges hozzá az [uv](https://docs.astral.sh/uv/) és a Node.js 24. Minden ellenőrzés egyetlen parancs a repó gyökeréből, ugyanezt futtatja a [CI](https://github.com/Levfero/stremhu-source-VibeCodedEdition/actions/workflows/pr-check.yaml) is:
 
 ```bash
-npx vitest run
-npm run lint
-npm run format
-npm run build
+npm ci --prefix client      # első alkalommal és a csomagok változásakor
+python scripts/check.py     # csak az egyik oldal: "server" vagy "client" a parancs végén
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-18, maradék audithibák javítása a `fix/audit-remaining` ágon): vitest 15 tesztfájl / 48 teszt, lint, format és build sikeres.
+A szerver Python-környezetét az `uv` a `server/uv.lock` alapján magától előkészíti. A fejlesztés szabályait az [AGENTS.md](./AGENTS.md) írja le, embereknek és AI-ügynököknek egyaránt.
 
 **Függőségek figyelése**
 - A [Dependabot](./.github/dependabot.yml) hetente nézi a Python- és npm-csomagokat, havonta a Docker alapképeket és a GitHub Actionst. A kis frissítésekről közös, a főverziókról és a `libtorrent`-ről külön PR-t nyit. Forkban külön be kell kapcsolni: **Settings → Advanced Security → Dependabot version updates → Enable**.

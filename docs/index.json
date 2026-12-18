@@ -2932,8 +2932,9 @@
       "source_paths": [
         "server/app/config.py",
         "server/app/run.py",
-        "server/requirements.txt",
         "server/pyproject.toml",
+        "server/uv.lock",
+        "scripts/check.py",
         "client/package.json",
         "Dockerfile"
       ],

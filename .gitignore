@@ -7,7 +7,8 @@
 
 stremhu.tar.gz
 
-AGENTS.md
+# A gép saját szabályai ügynököknek; a közös útmutató az AGENTS.md
+AGENTS.local.md
 .cursorrules
 node_modules
 .conda/

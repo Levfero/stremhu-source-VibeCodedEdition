@@ -22,6 +22,7 @@ from app.modules.stremio.schemas import (
     StreamId,
     StremioCatalogResponse,
     StremioStreams,
+    StremioSubtitle,
     StremioSubtitles,
 )
 from app.modules.stremio.service import StremioService
@@ -33,15 +34,30 @@ router = APIRouter(
 )
 
 # A Nuvio telefonos, asztali és Android TV-s alkalmazása (az asztali az OkHttp alapértékével).
-_NUVIO_APP_USER_AGENTS = ("nuvio/", "okhttp/")
+# Az érték: legfeljebb mekkora eredeti ASS/SSA feliratot kapjanak elsőként. Telefonon és tévén
+# a képkockánként díszített, több tíz MB-os felirat túl nehéz lehet; az asztali mpv-nek nem.
+_NUVIO_APP_USER_AGENTS: dict[str, int | None] = {
+    "nuvio/": 16 * 1024 * 1024,
+    "okhttp/": None,
+}
 
 
-def _uses_url_as_subtitle_id(request: Request) -> bool:
-    """A Nuvio alkalmazásai a streamhez csatolt és a külön lekért feliratot csak akkor
-    vonják össze, ha az id megegyezik az URL-lel. A többi kliens rövid id-t kap: a Nuvio
-    okostévés (böngészős) változata kiírná az API-kulcsot tartalmazó URL-t."""
+def _subtitles_for_client(
+    request: Request, subtitles: list[StremioSubtitle]
+) -> list[StremioSubtitle]:
+    """A Nuvio alkalmazásaihoz igazítja a feliratokat; más kliensnél változatlanul adja vissza.
+
+    - A streamhez csatolt és a külön lekért feliratot csak akkor vonják össze, ha az id
+      megegyezik az URL-lel. A többi kliens rövid id-t kap: a Nuvio okostévés (böngészős)
+      változata kiírná az API-kulcsot tartalmazó URL-t.
+    - Megjelenítik az ASS pozícióit és stílusát, ezért náluk az eredeti felirat az első.
+    """
     user_agent = request.headers.get("user-agent", "").lower()
-    return user_agent.startswith(_NUVIO_APP_USER_AGENTS)
+    for prefix, max_bytes in _NUVIO_APP_USER_AGENTS.items():
+        if user_agent.startswith(prefix):
+            ordered = StremioSubtitle.originals_first(subtitles, max_bytes)
+            return [sub.with_url_as_id() for sub in ordered]
+    return subtitles
 
 
 @router.get(
@@ -83,16 +99,15 @@ async def streams(
 ) -> StremioStreams:
     logger.info(f"[StremioRouter] Stream kérés érkezett: {media_type=}, {parsed_id=}")
     streams = await stremio_service.get_streams(user, parsed_id)
-    if _uses_url_as_subtitle_id(request):
-        # A lista a közös cache-ből jön, ezért másolatot módosítunk
-        streams = [
-            stream.model_copy(
-                update={"subtitles": [sub.with_url_as_id() for sub in stream.subtitles]}
-            )
-            if stream.subtitles
-            else stream
-            for stream in streams
-        ]
+    # A lista a közös cache-ből jön, ezért másolatot módosítunk
+    streams = [
+        stream.model_copy(
+            update={"subtitles": _subtitles_for_client(request, stream.subtitles)}
+        )
+        if stream.subtitles
+        else stream
+        for stream in streams
+    ]
     return StremioStreams(streams=streams)
 
 
@@ -120,9 +135,7 @@ async def subtitles(
         extra=extra,
         query_params=dict(request.query_params),
     )
-    if _uses_url_as_subtitle_id(request):
-        stremio_subs = [sub.with_url_as_id() for sub in stremio_subs]
-    return StremioSubtitles(subtitles=stremio_subs)
+    return StremioSubtitles(subtitles=_subtitles_for_client(request, stremio_subs))
 
 
 

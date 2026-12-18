@@ -42,6 +42,19 @@ class SubSignSpec(StreamSignSpec):
     encoded_name: str = ""
 
 
+def _served_subtitle_names(file_name: str) -> tuple[str, str | None]:
+    """A kiszolgált fájlnév, és ASS/SSA esetén az eredeti fájl neve.
+
+    Az ASS/SSA WebVTT-re alakítva minden lejátszóban működik, de elveszti a pozíciókat és a
+    stílust. Az eredetit ezért külön is felajánljuk. Azt, hogy egy feliratban van-e pozicionált
+    tábla, itt nem tudhatjuk: a lista a .torrent adataiból készül, a felirat még nincs letöltve.
+    """
+    path = Path(file_name)
+    if path.suffix.lower() in (".ass", ".ssa"):
+        return path.stem + ".vtt", file_name
+    return file_name, None
+
+
 class TorrentStreamSubtitle(BaseModel):
     model_config = ConfigDict(
         validate_by_name=True,
@@ -57,6 +70,8 @@ class TorrentStreamSubtitle(BaseModel):
     label: str | None = None
     # Annak az indexernek a neve, amelynek a torrentjéből a felirat származik
     indexer_name: str | None = None
+    # Konvertált (ASS/SSA) feliratnál az eredeti fájl neve
+    original_file_name: str | None = None
 
     # PA09/a: a felirat-URL lusta aláírása; a spec a slots dataclassban él, nincs
     # __init__-csomagolás és nincs kulcs-os dict a példányonként.
@@ -83,6 +98,12 @@ class TorrentStreamSubtitle(BaseModel):
         )
         self._sub_sign = None
 
+    @property
+    def original_url(self) -> str | None:
+        """Az eredeti ASS/SSA címe: a token ugyanaz, a kért formátumot a fájlnév dönti el."""
+        if not self.original_file_name or not self.url:
+            return None
+        return f"{self.url.rsplit('/', 1)[0]}/{quote(self.original_file_name)}"
 
 
 class TorrentStream(BaseModel):
@@ -198,14 +219,7 @@ class TorrentStream(BaseModel):
                     )
                 )
 
-                # Univerzális feliratformátum: az ASS/SSA feliratokat VTT-re alakítva szolgáltatjuk ki,
-                # így egyetlen, univerzálisan lejátszható feliratpéldány jelenik meg Nuvioban és Stremioban
-                ext = Path(sub_file.name).suffix.lower()
-                target_name = (
-                    Path(sub_file.name).stem + ".vtt"
-                    if ext in (".ass", ".ssa")
-                    else sub_file.name
-                )
+                target_name, original_name = _served_subtitle_names(sub_file.name)
                 encoded_name = quote(target_name)
 
                 subtitles.append(
@@ -218,6 +232,7 @@ class TorrentStream(BaseModel):
                         lang=lang,
                         label=label,
                         indexer_name=indexer_torrent.indexer_account.indexer_definition.name,
+                        original_file_name=original_name,
                     )
                 )
 
@@ -324,14 +339,7 @@ class TorrentStream(BaseModel):
             if lang != "hun":
                 continue
 
-            # Univerzális feliratformátum: az ASS/SSA feliratokat VTT-re alakítva szolgáltatjuk ki,
-            # így egyetlen, univerzálisan lejátszható feliratpéldány jelenik meg Nuvioban és Stremioban
-            ext = Path(sub_file.name).suffix.lower()
-            target_name = (
-                Path(sub_file.name).stem + ".vtt"
-                if ext in (".ass", ".ssa")
-                else sub_file.name
-            )
+            target_name, original_name = _served_subtitle_names(sub_file.name)
             encoded_name = quote(target_name)
 
             subtitle = TorrentStreamSubtitle(
@@ -343,6 +351,7 @@ class TorrentStream(BaseModel):
                 lang=lang,
                 label=label,
                 indexer_name=indexer_name,
+                original_file_name=original_name,
             )
             subtitle._sub_sign = SubSignSpec(
                 indexer_id=indexer_id,

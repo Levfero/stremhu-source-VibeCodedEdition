@@ -40,6 +40,8 @@ LAST_USED_BANNER = "🕒 Legutóbb használt forrás"
 # A szerver által adott feliratok címkéi. A videóba ágyazott feliratot a lejátszó maga
 # olvassa ki és jelöli, ahhoz innen nem megy címke.
 ATTACHED_SUBTITLE_LABEL = "Mellékelt"
+# ASS/SSA-ból készült WebVTT: minden lejátszóban működik, de a pozíciók és a stílus nélkül
+CONVERTED_SUBTITLE_SUFFIX = " (konvertált)"
 BORROWED_SUBTITLE_LABEL = "Másik forrásból"
 # Ha nem derül ki, melyik torrent játszik, nem állítjuk, hogy a felirat honnan való
 UNKNOWN_SOURCE_SUBTITLE_LABEL = "Magyar"
@@ -170,6 +172,8 @@ class StremioSubtitle(BaseModel):
     # A címke újraépítéséhez kellenek; a válaszba nem kerülnek bele.
     _indexer_name: str | None = PrivateAttr(default=None)
     _label_suffix: str = PrivateAttr(default="")
+    # Csak az eredeti ASS/SSA feliratnál: a fájl mérete. A konvertált párja mindig közvetlenül előtte áll.
+    _original_bytes: int | None = PrivateAttr(default=None)
 
     @classmethod
     def from_torrent_stream(
@@ -177,6 +181,7 @@ class StremioSubtitle(BaseModel):
     ) -> list[StremioSubtitle] | None:
         """A torrent saját feliratai „Mellékelt” címkével.
 
+        Az ASS/SSA kétszer szerepel: elöl a konvertált, mögötte az eredeti változat.
         Az azonos címkéjűeket sorszám különbözteti meg. A „(Forced)” angolul marad, mert a
         Nuvio erről a szóról ismeri fel a kényszerített feliratot.
         """
@@ -189,18 +194,44 @@ class StremioSubtitle(BaseModel):
             is_forced = "(forced)" in (sub.label or "").lower()
             seen[is_forced] += 1
             number = f" {seen[is_forced]}" if seen[is_forced] > 1 else ""
-            suffix = f"{number}{' (Forced)' if is_forced else ''}"
+            forced = " (Forced)" if is_forced else ""
 
-            subtitle = cls(
-                id=sub.id,
-                url=sub.url,
-                lang=sub.lang,
-                label=f"{ATTACHED_SUBTITLE_LABEL}{suffix}",
-            )
-            subtitle._indexer_name = sub.indexer_name
-            subtitle._label_suffix = suffix
-            subtitles.append(subtitle)
+            variants = [(sub.id, sub.url, f"{number}{forced}")]
+            if sub.original_url:
+                variants = [
+                    (sub.id, sub.url, f"{number}{CONVERTED_SUBTITLE_SUFFIX}{forced}"),
+                    (f"{sub.id}-original", sub.original_url, f"{number}{forced}"),
+                ]
+            for id, url, suffix in variants:
+                subtitle = cls(
+                    id=id,
+                    url=url,
+                    lang=sub.lang,
+                    label=f"{ATTACHED_SUBTITLE_LABEL}{suffix}",
+                )
+                subtitle._indexer_name = sub.indexer_name
+                subtitle._label_suffix = suffix
+                if url == sub.original_url:
+                    subtitle._original_bytes = sub.file_size
+                subtitles.append(subtitle)
         return subtitles
+
+    @staticmethod
+    def originals_first(
+        subtitles: list[StremioSubtitle], max_bytes: int | None
+    ) -> list[StremioSubtitle]:
+        """Az eredeti ASS/SSA a konvertált párja elé kerül, ha nem nagyobb a megadott méretnél.
+
+        Az ASS-t ismerő lejátszók az első feliratot választják ki maguktól.
+        """
+        ordered: list[StremioSubtitle] = []
+        for sub in subtitles:
+            size = sub._original_bytes
+            if size is not None and (max_bytes is None or size <= max_bytes):
+                ordered.insert(-1, sub)
+            else:
+                ordered.append(sub)
+        return ordered
 
     def as_borrowed(self) -> StremioSubtitle:
         """Ugyanez a felirat egy másik torrent lejátszásához, a forrás indexer nevével."""

@@ -137,6 +137,7 @@ def _record_request(**event):
         "error": _is_error(event),
     }
     line = json.dumps(record)
+    lines = None
     with _buffer_lock:
         _buffer.append(line)
         if len(_buffer) >= FLUSH_EVERY:

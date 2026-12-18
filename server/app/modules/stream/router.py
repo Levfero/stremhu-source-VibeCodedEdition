@@ -426,13 +426,21 @@ async def stream_subtitle(
                 )
 
             vtt_bytes = vtt_output.encode("utf-8")
-            # Üres konverziós eredményt (nem üres forrásnál) nem tárolunk sikerként.
             has_cues = "-->" in vtt_output
-            if has_cues or not raw_bytes.strip():
-                if await _subtitle_cache.put(
-                    final_key, media_type, disp_name, vtt_bytes
-                ):
-                    await _subtitle_cache.register_alias(request_key, final_key)
+            if not has_cues and raw_bytes.strip():
+                # Üres konverziós eredményt (nem üres forrásnál) nem tárolunk sikerként. A néző
+                # ilyenkor nem lát feliratot, ezért legyen nyoma, melyik fájllal van gond.
+                logger.warning(
+                    "operation=subtitle-convert result=empty indexer=%s torrent=%s file_index=%s source_bytes=%s",
+                    stream_token.indexer_id,
+                    stream_token.torrent_id,
+                    stream_token.file_index,
+                    len(raw_bytes),
+                )
+            elif await _subtitle_cache.put(
+                final_key, media_type, disp_name, vtt_bytes
+            ):
+                await _subtitle_cache.register_alias(request_key, final_key)
             headers["Content-Length"] = str(len(vtt_bytes))
             return _apply_capitalized_headers(
                 Response(

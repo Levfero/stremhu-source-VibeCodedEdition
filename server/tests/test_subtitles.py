@@ -284,6 +284,25 @@ Dialogue: 0,0:03:00.10.20,0:03:05.10,Default,,0,0,0,,Többpontos időbélyeg tes
     assert "Többpontos időbélyeg teszt" in vtt
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (r"{\p1}m 0 0 l 100 0{\p0}", None),
+        (r"{\an7\pos(0,0)\p1}m 0 0 l 100 0 100 100{\p0}", None),
+        (r"{\an7}{\fscx50\p4}m 0 0 b 1 2 3 4 5 6", None),
+        (r"{\p1\pos(960,540)}m 0 0 l 10 10{\p0}Tábla felirata", "Tábla felirata"),
+        (r"Szia{\p1}m 0 0 l 10 10{\p0}, világ!", "Szia, világ!"),
+        (r"{\pos(10,20)\pbo-5}Nem rajz", "Nem rajz"),
+        (r"{\p0}Sima szöveg", "Sima szöveg"),
+    ],
+)
+def test_ass_drawings_never_become_subtitle_text(text, expected):
+    vtt = ass_to_vtt(f"[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,{text}\n")
+    cues = vtt.removeprefix("WEBVTT\n").strip()
+
+    assert cues == (f"00:00:01.000 --> 00:00:02.000\n{expected}" if expected else "")
+
+
 def test_manifest_includes_subtitles_resource():
     mock_settings = MagicMock()
     mock_settings.get_app_url.return_value = "http://test-app.com"

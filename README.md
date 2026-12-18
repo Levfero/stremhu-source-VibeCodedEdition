@@ -282,7 +282,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-18, feliratforrás-jelölés a `feature/borrowed-subtitle-label` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1131 passed**.
+Utolsó ellenőrzött eredmény (2026-12-18, feliratforrás-jelölés a `feature/borrowed-subtitle-label` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1135 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 

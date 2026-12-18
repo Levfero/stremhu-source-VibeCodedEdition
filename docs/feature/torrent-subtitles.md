@@ -218,6 +218,7 @@ Több azonos címkéjű feliratnál sorszám különböztet (`Mellékelt 2`), a 
 | Feliratcímke | Nincs külső felirat | Nyelvfelismerésből (`Hungarian`, `Hungarian (Torrent)`), forrástól függetlenül | A forrás szerint (`StremioSubtitle.from_torrent_stream`, `as_borrowed`) |
 | Felirat-URL | Nincs | Keresésenként új (`playback_id` a streammel közös) | Állandó (`SUBTITLE_PLAYBACK_ID`) |
 | Felirat `id` a Nuvio alkalmazásainál | Nincs | `torrent_id-fájlindex` | Megegyezik az URL-lel |
+| Kölcsönzés „Teljes torrent letöltése” mellett | Nincs kölcsönzés | A streamlistában tiltott, a `/subtitles` végponton mégis megtörtént | Mindkét helyen tiltott |
 | Egyidejű lejátszások korlátja | Nincs feliratletöltés | A kölcsönzött felirat letöltése lejátszásnak számított | A feliratletöltés nem számít lejátszásnak |
 
 **Működés és kritikus invariánsok:**
@@ -226,9 +227,11 @@ Több azonos címkéjű feliratnál sorszám különböztet (`Mellékelt 2`), a 
 - **Az `id` csak a Nuvio telefonos, asztali és Android TV-s alkalmazásánál egyezik meg az URL-lel** (`Nuvio/…` és `okhttp/…` User-Agent). A többi kliens a rövid azonosítót kapja, mert az okostévés, böngészős változat kiírja az `id`-t, az URL pedig tartalmazza az API-kulcsot.
 - **A streamlista közös cache-ből jön:** a címkét és az `id`-t mindig másolaton kell módosítani (`model_copy`).
 - **Kölcsönzött címke csak ismert lejátszásnál:** ha a kliens nem küld `videoSize` vagy `filename` paramétert, a szerver legfeljebb 0,4 s-ig vár az aktív lejátszásra. Ha így sem derül ki, melyik torrent játszik, a címke semleges.
+- **A kölcsönzésről egyetlen helyen, a `get_streams()` dönt:** a `/subtitles` végpont csak azt adja vissza, amit a lejátszott stream már megkapott. Korábban a végpont külön is keresett feliratot, és figyelmen kívül hagyta a „Teljes torrent letöltése” beállítást, így egy felirat miatt egy másik torrent teljes letöltése is elindulhatott.
+- **Ismeretlen lejátszásnál sem ad feliratot teljes letöltésű forrásból,** ha több torrent közül nem derül ki, melyik játszik.
 - **A `(Forced)` szó nem fordítható le:** a Nuvio erről ismeri fel a kényszerített feliratot.
 
-**Ellenőrzés (2026-12-18, konténerben):** Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1131 passed** / 64 snapshot, ebből 12 új eset a [`server/tests/test_subtitle_source_labels.py`](../../server/tests/test_subtitle_source_labels.py) fájlban.
+**Ellenőrzés (2026-12-18, konténerben):** Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1135 passed** / 64 snapshot, ebből 16 új eset a [`server/tests/test_subtitle_source_labels.py`](../../server/tests/test_subtitle_source_labels.py) fájlban.
 
 **Korlátok:** a Nuvio viselkedése a nyilvános forráskódjából (2026-12-18-i állapot) származik; valódi klienssel még nem lett végigpróbálva. A Nuvio 2026-11-18 előtti változatai a külön lekért feliratnál még nem írják ki a címkét.
 

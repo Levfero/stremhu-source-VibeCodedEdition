@@ -85,6 +85,14 @@ def _service(*torrent_streams: TorrentStream) -> StremioService:
     )
 
 
+def _full_download(stream: TorrentStream) -> TorrentStream:
+    """A stream trackerén be van kapcsolva a „Teljes torrent letöltése”."""
+    stream.indexer_account = stream.indexer_account.model_copy(
+        update={"download_full_torrent": True}
+    )
+    return stream
+
+
 def _user(*, borrowing: bool = True) -> UserModel:
     return UserModel(
         id="label-user", username="fixture", api_key="secret-key",
@@ -143,6 +151,44 @@ async def test_single_source_is_attached_without_knowing_the_playback():
     subtitles = await _service(_with_subtitle()).get_subtitles(_user(), MOVIE_ID)
 
     assert [sub.label for sub in subtitles] == ["Mellékelt"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("full_download_on", ["source", "played"])
+async def test_subtitle_list_never_borrows_when_full_download_is_on(full_download_on):
+    """A külön feliratlista sem indíthatja el egy másik torrent teljes letöltését."""
+    played, source = _without_subtitle(), _with_subtitle()
+    _full_download(source if full_download_on == "source" else played)
+    user = _user()
+    service = _service(played, source)
+    record_active_playback(user.id, "hun", "200")
+
+    assert _labels((await service.get_streams(user, MOVIE_ID))[0]) == []
+    assert await service.get_subtitles(user, MOVIE_ID) == []
+    assert await service.get_subtitles(user, MOVIE_ID, extra="videoSize=70000") == []
+
+
+@pytest.mark.anyio
+async def test_owner_keeps_its_subtitle_with_full_download():
+    user = _user()
+    record_active_playback(user.id, "ncore", "100")
+    service = _service(_without_subtitle(), _full_download(_with_subtitle()))
+
+    assert [sub.label for sub in await service.get_subtitles(user, MOVIE_ID)] == ["Mellékelt"]
+
+
+@pytest.mark.anyio
+async def test_unknown_playback_skips_full_download_sources():
+    full = _full_download(_with_subtitle())
+    lender = _torrent_stream(
+        "300", ["harmadik.mkv", "harmadik.srt"], indexer=("bit", "BitHUmen"), file_size=90_000
+    )
+
+    assert await _service(_without_subtitle(), full).get_subtitles(_user(), MOVIE_ID) == []
+
+    invalidate_stream_cache()
+    subtitles = await _service(full, lender).get_subtitles(_user(), MOVIE_ID)
+    assert [(sub.id, sub.label) for sub in subtitles] == [("300-1", "Magyar")]
 
 
 def test_subtitle_url_survives_a_new_search_but_playback_stays_unique():

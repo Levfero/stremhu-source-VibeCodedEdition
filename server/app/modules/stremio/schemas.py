@@ -230,6 +230,9 @@ class StremioStream(BaseModel):
     subtitles: list[StremioSubtitle] | None = None
     behavior_hints: BehaviorHints | None = None
 
+    # Adható-e a felirata egy másik torrent lejátszásához (a válaszba nem kerül bele)
+    _can_lend_subtitles: bool = PrivateAttr(default=True)
+
     @classmethod
     def from_id_torrent_stream(
         cls,

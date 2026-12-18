@@ -461,13 +461,13 @@ class StremioService:
         cooperative = CooperativeSlice()
         stremio_streams: list[StremioStream] = []
         for torrent_stream in torrent_streams:
-            stremio_streams.append(
-                StremioStream.from_imdb_torrent_stream(
-                    torrent_stream=torrent_stream,
-                    is_series=series_info is not None,
-                    show_downloaded_marker=show_downloaded_marker,
-                )
+            stremio_stream = StremioStream.from_imdb_torrent_stream(
+                torrent_stream=torrent_stream,
+                is_series=series_info is not None,
+                show_downloaded_marker=show_downloaded_marker,
             )
+            stremio_stream._can_lend_subtitles = self._can_borrow_subtitle(torrent_stream)
+            stremio_streams.append(stremio_stream)
             await cooperative.checkpoint()
 
         # Ha be van kapcsolva a felirat kölcsönzése más találatból, és az adott forrásnál
@@ -476,14 +476,14 @@ class StremioService:
             fallback_subtitles = next(
                 (
                     [sub.as_borrowed() for sub in s.subtitles]
-                    for ts, s in zip(torrent_streams, stremio_streams, strict=False)
-                    if s.subtitles and self._can_borrow_subtitle(ts)
+                    for s in stremio_streams
+                    if s.subtitles and s._can_lend_subtitles
                 ),
                 None,
             )
             if fallback_subtitles:
-                for ts, s in zip(torrent_streams, stremio_streams, strict=False):
-                    if not s.subtitles and self._can_borrow_subtitle(ts):
+                for s in stremio_streams:
+                    if not s.subtitles and s._can_lend_subtitles:
                         s.subtitles = fallback_subtitles
 
         for error in errors:
@@ -629,22 +629,18 @@ class StremioService:
                     )
 
         if played_stream:
-            if played_stream.subtitles:
-                return played_stream.subtitles
-            # Ha a lejátszott streamhez nincs saját felirat, csak akkor kölcsönzünk másikból, ha be van kapcsolva
-            if enable_fallback:
-                for s in playable_streams:
-                    if s != played_stream and s.subtitles:
-                        return [sub.as_borrowed() for sub in s.subtitles]
-            return []
+            # A megengedett kölcsönzést a get_streams() már elvégezte. Ha itt nincs felirat, akkor
+            # tilos kölcsönözni (pl. „Teljes torrent letöltése” mellett), vagy nincs miből.
+            return played_stream.subtitles or []
 
         # Ha még nem indult el lejátszás, csak akkor adunk vissza feliratot,
         # ha minden streamnek van sajátja, vagy ha a feliratkölcsönzés be van kapcsolva
         if enable_fallback or not has_stream_without_subs:
             for s in playable_streams:
-                if s.subtitles:
-                    if depends_on_played_stream:
-                        return [sub.as_unknown_source() for sub in s.subtitles]
+                if s.subtitles and not depends_on_played_stream:
                     return s.subtitles
+                # Lehet, hogy másik torrent játszik: teljes letöltésű forrásból ilyenkor sem adunk
+                if s.subtitles and s._can_lend_subtitles:
+                    return [sub.as_unknown_source() for sub in s.subtitles]
         return []
 

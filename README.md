@@ -221,37 +221,37 @@ flowchart TD
 
 ## 5. Mérések
 
-Minden szám a [`docs/feature/stability-and-optimization/evidence/`](./docs/feature/stability-and-optimization/evidence/) alatti, előre rögzített protokollú, helyi Docker-mérésből származik: szintetikus fixture, élő tracker nélkül, rögzített CPU/memória mellett, a megadott profilon. Az **A** az upstream (`s4pp1/stremhu-source` `@8c99c7d`) image, a **before** a fork adott változtatás előtti állapota, az **after** a `stremhu-source-VibeCodedEdition`. Ahol az upstreamben nincs megfelelő funkció, ott `N/A`.
+Minden szám a [`docs/feature/stability-and-optimization/evidence/`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/tree/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence) alatti, előre rögzített protokollú, helyi Docker-mérésből származik: szintetikus fixture, élő tracker nélkül, rögzített CPU/memória mellett, a megadott profilon. Az **A** az upstream (`s4pp1/stremhu-source` `@8c99c7d`) image, a **before** a fork adott változtatás előtti állapota, az **after** a `stremhu-source-VibeCodedEdition`. Ahol az upstreamben nincs megfelelő funkció, ott `N/A`.
 
 | Mérés (CR) | Profil | A (Upstream) | before | after (`VibeCodedEdition`) | Bizonyíték |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Torrentlista, 500 torrent, 8 párhuzamos (CR14) | warm p95, 5 indexer, 64 KiB BLOB-ok | 2 368 ms | 2 438 / 2 436 ms | **187 / 201 ms** | [cr14-list](./docs/feature/stability-and-optimization/evidence/cr14-list.json) |
+| Torrentlista, 500 torrent, 8 párhuzamos (CR14) | warm p95, 5 indexer, 64 KiB BLOB-ok | 2 368 ms | 2 438 / 2 436 ms | **187 / 201 ms** | [cr14-list](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/cr14-list.json) |
 | ugyanez: SQL-lekérdezés / 100 kérés | | 51 000 | 51 000 | **200** | ugyanott |
 | ugyanez: anon memóriacsúcs | | — | 646,8 MiB | **137,8 MiB** | ugyanott |
-| Kodi/multi-kliens keresés (CR17/c) | megosztott keresés, zárt request-Session | N/A (fork-specifikus hibaút) | 276 HTTP 500 (`DetachedInstanceError`) | **12 280× HTTP 200, 0 hiba** | [cr17c-after-v2](./docs/feature/stability-and-optimization/evidence/cr17c-after-v2-assessment.json) |
-| Aszinkron DNS, 8 párhuzamos (CR13/a) | event-loop késés p99, 30 ms-os helyi lookup | 2 984,5 ms | 2 984,7 / 2 985,0 ms | **0,235 / 0,236 ms** | [cr13a-dns](./docs/feature/stability-and-optimization/evidence/cr13a-dns.json) |
-| Resume-író, 500 torrent (CR13/b) | event-loop késés p99, szintetikus IO/piece | — | 252,1 / 246,3 ms | **28,8 / 29,0 ms** | [cr13b-resume](./docs/feature/stability-and-optimization/evidence/cr13b-resume.json) |
-| ASS→VTT, 3 MB felirat (CR13/c) | event-loop stall p95 | N/A (nincs konverzió) | 45,6 / 45,7 ms | **2,6 / 2,8 ms** | [g13conv-v2](./docs/feature/stability-and-optimization/evidence/g13conv-v2-assessment.json) |
+| Kodi/multi-kliens keresés (CR17/c) | megosztott keresés, zárt request-Session | N/A (fork-specifikus hibaút) | 276 HTTP 500 (`DetachedInstanceError`) | **12 280× HTTP 200, 0 hiba** | [cr17c-after-v2](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/cr17c-after-v2-assessment.json) |
+| Aszinkron DNS, 8 párhuzamos (CR13/a) | event-loop késés p99, 30 ms-os helyi lookup | 2 984,5 ms | 2 984,7 / 2 985,0 ms | **0,235 / 0,236 ms** | [cr13a-dns](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/cr13a-dns.json) |
+| Resume-író, 500 torrent (CR13/b) | event-loop késés p99, szintetikus IO/piece | — | 252,1 / 246,3 ms | **28,8 / 29,0 ms** | [cr13b-resume](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/cr13b-resume.json) |
+| ASS→VTT, 3 MB felirat (CR13/c) | event-loop stall p95 | N/A (nincs konverzió) | 45,6 / 45,7 ms | **2,6 / 2,8 ms** | [g13conv-v2](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/g13conv-v2-assessment.json) |
 | ASS→VTT, 8 MiB alatti felirat (CR13/c) | event-loop stall p95 | N/A | 125,7 / 127,2 ms | **3,9 / 3,9 ms** | ugyanott |
-| Torrentlista renderelés, 500 torrent, 1 változó sor (CR04) | 5 perces böngészős profil, production profiling build | — | 99 500 sorrender, 8 848–9 211 ms commit-idő | **199 sorrender, 121 ms** | [g04-candidate-v1](./docs/feature/stability-and-optimization/evidence/g04-candidate-v1-assessment.json) |
-| Óriás `.torrent` válasz: 64 MiB chunked és 128 MiB-ra dekódolódó gzip (CR15/a) | 1/4/8 párhuzamos, 1 GiB-os konténer | — | OOM (megerősítő futás) | **0 OOM; 1200 kérésből mind `too-large`, anon csúcs ≤ 294 MiB** | [cr15a-after-v6](./docs/feature/stability-and-optimization/evidence/cr15a-after-v6-assessment.json) |
-| Redirect-törzs letöltésenként (CR15/b, 26b) | 64 MiB-os redirect-válasz | — | 64,0 MiB beolvasva, idegen host követve | **≤ 3,6 MiB, idegen host 0 kérés** | [cr15b2-redirect-v6](./docs/feature/stability-and-optimization/evidence/cr15b2-redirect-v6-assessment.json) |
-| Nehéz forráskeresés, 4 / 12 egyidejű (CR15/c, 27) | nehéz stresszprofil, 1 GiB | — | OOM 5/10 és 10/10 | **OOM 0/10 és 0/10** | [cr15c-after-v4](./docs/feature/stability-and-optimization/evidence/cr15c-after-v4-assessment.json) |
+| Torrentlista renderelés, 500 torrent, 1 változó sor (CR04) | 5 perces böngészős profil, production profiling build | — | 99 500 sorrender, 8 848–9 211 ms commit-idő | **199 sorrender, 121 ms** | [g04-candidate-v1](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/g04-candidate-v1-assessment.json) |
+| Óriás `.torrent` válasz: 64 MiB chunked és 128 MiB-ra dekódolódó gzip (CR15/a) | 1/4/8 párhuzamos, 1 GiB-os konténer | — | OOM (megerősítő futás) | **0 OOM; 1200 kérésből mind `too-large`, anon csúcs ≤ 294 MiB** | [cr15a-after-v6](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/cr15a-after-v6-assessment.json) |
+| Redirect-törzs letöltésenként (CR15/b, 26b) | 64 MiB-os redirect-válasz | — | 64,0 MiB beolvasva, idegen host követve | **≤ 3,6 MiB, idegen host 0 kérés** | [cr15b2-redirect-v6](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/cr15b2-redirect-v6-assessment.json) |
+| Nehéz forráskeresés, 4 / 12 egyidejű (CR15/c, 27) | nehéz stresszprofil, 1 GiB | — | OOM 5/10 és 10/10 | **OOM 0/10 és 0/10** | [cr15c-after-v4](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stability-and-optimization/evidence/cr15c-after-v4-assessment.json) |
 | Tipikus forráskeresés, 12 egyidejű (27) | p95 | — | 9 728 / 9 731 ms | **9 716 / 9 723 ms** (nincs romlás) | ugyanott |
 
 A „/” két független mérési sorozat mediánját választja el. A számok a megnevezett szintetikus profilra érvényesek; élő tracker- vagy hálózati gyorsulást nem állítanak.
 
-**Streamgyorsítás (SP):** a [`docs/feature/stream-performance/evidence/`](./docs/feature/stream-performance/evidence/) alatti, előre rögzített kapukból. A **before** és az **after** ugyanaz az image, a kapcsoló két állásával; szintetikus swarm és tracker belső Docker-hálózaton, az alkalmazás 2 CPU / 1 GiB kerettel. Az értékek karonként és cellánként 10 futás átlagai (a keresési kapuknál a futásonkénti steady-ablak p50-éé).
+**Streamgyorsítás (SP):** a [`docs/feature/stream-performance/evidence/`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/tree/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stream-performance/evidence) alatti, előre rögzített kapukból. A **before** és az **after** ugyanaz az image, a kapcsoló két állásával; szintetikus swarm és tracker belső Docker-hálózaton, az alkalmazás 2 CPU / 1 GiB kerettel. Az értékek karonként és cellánként 10 futás átlagai (a keresési kapuknál a futásonkénti steady-ablak p50-éé).
 
 | Mérés (SP) | Profil | before | after | Bizonyíték |
 | :--- | :--- | :--- | :--- | :--- |
-| Lejátszás indulása (SP02) | gyors swarm, 16 / 4 MiB-os darab, indulási idő | 12,6 / 6,4 s | **9,0 / 4,5 s** | [gsp02-v4](./docs/feature/stream-performance/evidence/gsp02-v4-assessment.json) |
+| Lejátszás indulása (SP02) | gyors swarm, 16 / 4 MiB-os darab, indulási idő | 12,6 / 6,4 s | **9,0 / 4,5 s** | [gsp02-v4](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stream-performance/evidence/gsp02-v4-assessment.json) |
 | ugyanez | vékony swarm, 16 / 4 / 1 MiB-os darab | 14,1 / 9,8 / 6,3 s | **11,5 / 6,7 / 5,5 s** | ugyanott |
-| Keresés nem válaszoló trackerrel (SP05) | hideg / meleg kérés, steady p50 | 12 984 / 12 555 ms | **907 / 35 ms** | [gsp05-v1](./docs/feature/stream-performance/evidence/gsp05-v1-assessment.json) |
-| Hideg keresés Tech Info-val (SP06) | 0,2 s-os Tech Info, hideg kérés p50 | 884 ms | **683 ms** | [gsp06-v2](./docs/feature/stream-performance/evidence/gsp06-v2-assessment.json) |
+| Keresés nem válaszoló trackerrel (SP05) | hideg / meleg kérés, steady p50 | 12 984 / 12 555 ms | **907 / 35 ms** | [gsp05-v1](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stream-performance/evidence/gsp05-v1-assessment.json) |
+| Hideg keresés Tech Info-val (SP06) | 0,2 s-os Tech Info, hideg kérés p50 | 884 ms | **683 ms** | [gsp06-v2](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stream-performance/evidence/gsp06-v2-assessment.json) |
 | ugyanez, lassú (2 s) Tech Info | 1 s múlva ismételt kérés p50 | 1 513 ms | **11 ms**, dúsítva | ugyanott |
-| Keresés lejárt trackercache-sel (SP07) | új kiadás nélkül / új kiadással, p50 | 467 / 671 ms | **9,6 / 9,6 ms** | [gsp07-v2](./docs/feature/stream-performance/evidence/gsp07-v2-assessment.json) |
-| Első Range-kérés SQLite-írási terhelés alatt (SP03) | 1 / 20 ms RTT, első bájtig eltelt idő | 21,5 / 63,4 ms | **16,1 / 53,8 ms** | [gsp03-v1](./docs/feature/stream-performance/evidence/gsp03-v1-assessment.json) |
+| Keresés lejárt trackercache-sel (SP07) | új kiadás nélkül / új kiadással, p50 | 467 / 671 ms | **9,6 / 9,6 ms** | [gsp07-v2](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stream-performance/evidence/gsp07-v2-assessment.json) |
+| Első Range-kérés SQLite-írási terhelés alatt (SP03) | 1 / 20 ms RTT, első bájtig eltelt idő | 21,5 / 63,4 ms | **16,1 / 53,8 ms** | [gsp03-v1](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stream-performance/evidence/gsp03-v1-assessment.json) |
 
 A számok a megnevezett szintetikus profilra érvényesek; valós trackeren, valós swarmon és távoli kapcsolaton a nyereség nincs mérve.
 
@@ -261,7 +261,7 @@ A számok a megnevezett szintetikus profilra érvényesek; valós trackeren, val
 | :--- | :--- | :--- | :--- | :--- |
 | Ep-1 → Ep-2 váltás (`RELAY_PEER_RETENTION`) | continuous `fast-4m` / `thin-4m` (`Ep-2 time_to_start`) | 120,2 s timeout, `RemoteProtocolError` (4 traceback/futás) | **2,21–2,46 s** / **7,75–7,77 s** (0 hiba, 0 traceback) | [relay-seed-retention](./docs/feature/relay-seed-retention.md#doc-gate) |
 | Ep-1 → Ep-2 chunked (`--chunk-mib 2`) | `chunked-fast-4m` (`Ep-2 time_to_start`) | 120,2–120,3 s timeout, `RemoteProtocolError` | **3,91–4,04 s** (0 hiba, 0 traceback) | ugyanott |
-| Ep-1 → Ep-2 előtöltés (`NEXT_EPISODE_PREFETCH` + retention) | `fast-4m` (`Ep-2 time_to_start` / TTFB, 3 ism.) | 3,56–5,32 s (medián 4,19 s) / 0,78–2,19 s | **0,033–0,039 s (medián 0,035 s) / 0,016–0,018 s** (0 traceback) | [prefetch_unblocked](./docs/feature/relay-seed-retention/evidence/rr_results_prefetch_unblocked.jsonl) |
+| Ep-1 → Ep-2 előtöltés (`NEXT_EPISODE_PREFETCH` + retention) | `fast-4m` (`Ep-2 time_to_start` / TTFB, 3 ism.) | 3,56–5,32 s (medián 4,19 s) / 0,78–2,19 s | **0,033–0,039 s (medián 0,035 s) / 0,016–0,018 s** (0 traceback) | [prefetch_unblocked](https://github.com/Levfero/stremhu-source-VibeCodedEdition/blob/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/relay-seed-retention/evidence/rr_results_prefetch_unblocked.jsonl) |
 | Lusta tokenaláírás + O(1) videó-ellenőrzés (PA09) | `--cut` (smart filter + kizárás): film hideg / sorozat meleg / anime hideg | 49,1 / 106,3 / 388,8 ms | **42,4 / 86,1 / 349,6 ms** (loop-stall 6–10 ms, azonos SHA-256) | [pa09-lazy-token-is-video](./docs/feature/pa09-lazy-token-is-video.md) |
 
 **Korábbi funkcionális/cache mérés (történeti kontextus):** a fork korábbi állapotában (a CR01–CR19 munka előtt) élő trackereken futtatott A/B/C összevetés a meleg gyorsítótárból kiszolgált streamválaszra ~3 ms-ot mért, az upstream ~3,3 s-os átlagához képest; a hideg indítás átlaga 3 754 ms (A) és 3 877 ms között volt. Ez nem ismételt, előre rögzített kapu, és élő trackerforgalmat használt, ezért csak tájékoztató jellegű.
@@ -270,30 +270,14 @@ A számok a megnevezett szintetikus profilra érvényesek; valós trackeren, val
 
 ## 6. Fejlesztői ellenőrzés és dokumentáció
 
-**Backend** (a repó gyökeréből, helyi, nem loopback tesztcímmel):
-
-```powershell
-$env:HOST_IP = "<HOST_IP>"
-$env:PYTHONIOENCODING = "utf-8"
-Push-Location server
-.venv\Scripts\python.exe -m ruff check .
-.venv\Scripts\basedpyright.exe
-.venv\Scripts\python.exe -m pytest tests
-Pop-Location
-```
-
-Utolsó ellenőrzött eredmény (2026-12-18, eredeti és konvertált ASS felirat a `feature/original-ass-subtitles` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1218 passed**.
-
-**Frontend** (a `client/` könyvtárban):
+Szükséges hozzá az [uv](https://docs.astral.sh/uv/) és a Node.js 24. Minden ellenőrzés egyetlen parancs a repó gyökeréből, ugyanezt futtatja a [CI](https://github.com/Levfero/stremhu-source-VibeCodedEdition/actions/workflows/pr-check.yaml) is:
 
 ```bash
-npx vitest run
-npm run lint
-npm run format
-npm run build
+npm ci --prefix client      # első alkalommal és a csomagok változásakor
+python scripts/check.py     # csak az egyik oldal: "server" vagy "client" a parancs végén
 ```
 
-`--fix` és teljes repóformázás nélkül; utolsó ellenőrzött eredmény (2026-12-18, maradék audithibák javítása a `fix/audit-remaining` ágon): vitest 15 tesztfájl / 48 teszt, lint, format és build sikeres.
+A szerver Python-környezetét az `uv` a `server/uv.lock` alapján magától előkészíti. A fejlesztés szabályait az [AGENTS.md](./AGENTS.md) írja le, embereknek és AI-ügynököknek egyaránt.
 
 **Függőségek figyelése**
 - A [Dependabot](./.github/dependabot.yml) hetente nézi a Python- és npm-csomagokat, havonta a Docker alapképeket és a GitHub Actionst. A kis frissítésekről közös, a főverziókról és a `libtorrent`-ről külön PR-t nyit. Forkban külön be kell kapcsolni: **Settings → Advanced Security → Dependabot version updates → Enable**.

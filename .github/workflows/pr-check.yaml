@@ -7,12 +7,10 @@ on:
       - "client/**"
       - "server/**"
       - ".github/workflows/**"
+      - "scripts/check.py"
 
-# A Dependabot PR-jeinél a token alapból csak olvashat; a reviewdog megjegyzéseihez írási jog kell.
 permissions:
   contents: read
-  checks: write
-  pull-requests: write
 
 jobs:
   server:

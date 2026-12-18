@@ -41,7 +41,7 @@ source_paths: []
    - a kilenc tétel (SP01–SP09) forrásból igazolt ténnyel és hipotézissel;
    - mérőeszközök (H1–H3), mérési kapuk és munkacsomag-sorrend;
    - nyitott döntések.
-3. `evidence/`: a regisztrált protokollok és mérési eredmények (protokoll, terv, döntés, értékelés, összesítés, minden futás).
+3. [`evidence/`](https://github.com/Levfero/stremhu-source-VibeCodedEdition/tree/30f5576080be6ad6c165171f75b82649841c0193/docs/feature/stream-performance/evidence) (a Git-előzményekben): a regisztrált protokollok és mérési eredmények (protokoll, terv, döntés, értékelés, összesítés, minden futás).
 
 **Státusz:** a terv a `main` `0515d989c764bb4103d6f7286d703b98ec859ce6` forrásán készült; végrehajtva, az eredmény a [végrehajtási állapotban](../stream-performance.md#execution-status).
 

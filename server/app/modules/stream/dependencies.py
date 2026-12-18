@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Path, status
 from itsdangerous import BadSignature
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.common.database import get_db
@@ -45,7 +46,8 @@ def get_parsed_stream_token(
 ) -> StreamToken:
     try:
         return parse_stream_token(stream_token)
-    except BadSignature:
+    # ValidationError: helyesen aláírt, de egy korábbi verzió által kiadott, más felépítésű token
+    except (BadSignature, ValidationError):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Érvénytelen vagy lejárt stream token!",

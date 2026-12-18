@@ -282,7 +282,7 @@ Push-Location server
 Pop-Location
 ```
 
-Utolsó ellenőrzött eredmény (2026-12-18, ASS-rajzok kiszűrése a `fix/ass-drawing-text` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1142 passed**.
+Utolsó ellenőrzött eredmény (2026-12-18, néma stream-hibák jelzése a `fix/stream-silent-errors` ágon): Ruff `All checks passed!`, basedpyright `0 errors, 0 warnings, 0 notes`, pytest **1147 passed**.
 
 **Frontend** (a `client/` könyvtárban):
 

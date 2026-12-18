@@ -1,0 +1,64 @@
+# Hetente megnézi, van-e újabb verzió, és PR-t nyit róla; a PR Check munkafolyamat teszteli.
+# A kis (minor, patch) frissítések egy közös PR-be kerülnek, a főverziók külön-külön.
+# A 7 napos várakozás a frissen kiadott, esetleg hibás vagy rosszindulatú csomagok ellen véd;
+# a biztonsági frissítésekre nem vonatkozik.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Budapest
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      python-kis-frissitesek:
+        patterns: ["*"]
+        # A letöltőmotor natív könyvtár: külön PR-ben, külön kipróbálva frissüljön.
+        exclude-patterns: ["libtorrent"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /client
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Budapest
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      kliens-kis-frissitesek:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Budapest
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(docker)
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Budapest
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(ci)
+    groups:
+      actions:
+        patterns: ["*"]

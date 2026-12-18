@@ -1,0 +1,51 @@
+# A wireproxy a Dockerfile-ban, verzióval és SHA-256-tal rögzített bináris. Ezt a Dependabot nem
+# figyeli, ezért új kiadásnál ez a munkafolyamat nyit issue-t.
+name: Check wireproxy release
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Compare with the pinned version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git Checkout
+        uses: actions/checkout@v7
+
+      - name: Open an issue for a newer release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(sed -n 's/^ARG WIREPROXY_VERSION=//p' Dockerfile)
+          latest=$(gh release view --repo windtf/wireproxy --json tagName --jq .tagName)
+          if ! [[ "$current" =~ ^v[0-9.]+$ && "$latest" =~ ^v[0-9][0-9A-Za-z.-]*$ ]]; then
+            echo "Váratlan verziószám: rögzített='$current', legújabb='$latest'" >&2
+            exit 1
+          fi
+          echo "Rögzített: $current, legújabb: $latest"
+          if [ "$current" = "$latest" ]; then
+            exit 0
+          fi
+
+          title="Új wireproxy-kiadás: $latest"
+          # A --repo azért kell, mert forkban a gh különben az eredeti repót választhatná.
+          if gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 500 --json title --jq '.[].title' | grep -Fxq "$title"; then
+            echo "Erről a kiadásról már van issue."
+            exit 0
+          fi
+          body=$(printf '%s\n' \
+            "A Dockerfile a(z) \`$current\` verziót rögzíti, a legújabb kiadás: [\`$latest\`](https://github.com/windtf/wireproxy/releases/tag/$latest)." \
+            "" \
+            "Frissítéskor a Dockerfile-ban mind a négy értéket cserélni kell:" \
+            "- [ ] \`WIREPROXY_VERSION\`" \
+            "- [ ] \`WIREPROXY_SHA256_AMD64\` és \`WIREPROXY_SHA256_ARM64\` (a kiadás \`checksums.txt\` fájljából)" \
+            "- [ ] \`WIREPROXY_BINARY_SHA256_AMD64\` (a kicsomagolt amd64-bináris hash-e)")
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"

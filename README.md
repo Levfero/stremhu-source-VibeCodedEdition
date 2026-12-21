@@ -1,3 +1,17 @@
+> [!CAUTION]
+> ## ⚠️ Ez a projekt elavult (DEPRECATED) — Utódprojekt: [HunSource-plugin](https://github.com/Levfero/HunSource-plugin)
+>
+> Ez a StremHU Source fork már nem kap frissítéseket. Az aktív fejlesztés az új, alapjaitól újraírt utódprojektben folytatódik: **[Levfero/HunSource-plugin](https://github.com/Levfero/HunSource-plugin)**.
+>
+> - 🚀 **Új repository:** [https://github.com/Levfero/HunSource-plugin](https://github.com/Levfero/HunSource-plugin)
+> - 📖 **Felhasználói útmutató:** [https://levfero.github.io/HunSource-plugin/](https://levfero.github.io/HunSource-plugin/)
+> - 🖥️ **Interaktív demó:** [https://levfero.github.io/HunSource-plugin/demo/](https://levfero.github.io/HunSource-plugin/demo/)
+> - 🔄 **Átköltözés adatvesztés és filmmásolás nélkül:** [Átköltözés StremHU Source-ról](https://levfero.github.io/HunSource-plugin/switching/)
+>
+> ---
+>
+> **English:** This repository is **deprecated** and no longer maintained. Its active successor is **[Levfero/HunSource-plugin](https://github.com/Levfero/HunSource-plugin)** ([User Guide](https://levfero.github.io/HunSource-plugin/en/) · [Migration Guide](https://levfero.github.io/HunSource-plugin/en/switching/)).
+
 <p align="center">
   <a href="https://stremhu.app" target="_blank"><img src="./docs/assets/logo.png" width="100" alt="StremHU Logo" />
   </a>

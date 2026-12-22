@@ -236,6 +236,14 @@ class TorrentsService:
             )
         return model
 
+    def can_lend_subtitles(self, indexer_id: str) -> bool:
+        """Teljes letöltésű forrásnál egyetlen felirat az egész torrent letöltésével járna."""
+        account = self._indexer_accounts_service.get_by_id(indexer_id)
+        return not (
+            account.download_full_torrent
+            or account.indexer_definition.requires_full_download
+        )
+
     def _get_priority(self, torrent: TorrentModel) -> int:
         if torrent.full_download is not None:
             return PRIO_1 if torrent.full_download else PRIO_0

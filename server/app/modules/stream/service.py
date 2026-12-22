@@ -22,6 +22,7 @@ from app.modules.relay.entities import File
 from app.modules.relay.service import RelayService
 from app.modules.stream.active_playback import plays_another_torrent, wait_until_played
 from app.modules.stream.schemas import (
+    SUBTITLE_PLAYBACK_ID,
     ParsedRangeHeader,
     StreamToken,
 )
@@ -143,7 +144,13 @@ class StreamService:
         Ha a lejátszott videónak nincs felirata, a tévés Nuvio a lista összes többi forrásának
         feliratát összeszedi, és az összehasonlításukhoz sorban le is tölti őket.
         """
-        if not plays_another_torrent(user.id, indexer_id, torrent_id):
+        connected = any(
+            stream.user_id == user.id and stream.playback_id != SUBTITLE_PLAYBACK_ID
+            for stream in self._relay_service.get_active_streams()
+        )
+        if not plays_another_torrent(
+            user.id, indexer_id, torrent_id, connected=connected
+        ):
             return
         if user.enable_fallback_subtitles and await owned_to_thread(
             self._torrents_service.can_lend_subtitles, indexer_id

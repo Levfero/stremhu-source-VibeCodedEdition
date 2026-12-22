@@ -29,12 +29,13 @@ def no_playbacks(monkeypatch):
     clear_active_playbacks()
 
 
-def ask(*, lending: bool = False, can_lend: bool = True, known: bool = False, subtitle: bool = True):
+def ask(*, lending: bool = False, can_lend: bool = True, known: bool = False, subtitle: bool = True, streams=()):
     torrents = Mock()
     torrents.find_by_id.return_value = SimpleNamespace(info_hash="h") if known else None
     torrents.can_lend_subtitles.return_value = can_lend
     relay = Mock()
     relay.get_torrent_file.side_effect = Started
+    relay.get_active_streams.return_value = [SimpleNamespace(user_id=u, playback_id=p) for u, p in streams]
     files = Mock()
     files.find_by_id.return_value = None
     indexers = Mock(get_torrent_by_torrent_id=AsyncMock(side_effect=Started))
@@ -97,10 +98,25 @@ async def test_switching_source_waits_for_the_video():
     assert not await request
 
 
-def test_long_playback_with_a_single_request_still_counts():
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("streams", "expected"),
+    [
+        ([("u", "p")], True),  # egyetlen hosszú kérésen át tölt
+        ([("u", "subtitle")], False),  # a feliratletöltés nem lejátszás
+        ([("somebody-else", "p")], False),
+    ],
+)
+async def test_open_connection_counts_as_playing(streams, expected):
+    assert await refused(ask(streams=streams)) is expected
+
+
+def test_stopped_playback_does_not_block_the_next_subtitle():
     now = [0.0]
     registry = ActivePlaybackRegistry(clock=lambda: now[0])
     registry.record("u", "ncore-played")
-    now[0] = 3600.0
-    assert registry.plays_another("u", "ncore-other")
-    assert not registry.plays_another("u", "ncore-played")
+    assert registry.plays_another("u", "ncore-other", connected=False)
+    now[0] = 31.0
+    assert not registry.plays_another("u", "ncore-other", connected=False)
+    assert registry.plays_another("u", "ncore-other", connected=True)
+    assert not registry.plays_another("u", "ncore-played", connected=True)

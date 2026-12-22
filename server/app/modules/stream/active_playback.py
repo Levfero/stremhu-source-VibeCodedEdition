@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 _PLAYBACK_TTL_SECONDS = 7200.0
+_JUST_STARTED_SECONDS = 30.0
 _record_ids = itertools.count(1)
 
 
@@ -68,13 +69,17 @@ class ActivePlaybackRegistry:
             return None
         return next((r.group for r in self._history.get(user_id, []) if r.group in valid_groups and now - r.timestamp <= max_age), None)
 
-    def plays_another(self, user_id: str, group: str) -> bool:
-        """Igaz, ha a felhasználó az utóbbi időben nézett valamit, de ebből a torrentből semmit.
+    def plays_another(self, user_id: str, group: str, *, connected: bool) -> bool:
+        """Igaz, ha a felhasználó éppen néz valamit, de ebből a torrentből semmit.
 
-        A bejegyzés a kérés kezdetét jelöli, és egy hosszú lejátszás egyetlen kérés is lehet,
-        ezért itt a teljes megőrzési idő számít.
+        A bejegyzés a kérés kezdetét jelöli, és egy hosszú lejátszás egyetlen kérés is lehet, ezért
+        a nyitott kapcsolat (`connected`) is számít. A már leállított lejátszás viszont nem: egy külső
+        lejátszó a következő videó feliratát a videó előtt is kérheti.
         """
-        return self.find(user_id, {group}) is None and bool(self._history.get(user_id))
+        if self.find(user_id, {group}) is not None:
+            return False
+        oldest = self.clock() - _JUST_STARTED_SECONDS
+        return connected or any(r.timestamp >= oldest for r in self._history.get(user_id, []))
 
     def remove_if_matches(self, user_id: str, group: str, nonce: int | None) -> None:
         history = self._history.get(user_id)
@@ -126,8 +131,8 @@ def remove_active_playback_if_matches(user_id: str, indexer_id: str, torrent_id:
     _registry.remove_if_matches(user_id, f"{indexer_id}-{torrent_id}", nonce)
 
 
-def plays_another_torrent(user_id: str, indexer_id: str, torrent_id: str) -> bool:
-    return _registry.plays_another(user_id, f"{indexer_id}-{torrent_id}")
+def plays_another_torrent(user_id: str, indexer_id: str, torrent_id: str, *, connected: bool) -> bool:
+    return _registry.plays_another(user_id, f"{indexer_id}-{torrent_id}", connected=connected)
 
 
 async def wait_until_played(user_id: str, indexer_id: str, torrent_id: str, timeout: float) -> bool:

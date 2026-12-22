@@ -20,7 +20,9 @@ from app.modules.playback_histories.schemas.internal import (
 )
 from app.modules.relay.entities import File
 from app.modules.relay.service import RelayService
+from app.modules.stream.active_playback import plays_another_torrent, wait_until_played
 from app.modules.stream.schemas import (
+    SUBTITLE_PLAYBACK_ID,
     ParsedRangeHeader,
     StreamToken,
 )
@@ -33,7 +35,10 @@ from app.modules.torrents.dependencies import (
 )
 from app.modules.torrents.schemas.internal import TorrentWithRelay
 from app.modules.torrents.service import TorrentsService
+from app.modules.users.models import UserModel
 from app.modules.vpn.state import torrent_traffic_available
+
+SUBTITLE_SWITCH_WAIT_SECONDS = 5.0
 
 torrent_locks = KeyedLock()
 playback_history_lock = KeyedLock()
@@ -131,6 +136,34 @@ class StreamService:
         self._relay_service = relay_service
         self._isolated_torrent_files_service = isolated_torrent_files_service
 
+    async def _refuse_subtitle_of_other_torrent(
+        self, user: UserModel, indexer_id: str, torrent_id: str
+    ) -> None:
+        """Egy felirat ne indítson el olyan torrentet, amelyet a felhasználó nem néz.
+
+        Ha a lejátszott videónak nincs felirata, a tévés Nuvio a lista összes többi forrásának
+        feliratát összeszedi, és az összehasonlításukhoz sorban le is tölti őket.
+        """
+        connected = any(
+            stream.user_id == user.id and stream.playback_id != SUBTITLE_PLAYBACK_ID
+            for stream in self._relay_service.get_active_streams()
+        )
+        if not plays_another_torrent(
+            user.id, indexer_id, torrent_id, connected=connected
+        ):
+            return
+        if user.enable_fallback_subtitles and await owned_to_thread(
+            self._torrents_service.can_lend_subtitles, indexer_id
+        ):
+            return
+        # Forrásváltáskor egyes lejátszók a feliratot a videó előtt kérik.
+        if not await wait_until_played(
+            user.id, indexer_id, torrent_id, SUBTITLE_SWITCH_WAIT_SECONDS
+        ):
+            raise HTTPException(
+                403, "Ez a felirat egy másik torrentben van, nem abban, amit nézel."
+            )
+
     async def prepare_for_stream(
         self,
         range_header: str | None,
@@ -138,6 +171,7 @@ class StreamService:
         torrent_id: str,
         file_index: int,
         require_subtitle: bool = False,
+        subtitle_viewer: UserModel | None = None,
     ) -> tuple[ParsedRangeHeader, File]:
         self._isolated_torrent_files_service.touch(
             TorrentFileIdentifier(indexer_id=indexer_id, torrent_id=torrent_id)
@@ -151,6 +185,11 @@ class StreamService:
             )
 
             if torrent_with_relay is None:
+                if subtitle_viewer is not None:
+                    await self._refuse_subtitle_of_other_torrent(
+                        subtitle_viewer, indexer_id, torrent_id
+                    )
+
                 torrent_file = await owned_to_thread(
                     self._torrent_files_service.find_by_id,
                     indexer_id=indexer_id,

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 _PLAYBACK_TTL_SECONDS = 7200.0
+_JUST_STARTED_SECONDS = 30.0
 _record_ids = itertools.count(1)
 
 
@@ -68,6 +69,18 @@ class ActivePlaybackRegistry:
             return None
         return next((r.group for r in self._history.get(user_id, []) if r.group in valid_groups and now - r.timestamp <= max_age), None)
 
+    def plays_another(self, user_id: str, group: str, *, connected: bool) -> bool:
+        """Igaz, ha a felhasználó éppen néz valamit, de ebből a torrentből semmit.
+
+        A bejegyzés a kérés kezdetét jelöli, és egy hosszú lejátszás egyetlen kérés is lehet, ezért
+        a nyitott kapcsolat (`connected`) is számít. A már leállított lejátszás viszont nem: egy külső
+        lejátszó a következő videó feliratát a videó előtt is kérheti.
+        """
+        if self.find(user_id, {group}) is not None:
+            return False
+        oldest = self.clock() - _JUST_STARTED_SECONDS
+        return connected or any(r.timestamp >= oldest for r in self._history.get(user_id, []))
+
     def remove_if_matches(self, user_id: str, group: str, nonce: int | None) -> None:
         history = self._history.get(user_id)
         if history is not None:
@@ -116,6 +129,25 @@ def record_active_playback(user_id: str, indexer_id: str, torrent_id: str) -> in
 
 def remove_active_playback_if_matches(user_id: str, indexer_id: str, torrent_id: str, nonce: int | None) -> None:
     _registry.remove_if_matches(user_id, f"{indexer_id}-{torrent_id}", nonce)
+
+
+def plays_another_torrent(user_id: str, indexer_id: str, torrent_id: str, *, connected: bool) -> bool:
+    return _registry.plays_another(user_id, f"{indexer_id}-{torrent_id}", connected=connected)
+
+
+async def wait_until_played(user_id: str, indexer_id: str, torrent_id: str, timeout: float) -> bool:
+    """Megvárja, hogy a felhasználó ezt a torrentet indítsa el; más lejátszás kérése nem zavarja."""
+    group = f"{indexer_id}-{torrent_id}"
+    deadline = time.monotonic() + timeout
+    while _registry.find(user_id, {group}) is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        started = time.monotonic()
+        await _registry.wait(user_id, {group}, remaining)
+        if time.monotonic() - started < 0.05:  # betelt vagy lezárt nyilvántartás: ne pörögjön
+            await asyncio.sleep(0.05)
+    return True
 
 
 def find_active_binge_group(user_id: str, valid_binge_groups: set[str], max_age_seconds: float = _PLAYBACK_TTL_SECONDS) -> str | None:

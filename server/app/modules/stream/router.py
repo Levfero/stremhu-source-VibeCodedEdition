@@ -398,6 +398,7 @@ async def stream_subtitle(
                 torrent_id=stream_token.torrent_id,
                 file_index=stream_token.file_index,
                 require_subtitle=True,
+                subtitle_viewer=user,
             )
 
         req_ext = req_ext_hint or Path(file.name).suffix.lower()
